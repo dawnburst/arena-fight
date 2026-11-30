@@ -41,7 +41,7 @@ Recent implementation has moved beyond the original Phase 1 notes below:
 8. [Config reference (CFG)](#8-config-reference-cfg)
 9. [Save schema](#9-save-schema)
 10. [Scene transitions](#10-scene-transitions)
-11. [Known issues / Phase 1 caveats](#11-known-issues--phase-1-caveats)
+11. [Known issues / caveats](#11-known-issues--caveats)
 12. [How to extend](#12-how-to-extend)
 13. [Glossary](#13-glossary)
 
@@ -49,18 +49,18 @@ Recent implementation has moved beyond the original Phase 1 notes below:
 
 ## 1. What this is
 
-**Arena Fight** is a top-down, single-screen, browser-based arena shooter inspired by *Onslaught! Arena* (Lost Decade Games, 2010). Built with Phaser 3 and Vite. Primitive shapes only (no sprite assets). Designed to be tuned via a single `config.js` file.
+**Arena Fight** is a top-down, single-screen, browser-based arena shooter inspired by *Onslaught! Arena* (Lost Decade Games, 2010). Built with Phaser 3 and Vite. Player, enemies, bosses, held weapons, store icons, backgrounds and badges use generated PNG art under `public/assets/`; a few effects (bullets, coins, pickups, shield ring, weak points, un-arted bosses) are still code-drawn primitives. Tuning lives in `src/config.js`.
 
 **Genre & loop:**
 
-- WASD movement, mouse aim, hold-click to fire.
-- Survive escalating waves of enemies on a fixed 800×600 arena.
-- Build combo multiplier by chaining kills without taking damage.
-- Pick up power-up bonuses mid-wave (tiered fire-rate upgrade + shield).
-- Die → see results → spend earned coins in the store on weapons / mods → equip a loadout → start a new run.
-- Roguelite meta-progression: coins, owned items, and loadout persist in `localStorage`.
+- WASD/arrows to move, mouse aim, hold-click to fire, `Space` to dash, `C` to swap between two equipped weapons (touch: twin-stick on-screen controls).
+- Survive escalating waves on the arena (800×600 on desktop; wider on mobile). New enemy types unlock as waves climb; every 10th wave is a multi-phase boss.
+- Build a combo multiplier by chaining kills without taking damage.
+- Grab mid-wave pickups: a **gift** (temporary random mod) and a **gold-star shield**.
+- Coins are banked to the wallet as you collect them; between runs spend them in the Store on weapons, mods (equipment) and cosmetic skins, then pick a loadout.
+- Roguelite meta-progression: wallet, owned items, loadout, settings, stats, achievements and the boss checkpoint persist in `localStorage`.
 
-**Current state:** A complete Phase 1 prototype + the full meta-progression store layer. No audio. No sprites. No menu screen — game starts straight into the first run.
+**Current state:** full game loop with intro, main menu (doubling as the game-over screen), store, loadout, settings, monster bestiary (with a per-enemy demo sandbox), tiered achievements, interactive tutorial, music + SFX (`src/audio.js`), 10 boss archetypes, boss checkpoints, touch controls and responsive scaling.
 
 ---
 
@@ -69,16 +69,15 @@ Recent implementation has moved beyond the original Phase 1 notes below:
 | Layer | Choice | Version |
 |---|---|---|
 | Game framework | Phaser | `^3.80.1` (resolved: 3.90.0) |
-| Build tool / dev server | Vite | `^5.4.0` |
-| Language | JavaScript ESM | — |
-| Physics | Phaser Arcade Physics (built-in) | — |
-| Renderer | Phaser AUTO (WebGL preferred, Canvas fallback) | — |
-| Persistence | `localStorage` | — |
-| Package manager | npm | — |
+| Build tool / dev server | Vite | `^8.0.16` |
+| Language | JavaScript ESM (no TypeScript) | — |
+| Physics / renderer | Phaser Arcade Physics; `Phaser.AUTO` (WebGL, Canvas fallback) | — |
+| Persistence | `localStorage` (single key, see §9) | — |
+| Unit tests | Vitest (+ `@vitest/coverage-v8`, happy-dom) | `^4.1.8` |
+| E2E tests | Playwright (Chromium) | `^1.50.0` |
+| Lint/format | Biome (`biome.json`), run by lefthook git hooks | `2.5.0` |
 
-`package.json` scripts: `dev`, `build`, `preview` (all standard Vite).
-
-No TypeScript. No test framework. No linter configured. GitHub Actions deploys the static Vite build to GitHub Pages on pushes to `main`.
+`package.json` scripts: `dev`, `build`, `preview`, `test`, `test:run`, `test:e2e`, `test:e2e:ui`, `format`, `lint`, `check`. CI: `pr-build.yml` (Biome check, `npm audit`, build, unit tests), `deploy.yml` (GitHub Pages on push to `main`), `e2e-daily.yml`. A `Dockerfile` + `docker/nginx.conf` serve the static build.
 
 ---
 
@@ -89,6 +88,7 @@ npm install
 npm run dev      # http://localhost:5173/  (also bound to 0.0.0.0)
 npm run build    # produces ./dist
 npm run preview  # serves built ./dist
+npm run check    # Biome lint + format (run before committing)
 npm run test:run # Vitest unit suite with coverage
 npm run test:e2e # Playwright end-to-end suite (builds + previews, drives Chromium)
 npm run play      # play harness: bots + reports (scripts/play/, see docs/autodev/DESIGN.md §5)
@@ -129,14 +129,14 @@ Phaser after the canvas has been focused by that first click.
 | Action | Key |
 |---|---|
 | Move | `W` `A` `S` `D` (or arrow keys) |
-| Aim | Mouse |
-| Fire (hold) | Left mouse button |
+| Aim / Fire (hold) | Mouse / left mouse button |
+| Recall boomerang | Click again while one is out |
 | Dash | `Space` (brief invulnerability, cooldown-gated) |
+| Swap weapon | `C` (when two weapons are equipped) |
 | Fullscreen | `F` |
-| Pause / Resume | `P` or `Esc` |
-| Restart (Game Over) | `R` |
-| Open Store (Game Over) | `S` |
-| Open Loadout (Game Over) | `L` |
+| Pause menu / Resume | `P` or `Esc` |
+| Main menu (also game-over screen) | Arrows + `Enter`/`Space`; shortcuts `N` new run, `T` tutorial, `S` store, `L` loadout, `M` monsters, `A` achievements, `O` settings |
+| Dev cheat console | `` ` `` (dev builds only, §6.17) |
 
 On touch devices (phones/tablets) the game auto-switches to on-screen **twin-stick**
 controls: left stick moves, right stick aims and auto-fires, plus dash, pause, and
@@ -153,36 +153,51 @@ See `src/input/touchMode.js`, `src/input/touchControls.js`, and
 
 ```
 arena-fight/
-├── package.json              # phaser + vite, type:module
+├── package.json / package-lock.json
 ├── vite.config.js            # dev port 5173; production base /arena-fight/
-├── .github/workflows/
-│   ├── deploy.yml            # builds dist and deploys to GitHub Pages
-│   ├── pr-build.yml          # PR lint/build/unit-test gate
-│   └── e2e-daily.yml         # daily Playwright E2E cron (06:00 UTC) + failure issue
-├── e2e/                      # Playwright end-to-end specs + shared fixtures
+├── biome.json, lefthook.yml  # lint/format config + git hooks
 ├── playwright.config.js      # E2E config: builds+previews, baseURL /arena-fight/
 ├── index.html                # mounts #game div, loads /src/main.js
-├── README.md                 # short player-facing readme
-├── plan-game.md              # Phase 1 design (predates implementation)
-├── plan-store.md             # store/meta plan (predates implementation)
-├── CODEBASE.md               # this document
-├── .gitignore                # ignores node_modules, dist, .claude state, etc.
-├── .claude/
-│   └── skills/
-│       └── update-readme/
-│           └── SKILL.md      # project-level skill: keep README in sync with code
+├── Dockerfile, docker/       # nginx image serving dist
+├── README.md, CODEBASE.md    # player readme / this document
+├── CLAUDE.md, AGENTS.md, GEMINI.md   # agent instructions (keep consistent)
+├── plan-game.md, plan-store.md       # original plans (predate implementation)
+├── plan_docs/                # feature plans + art/music/SFX generation prompts
+├── docs/autodev/             # autonomous-development design + plan
+├── scripts/                  # (play / autodev helpers arriving via open PRs)
+├── .claude/skills/           # project skills: update-readme, git-commit
+├── .github/workflows/        # deploy.yml, pr-build.yml, e2e-daily.yml
+├── e2e/                      # Playwright specs (smoke, navigation, gameplay, persistence) + fixtures
+├── test/                     # Vitest unit tests (achievements, catalog, config, save, viewport, …)
+├── public/assets/            # intro, music, sounds, player (+skins, weapons), enemies (+boss), backgrounds, achievements, store icons
 └── src/
-    ├── main.js               # Phaser.Game config; registers all scenes
+    ├── main.js               # Phaser.Game config; registers scenes; installs viewport, orientation lock, test hooks
     ├── assetPath.js          # prefixes public asset paths with Vite's base URL
-    ├── config.js             # All tunable constants (CFG)
-    ├── save.js               # localStorage wrapper, defaults, persistence API
-    ├── catalog.js            # Weapons + mods, prices, apply functions
-    ├── skins.js              # Character skins catalog (cosmetic body swaps)
+    ├── config.js             # all tunable constants (CFG, §8)
+    ├── catalog.js            # weapons + mods, prices, buildRuntimeStats (§7)
+    ├── enemies.js            # enemy/boss sprite registries (ENEMY_SPRITES, BOSS_SPRITES, RUNE_PROWLER_SPRITES) + ENEMY_BESTIARY
+    ├── skins.js              # character skins (SKINS, SKINS_BY_ID, skinThumb)
+    ├── save.js               # localStorage wrapper, defaults, migrations, persistence API (§6.14, §9)
+    ├── achievements.js       # tiered/boolean achievement definitions + evaluators
+    ├── audio.js              # music manager (normal/boss tracks) + SFX map, playSfx
+    ├── backgrounds.js        # selectable arena backgrounds + BOSS_BACKGROUND
+    ├── tutorial.js           # TUTORIAL_SCRIPT + TutorialController
+    ├── viewport.js           # responsive scale strategy + fullscreen
+    ├── testHooks.js          # window.__arena (only with ?e2e=1)
+    ├── input/
+    │   ├── touchMode.js      # resolves touch mode (auto/on/off)
+    │   ├── touchControls.js  # on-screen twin-stick + buttons
+    │   └── orientationLock.js# portrait "rotate device" overlay
     └── scenes/
-        ├── GameScene.js      # ~900 lines. Main gameplay scene.
-        ├── GameOverScene.js  # Results + S/L/R navigation
-        ├── StoreScene.js     # Browse/buy weapons + mods + skins
-        └── LoadoutScene.js   # Equip weapons + equipment + skin before a run
+        ├── IntroScene.js     # splash; tap/Enter → MainMenuScene
+        ├── MainMenuScene.js  # main menu + game-over details, CONTINUE/NEW GAME
+        ├── GameScene.js      # ~5,300 lines: gameplay, bosses, tutorial, demo sandbox, HUD, pause
+        ├── StoreScene.js     # buy weapons / equipment / skins
+        ├── LoadoutScene.js   # 2 weapons + 2 mods + skin
+        ├── SettingsScene.js  # background, audio, touch mode, fullscreen
+        ├── MonstersScene.js  # bestiary + per-enemy demo
+        ├── AchievementsScene.js # tabbed badge gallery
+        └── sceneUtils.js     # coverBackground, touch buttons, badge helpers
 ```
 
 ---
@@ -193,648 +208,359 @@ arena-fight/
 
 `src/main.js` creates one `Phaser.Game` instance with:
 
-- Canvas size: `800 × 600` (from `CFG.arena`)
-- Background: `#1a1a1a`
-- Mount: `parent: 'game'` (the `<div id="game">` in `index.html`)
-- Physics: Arcade Physics, no debug
-- Scenes registered in order: `[GameScene, GameOverScene, StoreScene, LoadoutScene]`
+- Scale: `resolveInitialScaleConfig(touch)` from `src/viewport.js` (desktop `Scale.NONE` 800×600; touch `Scale.FIT`, height 600, aspect-matched width); `parent`/`fullscreenTarget: 'game'`.
+- Background `#1a1a1a`; Arcade Physics, no debug.
+- Scenes in order: `[IntroScene, MainMenuScene, GameScene, StoreScene, LoadoutScene, SettingsScene, MonstersScene, AchievementsScene]` (Intro boots first).
+- After creation: `installViewport`, `installOrientationLock` (touch only), `installTestHooks`.
 
-Phaser owns the requestAnimationFrame loop. Each scene has `create()` (one-time setup) and `update(time, delta)` (per-frame). No custom main loop.
+Phaser owns the requestAnimationFrame loop; scenes use `preload()` / `create()` / `update(time, delta)`.
 
 ### 5.2 Scene graph
 
 ```
-                       ┌──────────────────────────────────────────────┐
-                       │              StoreScene                      │
-                       │    browse + buy weapons/mods, ←─ B/Esc       │
-                       └──────────▲───────────────────────▲───────────┘
-                                  │ S                     │
-                                  │                       │
-┌─────────────┐   die     ┌───────┴───────┐   L           │
-│  GameScene  │ ────────▶ │ GameOverScene │ ──────────────┘
-│ (gameplay)  │           │  S / L / R    │ ──────────────┐
-└──────▲──────┘    R      └───────┬───────┘               │ L
-       │                          │                       ▼
-       │                          │             ┌─────────────────────┐
-       └──────────────────────────┴────────────▶│   LoadoutScene      │
-                            Enter (start run)   │ pick weapon + 2 mods │
-                                                └─────────────────────┘
+IntroScene ──tap/Enter──▶ MainMenuScene ◀──────────── back (B/Esc) ───────────┐
+                           │  START / RETRY / CONTINUE / NEW GAME / TUTORIAL     │
+                           ├──────────────▶ GameScene ──die──▶ MainMenuScene     │
+                           │                 (QUIT in pause menu → MainMenu)     │
+                           ├─▶ StoreScene ───────────────────────────────────────┤
+                           ├─▶ LoadoutScene ──Enter──▶ GameScene ────────────────┤
+                           ├─▶ AchievementsScene ────────────────────────────────┤
+                           ├─▶ SettingsScene ────────────────────────────────────┤
+                           └─▶ MonstersScene ──DEMO──▶ GameScene{demo} ──Esc──▶ MonstersScene
 ```
 
 Notes:
-- After death, `GameScene.endGame()` schedules a 400ms `delayedCall` then transitions to `GameOverScene` with `{score, wave, coinsEarned}`.
-- `GameOverScene.init(data)` persists the run **once** via `Save.recordRun()`. If you navigate back from Store/Loadout, the scene is re-entered with `data.persisted=true` so it won't double-credit.
-- `LoadoutScene` writes the loadout to save on `Enter` then starts `GameScene`.
-- `GameScene` reads the current loadout in `create()` to build its `runtime` stats.
+- On death, `GameScene.endGame()` calls `finalizeRun()` (records the run + achievements) immediately, then after 400ms `scene.start('MainMenuScene', { gameOver: true, score, wave, coinsEarned, walletSaved, summary, newAchievements })`.
+- `MainMenuScene` keeps that payload as `gameOverData` and forwards it (plus `returnScene`, `startWave`) to Store/Loadout/Achievements so returning re-renders the game-over view. Nothing is persisted on re-entry, so there is no double-credit risk.
+- `LoadoutScene` writes the loadout to save on `Enter` then starts `GameScene` with `{ tutorial: false, startWave }`.
+- `GameScene.create(data)` reads the loadout (`computeRuntime`) and `data.startWave` / `data.tutorial` / `data.demo`.
 
 ### 5.3 Per-frame data flow in `GameScene.update(time, delta)`
 
 ```
-if gameOver → return
-if cheatPromptActive → return       (input handled by keydown listener)
-
-if (pauseP or pauseEsc just-down) → togglePause()
+if gameOver or cheatPromptActive → return
+touch?.update()
+P/Esc/touch-pause → demo: back to Monsters; tutorial: exit to menu; else togglePause (or close settings sub-panel)
 if paused → return
+if tutorial panel frozen → updateAim + updateHUD, return
+C / touch switch → switchWeapon()
 
-updateAim()              # rotate barrel toward pointer
-handleMovementAndDash()  # WASD → velocity, dash override
-handleFire()             # weapon-aware firing (burst-aware)
-updateEnemies()          # swarmer = chase; dasher = state machine
-updateBullets()          # boomerang return, homing curve
-updateCoins(delta)       # magnet to player when in radius
-despawnExpiredBullets()  # off-screen or past lifetime
-maybeDecayCombo()        # reset combo after timeout
-updateShield()           # follow player, expiry check
-updateHUD()              # text refresh, dash cooldown, shield timer
+updateAim, handleMovementAndDash, handleFire, updatePlayerVisuals,
+updateEnemies (per-type AI + boss), updateBossEffects, updateBullets,
+updateEnemyProjectiles, updateHazards, updateCoins, updateKillShards,
+despawnExpiredBullets, maybeDecayCombo, updateShield, updateTempMod,
+maybeStartNextWave, updateTutorial (tutorial only), updateHUD
 ```
 
-Phaser physics step (overlap callbacks) fires between scene update calls:
-- `bullets × enemies` → `onBulletHitEnemy`
-- `player × enemies` → `onPlayerHitEnemy`
-- `player × coins` → `onPlayerCoin`
-- `player × bonusPickup` → `pickupBonus`
-- `player × shieldPickup` → `pickupShieldBonus`
+Overlaps (registered in `create()`): `bullets × enemies` → `onBulletHitEnemy`; `player × enemies` → `onPlayerHitEnemy`; `player × enemyProjectiles` → `onPlayerHitEnemyProjectile`; `player × hazards` → `onPlayerHitHazard`; `player × coins` → `onPlayerCoin`; per-pickup overlaps for the gift (`pickupGift`) and shield star (`pickupShieldBonus`).
 
 ### 5.4 Runtime stats (mod effects)
 
-On `GameScene.create()`, the scene reads `Save.get().loadout`, fetches the weapon definition from `catalog.js`, runs all equipped mods' `apply()` functions to mutate a stats context, then computes a `this.runtime` object used throughout gameplay:
+`computeRuntime(extraModId = null)` reads `Save.get().loadout.mods` (plus an optional temporary gift mod), runs `buildRuntimeStats(ids)` from `catalog.js`, and sets `this.modStats` and:
 
 ```js
 this.runtime = {
-  maxHp:            CFG.player.hp + modStats.maxHpDelta,
-  playerSpeed:      CFG.player.speed * modStats.moveSpeedMult,
-  dashCooldownMs:   CFG.player.dashCooldownMs * modStats.dashCooldownMult,
-  bulletSpeed:      CFG.bullet.speed * modStats.bulletSpeedMult,
-  bulletLifetimeMs: CFG.bullet.lifetimeMs * modStats.bulletLifetimeMult,
-  fireRateMult:     modStats.fireRateMult,
-  coinDropMult:     modStats.coinDropMult,
-  magnetRadius:     CFG.coin.magnetRadius * modStats.magnetRangeMult,
-  comboResetMs:     CFG.combo.resetMs + modStats.comboResetMsDelta,
-  luckyChance:      modStats.luckyChance,
+  maxHp:            Math.max(1, CFG.player.hp + m.maxHpDelta),
+  playerSpeed:      CFG.player.speed * m.moveSpeedMult,
+  dashSpeed:        CFG.player.dashSpeed * m.dashSpeedMult,
+  dashCooldownMs:   CFG.player.dashCooldownMs * m.dashCooldownMult,
+  bulletSpeed:      CFG.bullet.speed * m.bulletSpeedMult,
+  bulletLifetimeMs: CFG.bullet.lifetimeMs * m.bulletLifetimeMult,
+  fireRateMult, coinDropMult, luckyChance, giftRateMult,
+  magnetRadius:     CFG.coin.magnetRadius * m.magnetRangeMult,
+  comboResetMs:     CFG.combo.resetMs + m.comboResetMsDelta,
 };
-this.phoenixCharges = modStats.phoenixCharges;
 ```
 
-This single object replaces hard-coded `CFG.*` references throughout the scene wherever mods can alter the value.
+`phoenixCharges` is managed separately (seeded at run start) so recomputing mid-run (gift grant/expiry) never resets a used revive. Use `this.runtime.*` instead of `CFG.*` wherever a mod can change the value.
 
 ---
 
 ## 6. Game subsystem reference
 
-Each subsection describes one logical system, the data it owns, and the methods that drive it. All inside `GameScene.js` unless noted.
+All inside `GameScene.js` unless noted.
 
 ### 6.1 Player movement
 
-- Visual: a blue `Arc` (radius 14, `CFG.player.color = 0x4fc3f7`) at center on spawn.
-- Aim indicator: a small white rectangle (`barrel`, 10×4) at the player's position; rotates each frame to face the mouse pointer.
-- Physics: Arcade body with `setCircle(radius)` and `setOffset(-radius, -radius)`. Collides with world bounds.
-- Movement: `handleMovementAndDash(time)` reads `WASD`/`arrows`, computes intent vector, normalizes diagonals, multiplies by `runtime.playerSpeed`. Sets `body.velocity`.
-- Dash (`tryDash`): on `Space` (`JustDown`), if `time >= dashReadyAt`:
-  - Direction = current movement intent, or aim direction if standing still
-  - Sets `dashEndsAt`, `dashReadyAt`, `invulnerableUntil` (= `dashEndsAt`)
-  - Tweens player alpha to 0.4 then back to 1
-- While dashing (`time < dashEndsAt`), velocity is overridden to `dashDir * CFG.player.dashSpeed`.
+- Visual: a directional sprite (8 directions × 6 poses, key `player-<dir>-<pose>` or the equipped skin's `player-skin-<id>-<dir>-<pose>` via `playerFrameKey()`), plus a held-weapon overlay (`player.barrel`). Pose/facing updated in `updatePlayerVisuals()`.
+- Physics: Arcade body sized by `PLAYER_HITBOX`, collides with world bounds (`arenaW × arenaH`).
+- Movement: `handleMovementAndDash(time)` reads WASD/arrows (or the touch stick), normalizes diagonals, multiplies by `runtime.playerSpeed`.
+- Dash (`tryDash`): on `Space` when `time >= dashReadyAt`; direction = movement intent or aim if idle; sets `dashEndsAt`, `dashReadyAt` (`runtime.dashCooldownMs`), `invulnerableUntil = dashEndsAt`; velocity = `dashDir × runtime.dashSpeed` for `CFG.player.dashDurationMs`.
 
 ### 6.2 Aiming & firing
 
-- `updateAim()` computes `this.aimAngle = atan2(pointerY - py, pointerX - px)`. Sets `barrel.rotation`; the held weapon texture follows the active weapon and flips vertically when aiming left.
-- `handleFire(time)` decides whether to fire this frame. Firing is gated by `this.player.nextFireAt`.
-- Two firing paths:
-  - **Burst weapons** (only `burst` so far): when not buffed and there are shots remaining, fire one shot every `intraDelayMs`. After the last shot in the salvo, set `nextFireAt = time + cooldownMs`. Pointer must be down to start a new salvo.
-  - **Normal weapons**: when pointer is down and `time >= nextFireAt`, fire all `angles` simultaneously, then `nextFireAt = time + rateMs * runtime.fireRateMult`.
-- When the green-bonus buff is active (`buffLevel > 0`), `handleFire` overrides the weapon's `angles` and `rateMs` with `CFG.bonus.levels[buffLevel]` values. `fireRateMult` from mods still applies.
-- Held weapon art: `spawnPlayer()` creates the shared barrel overlay, then `setBarrelTexture(this.weaponDef)` swaps it to `weapon-held-<id>` when loaded. `switchWeapon()` calls the same helper after changing `this.weaponDef`. Dedicated sprites are `128x48` transparent PNGs in `public/assets/player/weapons/`; missing textures fall back to `player-rifle`.
+- `updateAim()` sets `this.aimAngle` toward the pointer (or right stick); the held weapon art (`weapon-held-<id>`, fallback `player-rifle`) rotates and flips when aiming left. Desktop uses a custom reticle cursor in the arena.
+- `handleFire(time)` is gated by `player.nextFireAt`:
+  - **Burst** (`fire.burst`): salvo state machine (`burstShotsRemaining`, `burstNextAt`), then `cooldownMs`.
+  - **Hitscan** (`bulletMods.hitscan`, Sniper): `fireLaser()` damages every enemy whose body intersects the aim line across the arena (`bulletMods.damage`), drawing a fading blue beam.
+  - **Normal**: fire every angle in `fire.angles`, then `nextFireAt = time + rateMs × runtime.fireRateMult`.
+- `switchWeapon()` (key `C` / touch) toggles between `loadout.weapons[0..1]`; firing is blocked for `CFG.player.weaponSwapDelayMs`.
+- Clicking while a boomerang is out recalls it (`recallBoomerangs`, desktop only).
 
-`fireBullet(time, offsetDeg)` spawns one bullet:
-- Position: player position + aim direction × (player radius + 4)
-- Velocity: `(cos(angle), sin(angle)) * runtime.bulletSpeed * speedMult`
-- Lifetime: `runtime.bulletLifetimeMs` unless overridden by `lifetimeMsOverride` in weapon's `bulletMods`
-- Size: `CFG.bullet.radius * sizeMult` (plasma uses 2.5×)
-- Color: yellow normally, orange (`0xff7043`) if `aoeRadius` set (plasma)
-- Attaches `bulletMods` to the bullet for per-frame behavior (boomerang, homing, piercing, AOE)
-- `bullet.isHomingSecond = true` only for the `+offsetDeg` bullet of Twin Pulse
+`fireBullet(time, offsetDeg)`: spawns a circle at `PLAYER_BULLET_OFFSET` along the aim; velocity `runtime.bulletSpeed × speedMult`; lifetime `lifetimeMsOverride` or `runtime.bulletLifetimeMs`; radius `CFG.bullet.radius × sizeMult`; color `CFG.bullet.color` (dark gray with light outline), `CFG.bullet.bossColor` while the hell background is active, orange for AoE. Boomerang bullets render a spinning texture. `isHomingSecond` marks the `+offset` bullet of Twin Pulse.
 
 ### 6.3 Weapons
 
-Defined in `src/catalog.js` as `WEAPONS` array. Each has:
+`WEAPONS` in `src/catalog.js`:
 
 ```js
-{
-  id, name, tier, price, description,
-  fire: {
-    rateMs,                 // ms between shots
-    angles,                 // [deg] for each bullet
-    burst?: { count, intraDelayMs, cooldownMs },
-    bulletMods?: {
-      piercing,             // bullet not destroyed on enemy hit
-      returningAfterMs,     // boomerang: reverse velocity at this age
-      homingSecondShot,     // twin pulse: second bullet curves toward nearest enemy
-      aoeRadius,            // plasma: kill nearby enemies on hit
-      sizeMult,             // visual + body size multiplier
-      speedMult,            // bullet speed multiplier
-      lifetimeMsOverride,   // hard override of lifetime
-    }
-  }
-}
+{ id, name, tier, price, description,
+  fire: { rateMs, angles, burst?: { count, intraDelayMs, cooldownMs },
+          bulletMods?: { piercing, hitscan, damage, boomerang, returningAfterMs,
+                         homingSecondShot, aoeRadius, sizeMult, speedMult, lifetimeMsOverride } } }
 ```
 
-Per-frame bullet handling lives in `updateBullets(time)` and `onBulletHitEnemy(bullet, enemy)`. See §7 for the full catalog.
+Per-frame bullet logic: `updateBullets` (boomerang homing return, legacy reverse-on-return, homing); on-hit: `onBulletHitEnemy` (pierce, AoE splash) → `damageEnemy`. See §7.
 
-### 6.4 Green-bonus ladder (tiered fire-rate power-up)
+### 6.4 Gift pickup (temporary random mod)
 
-State: `this.buffLevel ∈ {0, 1, 2, 3}`.
+Replaces the old green-bonus fire-rate ladder (no `CFG.bonus`/`buffLevel` code remains).
 
-`CFG.bonus.levels` is an array indexed by buff level. Each entry has `{ fireRateMs, angles, barrelColor, label }`.
-
-| Level | Trigger | Fire | Pattern | Barrel | Label |
-|---|---|---|---|---|---|
-| 0 | start / fully dropped | (weapon's own rate) | (weapon's own angles) | white | — |
-| 1 | 1st green collected | 200ms | `[0]` | light green (0x69f0ae) | LVL 1 |
-| 2 | 2nd | 120ms | `[0]` | bright green (0x00e676) | LVL 2 |
-| 3 | 3rd | 120ms | `[-30, 0, 30]` (tri-spread) | magenta (0xff4081) | LVL 3 |
-
-Mechanics:
-- The pickup is a pulsing green circle (`CFG.bonus.color = 0x4caf50`, radius 12) with white outline.
-- Spawn cadence: random `60000-120000ms` from `scheduleNextBonus()`. Only one on the arena at a time.
-- Lifetime on the arena: 6000ms; last 1500ms it blinks alpha to warn.
-- `pickupBonus()`: increments `buffLevel` up to `levels.length - 1`, calls `applyBuffVisuals()` (updates barrel color + HUD `★ LVL N ★` text).
-- `stepDownBuff()`: decrements one level. Called from the unshielded path of `onPlayerHitEnemy()`. HP is also lost on the same hit.
+- Visual: pink box (`CFG.gift.color 0xff80ab`, radius 13) with a gold ribbon cross, pulsing.
+- Cadence: `scheduleNextGift()` waits `Between(45000, 90000)ms × runtime.giftRateMult` (Lucky Charm ×0.9). One at a time; arena lifetime 6s, blinks for the last 1.5s; respawn is rescheduled on pickup or despawn.
+- `pickupGift()` → `grantRandomMod()`: picks a random mod not in the loadout, not the current temp mod, and **not Legendary**, then `activateTempMod(mod)`: `computeRuntime(mod.id)`, clamp HP to the new max, show the mod icon + countdown in the gift HUD for `CFG.gift.durationMs` (30s). `updateTempMod` → `expireTempMod()` recomputes runtime without it. (Temp Phoenix charges are tracked via `tempPhoenixActive`/`clearTempPhoenix`.)
 
 ### 6.5 Shield (gold star pickup)
 
-State: `shieldActive` (boolean), `shieldHitsRemaining`, `shieldEndsAt`, `shieldRing` (visual).
+- Visual: rotating, pulsing gold star (outer 14 / inner 6). Cadence 60–120s, 6s lifetime with a 1.5s blink. `pickupShieldBonus()` → `activateShield(true)`.
+- Active: `shieldHitsRemaining = 5`, `shieldEndsAt = now + 20000`, gold ring follows the player (`updateShield`), shield icon + `hits / seconds` text in the left HUD column.
+- Hits: `onPlayerHitEnemy` destroys a non-boss contact enemy and spends a hit; `damagePlayer` (projectiles, hazards, explosions, boss slams) also spends a hit instead of HP. No combo break while shielded.
+- `endShield()`: a **pickup** shield pays `CFG.shieldBonus.coinsPerUnusedHit` (30¢) per unused hit (not the Phoenix shield, not in the tutorial).
 
-Pickup:
-- Visual: gold 5-point star (`Polygon`, outer 14 / inner 6, color `0xffd54f`). Rotates 3s/rev. Scale pulse 0.9↔1.15.
-- Same spawn cadence as green bonus (60-120s), 6s arena lifetime, last 1.5s alpha-blink warning.
-- `pickupShieldBonus()` calls `activateShield()`.
+### 6.6 Enemies: roster
 
-Active state:
-- `shieldHitsRemaining = CFG.shieldBonus.maxHits` (5)
-- `shieldEndsAt = time + CFG.shieldBonus.durationMs` (20000)
-- A gold stroked circle `shieldRing` is created around the player; tracked in `updateShield(time)`.
-- HUD shows `🛡 SHIELD  hits: N/5  Xs` centered under the wave banner.
+All non-boss stats live in per-type `CFG` blocks (§8); sprite sheets in `ENEMY_SPRITES`; bestiary text in `ENEMY_BESTIARY` (`src/enemies.js`). Each has `createX(x, y)` and (if it has AI beyond chasing) `updateX(...)`, dispatched from `updateEnemies()`.
 
-Hit handling in `onPlayerHitEnemy`:
-- If `shieldActive`, enemy is destroyed, `shieldHitsRemaining--`, ring flashes, brief invulnerability set, no HP loss, no buff loss. If `hits <= 0`, `endShield()`.
-- Otherwise (no shield), normal damage path: `stepDownBuff()`, `hp--`, combo→1, hit-flash tween, camera shake, etc.
+| Type | From wave | HP | Behavior |
+|---|---|---|---|
+| `swarmer` | 1 | 1 | Chases the player (default fallback type; `monster` sprite). |
+| `tank` | 10 | 8 | Slow, large chaser. |
+| `firecaster` | 15 | 1 | Keeps range/strafes, windup flash, fires a fireball (`CFG.enemyFireball`). |
+| `splitter` | 20 | 2 | On death spawns 3 fast `splitter-child` (1 HP). |
+| `bomber` | 25 | 2 | Flashes and explodes near the player or on death (radius 78). |
+| `egg` | 35 | 5 | Stationary; periodically hatches 2 minions. |
+| `slime` | 40 | 2 | Leaves damaging poison puddles (hazards). |
+| `healer` | 45 | 2 | Keeps distance, heals nearby enemies. |
+| `summoner` | 50 | 2 | Keeps distance, summons minions (capped). |
+| `dasher` | 55 | 1 | Walks at 0.5× speed; 400ms flashing windup, then a 600px/s lunge. |
+| `shielded` | 65 | 3 | Takes ×0.25 damage from the front. |
+| `teleporter` | 70 | 2 | Telegraphed short blinks around the player. |
+| `sniper` | 75 | 2 | Long range; warning line (`aimMs` 850) then a fast shot. |
 
-Expiry:
-- `updateShield(time)` checks `time >= shieldEndsAt` and calls `endShield()`, which fades + destroys the ring.
+Base swarmer speed: `CFG.enemy.speed + CFG.waves.enemySpeedGrowth × (min(wave, speedCapWave) − 1)` (stops growing at wave 15). Damage goes through `damageEnemy()` (hit flash, damage tint, death → `onEnemyKilled`).
 
-### 6.6 Enemies: swarmer
+### 6.7 Enemies: spawning, projectiles & hazards
 
-- Visual: red `Arc` (radius 12, color `0xe53935`).
-- AI: `updateEnemies()` per frame sets velocity = unit vector from enemy to player × `enemy.speed`.
-- `enemy.speed` is set at spawn from `this.enemySpeedThisWave`, which is `CFG.enemy.speed + CFG.waves.enemySpeedGrowth * (wave - 1)`.
-- HP: `CFG.enemy.hp` = 1 (one-shot kill).
-- Spawn: from a random arena edge, just outside world bounds, via `pickSpawnEdge()` + `createSwarmer(x, y)`.
-- `enemy.type === 'swarmer'`.
-
-### 6.7 Enemies: dasher
-
-- Visual: forest-green `Arc` (radius 12, color `0x2e7d32`).
-- Appears from wave `CFG.dasher.appearFromWave = 20+`, replacing `CFG.dasher.spawnRatio = 0.25` of spawns.
-- Walks at `0.5 × this.enemySpeedThisWave` (`CFG.dasher.walkSpeedFactor`).
-- Periodically dashes:
-  - Cooldown: random `3000-5000ms` between dash attempts.
-  - On trigger: 400ms windup (enemy stops, flashes white every 80ms).
-  - Dash: aim at player's position at that moment, velocity = `CFG.dasher.dashSpeed * direction` (600 px/s), for `CFG.dasher.dashDurationMs = 150ms`. After, return to walking, new cooldown.
-- State on enemy: `enemy.windupEndsAt`, `enemy.dashEndsAt`, `enemy.nextDashAt`, `enemy.baseColor`.
-- HP: 1.
-- `enemy.type === 'dasher'`. `updateEnemies` dispatches to `updateDasher(enemy, px, py, now)`.
+- `spawnEnemy()` → `pickSpawnEdge()` + `pickEnemyType()`: iterates `ENEMY_TYPE_ORDER` (sniper → teleporter → shielded → summoner → healer → slime → egg → bomber → splitter → tank → firecaster → dasher), skipping types below `appearFromWave` or at `maxAlive`, and rolls each type's `spawnRatio`; falls back to `swarmer`. `createEnemyByType(type, x, y)` dispatches.
+- Enemy shots (`fireEnemyFireball`/`fireEnemyShot`, boss projectiles) live in `this.enemyProjectiles`; puddles/boss fields in `this.hazards`. Both hit the player through `damagePlayer(amount)`.
+- `explodeEnemy()` handles bomber blasts; `phoenixBlast()` clears nearby non-boss enemies on a Phoenix revive.
 
 ### 6.8 Wave system
 
-State: `this.wave`, `this.pendingSpawns`, `this.enemySpeedThisWave`, `this.activeSpawnEvent`, `this.nextWaveScheduled`, `this.nextWaveDelayedCall`.
+State: `wave`, `pendingSpawns`, `waveTotalEnemies`, `enemySpeedThisWave`, `activeSpawnEvent`, `nextWaveScheduled`, `nextWaveDelayedCall`, `bossSpawning`.
 
-Flow:
-1. `startNextWave()`:
-   - `this.wave += 1`
-   - `count = CFG.waves.baseCount + CFG.waves.growthPerWave * (wave - 1)`
-   - `enemySpeedThisWave = CFG.enemy.speed + CFG.waves.enemySpeedGrowth * (wave - 1)`
-   - `pendingSpawns = count`
-   - Schedules a `time.addEvent({ delay: spawnIntervalMs, repeat: count - 1, callback: spawnEnemy })`. Stores ref in `activeSpawnEvent`.
-   - Shows a "WAVE N" banner that fades out.
-2. `spawnEnemy()`:
-   - Picks edge, rolls dasher chance, calls `createSwarmer` or `createDasher`.
-   - Decrements `pendingSpawns`.
-3. `maybeStartNextWave()` is called whenever an enemy dies (in `onBulletHitEnemy` and the unshielded path of `onPlayerHitEnemy`):
-   - Returns early if `gameOver`, `pendingSpawns > 0`, `enemies.countActive() > 0`, or `nextWaveScheduled`.
-   - Else: `payWaveClearBonus()`, then `nextWaveDelayedCall = time.delayedCall(interWaveDelayMs, startNextWave)`.
+1. `beginAtWave(n)` (from `create` with `startWave`, and the cheat) sets `wave = n − 1` and calls `startNextWave()`.
+2. `startNextWave()`: `wave += 1`; set speed; boss wave (`isBossWave`: `wave % CFG.boss.everyNWaves === 0`) → `startBossWave(n)` and return. Else `count = baseCount + growthPerWave × (n − 1)`, repeating spawn event every `spawnIntervalMs`, "WAVE N" banner, `waveStart` SFX.
+3. `maybeStartNextWave()` (each frame + after kills): returns if game over, demo/tutorial, boss shadow telegraphing, spawns pending, enemies alive, or already scheduled. Otherwise `payWaveClearBonus()` (`(25 + 10 × wave) × coinDropMult`, credited immediately), `waveClear` SFX (non-boss), and schedule `startNextWave` after `interWaveDelayMs`.
 
-Wave-clear coin bonus: `payWaveClearBonus()` adds `(25 + 10 × wave) × runtime.coinDropMult` coins, shows floating gold "+N ¢" text.
+The HUD's top-right "N left" bar tracks wave progress (hidden on boss waves).
 
 ### 6.9 Combo multiplier
 
-- `this.comboMultiplier ∈ [1, CFG.combo.maxMultiplier]` (capped at 50 by default).
-- On kill (in `killEnemyScoring(x, y)`):
-  - `comboMultiplier = min(comboMultiplier + 1, maxMultiplier)` (`comboUp` SFX fires on each step up to the ceiling)
-  - `lastKillAt = time.now`
-  - `score += scorePerKillBase * comboMultiplier` (score scales the full way to x50)
-  - `dropCoinsForKill(x, y)` spawns coins
-- **Effect-scaling clamp:** kill-burst shards (`spawnKillBurst`) and per-kill coins (`dropCoinsForKill`) scale on `min(comboMultiplier, CFG.combo.effectScaleCap) − 1` (cap 8), so visuals/economy stop growing past x8 while the multiplier and score keep climbing to x50.
-- On player damage (unshielded): `comboMultiplier = 1`.
-- `maybeDecayCombo(time)`: if `comboMultiplier > 1 && time - lastKillAt > runtime.comboResetMs` (default 2500ms, +1000ms with Combo Glove mod), reset to 1.
-- The "Combo Adept" tiered achievement (`src/achievements.js`) rewards x5/x8/x16/x50 — the Diamond tier matches the cap.
+- `comboMultiplier ∈ [1, CFG.combo.maxMultiplier]` (50).
+- On kill (`killEnemyScoring`): +1 (`comboUp` SFX), `lastKillAt = now`, `score += scorePerKillBase × comboMultiplier`, `dropCoinsForKill`. `runStats.longestCombo` tracks the best.
+- **Effect-scaling clamp:** kill-burst shards (`spawnKillBurst`) and per-kill coins scale on `min(comboMultiplier, CFG.combo.effectScaleCap) − 1` (cap 8), while score keeps scaling to x50.
+- `breakCombo()` on unshielded damage; `maybeDecayCombo` resets after `runtime.comboResetMs` (2500ms, +1000 with Combo Glove).
+- The tiered "combo" achievement rewards x5/x8/x16/x50.
 
 ### 6.10 Coins & economy
 
-Physics group: `this.coins`. Each coin is a small yellow circle (`CFG.coin.radius = 4`, color `0xffd54f`) with a thin white outline.
-
-Drop on kill — `dropCoinsForKill(x, y)`:
-```
-base = 1 + (min(comboMultiplier, CFG.combo.effectScaleCap) - 1)   // 1 at x1, 8 at x8+ (clamped)
-amount = round(base * runtime.coinDropMult)
-if runtime.luckyChance > 0 and Math.random() < luckyChance:
-  amount *= 2
-spawnCoins(x, y, amount)
-```
-
-`spawnCoins(x, y, n)`: spawns `n` coins at `(x, y)` with random direction, initial speed `CFG.coin.dropSpeed * (0.6-1.4)`.
-
-Per-frame magnet — `updateCoins(time, delta)`:
-- For each coin, distance to player.
-- If within `runtime.magnetRadius` (default 150, ×1.5 with Magnet Boots = 225), apply acceleration `CFG.coin.magnetAccel = 800 px/s²` toward player.
-- Clamp speed to `CFG.coin.maxSpeed = 600`.
-- If outside radius, gentle drag (×0.96 per frame).
-
-Collection — `onPlayerCoin(playerSprite, coin)`: destroy coin, `coinsThisRun += 1`, refresh HUD. (Note: each pickup is one coin; the *amount* dropped per kill is the count of individual coin objects spawned.)
-
-HUD: top-center gold text `¢ N` showing `coinsThisRun`.
-
-Wave-clear bonus: see §6.8.
-
-On death: `endGame()` passes `coinsEarned: this.coinsThisRun` to `GameOverScene`. The scene's `init(data)` calls `Save.recordRun({wave, score, coinsEarned})` which adds to wallet + updates stats.
+- Per kill (`dropCoinsForKill`): `amount = max(1, round((coinDropPerKillBase + min(combo, 8) − 1) × coinDropMult))`, doubled on a `luckyChance` roll; spawned as individual 1¢ coins. **No coins** while a boss is active (minions), in demo, or in the tutorial.
+- Bosses drop one big coin (`spawnBigCoin`, radius 13) worth `reward.baseCoins + coinsPerTier × (tier − 1)` (350 + 100/tier); it never expires.
+- Small coins expire after `CFG.coin.lifetimeMs` (5s), blinking for the last 1.2s.
+- Attraction (`updateCoins`): inside `runtime.magnetRadius` (180) coins steer toward the player at `magnetSpeed`; inside `magnetRadius × gravityRadiusMult` (306) a gentler `gravitySpeed` pull; otherwise drag. Speed capped at `maxSpeed`.
+- **Coins are banked live:** `onPlayerCoin`, `payWaveClearBonus`, shield payouts and the coins cheat all call `Save.addToWallet()` immediately and bump `coinsThisRun` (HUD `¢ N`). At death `finalizeRun()` calls `Save.recordRun({..., persistCoins: false})` so the wallet is not credited twice.
 
 ### 6.11 Game over flow
 
-- `endGame()` sets `gameOver = true`, pauses physics, despawns any active bonus/shield pickup, ends shield, then after 400ms transitions to `GameOverScene` with `{score, wave, coinsEarned}`.
-- `GameOverScene.init(data)`:
-  - If `!data.persisted`: calls `Save.recordRun(...)` to add coins to wallet + update best stats.
-  - Stores `walletBefore` / `walletAfter` for display.
-  - Sets `passthroughData` (with `persisted: true`) for navigation to Store/Loadout and back.
-- `GameOverScene.create()` shows: wave reached, score, `Coins earned: +N`, `Wallet: W1 → W2`, and three action prompts.
-- Keys: `R` (RETRY → GameScene), `S` (STORE), `L` (LOADOUT).
+- `endGame()`: `gameOver = true`, cancel slow-mo, `exitBossMusic` + `exitBossBackground`, cancel boss action, `lose` SFX + death pose, pause physics, despawn pickups, end shield, `finalizeRun()`.
+- `finalizeRun()`: `buildRunSummary()` (wave, score, coins, duration, kills by type, bosses, longest combo, shots fired/hit, boss no-hit) → `Save.recordRun(...)` (stats only) → `evaluateAchievements` → `Save.unlockAchievements(new)`.
+- After 400ms → `MainMenuScene` with `{ gameOver: true, score, wave, coinsEarned, walletSaved, summary, newAchievements }`. `MainMenuScene.createGameOverDetails` renders the results, the checkpoint line ("You'll continue from Wave N"), and the grey→colour badge reveal; its first button reads RETRY (or CONTINUE/NEW GAME when a checkpoint exists).
+- Leaving mid-run via the pause menu's QUIT (`exitToMainMenu`) also records the run (skipped in tutorial/demo).
 
 ### 6.12 Store
 
 `StoreScene`:
-- Top: wallet display (`¢ N`).
-- Tabs: WEAPONS / EQUIPMENT / SKINS, switched via `Tab` or `←/→`.
-- Weapons/equipment grouped by tier (Common, Uncommon, Rare, Epic, Legendary), color-coded.
-- For each item: name, price, badge:
-  - `[OWNED]` (green) — already bought
-  - `[BUY]` (gold) — affordable, not owned
-  - `[NEED ¢X]` (red) — too expensive
-- Selected item shows its `description` at the bottom of the screen.
-- `↑/↓` selects, `Enter` buys (calls `Save.buyWeapon(id, price)` or `Save.buyMod(id, price)`), `B`/`Esc` back to Game Over.
-- `R` triggers a reset-save confirmation (`Y` wipes save, `N`/`Esc` cancels).
-- Free items (price 0, i.e., the default Pistol) are hidden from the store listing.
+- Top: wallet (`¢ N`). Tabs WEAPONS / EQUIPMENT / SKINS (`Tab` or `←/→`).
+- Weapons/equipment grouped by tier, color-coded, with item icons. Badges: `[OWNED]`, `[BUY]`, `[NEED ¢X]`, or locked. **Legendary items are locked until `stats.bestWave ≥ 25`.** The weapons tab lists every weapon (the free Pistol shows as owned); price-0 items are hidden elsewhere.
+- `↑/↓` select, `Enter` buys immediately (`Save.buyWeapon`/`buyMod`) with `purchase`/`purchaseFail` SFX; on touch a row tap opens a BUY/CANCEL confirm (`pendingBuy`, `Y`/`Enter` / `N`/`Esc`). `B`/`Esc` returns to `data.returnScene` (MainMenu). `R` → reset-save confirm (`Y` wipes).
 
-**Skins tab** (character skins, `src/skins.js`): a **flat list sorted cheapest → most expensive** (no tier headers). Each row shows the skin's own `south-idle` thumbnail (resolved by `skinThumb()`; placeholder skins without shipped art fall back to the tinted default frame), name, price, and a badge:
-- `[EQUIPPED]` (green) — the currently equipped skin
-- `[EQUIP]` (cyan) — owned but not equipped; clicking equips it (`Save.equipSkin`)
-- `[BUY]` (gold) — affordable; buying (`Save.buySkin`) auto-equips it
-- `[NEED ¢X]` (red) — too expensive
-
-The default skin (`default`, "Recruit", price 0) is always owned and is the implicit base look.
+**Skins tab** (`src/skins.js`): flat list sorted cheapest → most expensive, each row with the skin's `south-idle` thumbnail (`skinThumb()`), name, price and a badge: `[EQUIPPED]`, `[EQUIP]` (owned → `Save.equipSkin`), `[BUY]` (`Save.buySkin` + auto-equip), `[NEED ¢X]`. The default "Recruit" skin is free and always owned.
 
 ### 6.13 Loadout
 
 `LoadoutScene`:
-- Five slots: `WEAPON 1`, `WEAPON 2`, `EQUIPMENT 1`, `EQUIPMENT 2`, `SKIN`.
-- Navigation: `↑/↓` switches between slots. `←/→` cycles choices in the current slot.
-- Weapon slot choices: `save.ownedWeapons` (default has `'pistol'`).
-- Mod slot choices: `[null, ...availableMods]` where `availableMods = save.ownedMods.filter(m => m !== otherSlot.mod)`. Same mod cannot be in both slots.
-- Skin slot choices: owned skins (`save.ownedSkins`, price-ordered); buy more in the Store's Skins tab.
-- Mod slot can be `(empty)` (null).
-- `Enter`: persists via `Save.setLoadout(weaponIds, modIds, skinId)`, then `scene.start('GameScene')`.
-- `B`/`Esc`: returns to `GameOverScene` with `passthroughData`.
-
-Display per slot:
-- Label (▶ on selected slot, gold color)
-- Value `< Name >` in the item's tier color
-- Description below
+- Five slots: `WEAPON 1`, `WEAPON 2`, `EQUIPMENT 1`, `EQUIPMENT 2`, `SKIN`. `↑/↓` slot, `←/→` cycle (touch: tap slot + ◀/▶).
+- Weapon choices from `ownedWeapons`; mod choices `[null, ...ownedMods minus the other slot's mod]`; skin choices from `ownedSkins` (price-ordered).
+- `Enter` → `Save.setLoadout(weapons, mods, skin)` then `GameScene` with `{ tutorial: false, startWave }`. `B`/`Esc` → `data.returnScene`.
 
 ### 6.14 Save module
 
-`src/save.js` exports `Save` object with synchronous methods. State cached in module scope.
+`src/save.js` exports a synchronous `Save` object; state is cached in module scope.
 
-API:
-- `Save.get()` — returns cached state (reads `localStorage` first time, applies defaults for missing fields, falls back to defaults on parse error).
-- `Save.set(updater)` — `updater` is a function `prev → next` or a literal object. Writes the whole state as JSON to the single localStorage key.
-- `Save.addToWallet(amount)` — convenience.
-- `Save.buyWeapon(id, price)` — guard: already owned, can't afford. Updates wallet + `ownedWeapons`.
-- `Save.buyMod(id, price)` — same for mods.
-- `Save.buySkin(id, price)` — same for skins; updates wallet + `ownedSkins`.
-- `Save.equipSkin(id)` — sets `loadout.skin` (only if the skin is owned).
-- `Save.setLoadout(weapons, mods, skin)` — updates `loadout` (the `skin` arg is applied only if owned; omitting it keeps the current skin).
-- `Save.recordRun({wave, score, coinsEarned})` — adds coins to wallet, updates `bestWave`/`bestScore`/`runsPlayed`/`totalCoinsEarned`.
-- `Save.getCheckpointWave()` / `Save.setCheckpointWave(wave)` / `Save.resetCheckpoint()` — boss-checkpoint accessors (`progress.checkpointWave`). `setCheckpointWave` is monotonic, boss-wave-validated, and capped at `CFG.boss.finalWave`.
-- `Save.reset()` — wipe to defaults.
+- `get()` (lazy load + migrate + deep-merge defaults), `set(updater)` (function or object; writes the whole JSON).
+- Economy: `addToWallet`, `buyWeapon`, `buyMod`, `buySkin`, `equipSkin`, `setLoadout(weapons, mods, skin)`.
+- Settings: `setBackground`, `setMusicEnabled`, `setMusicVolume`, `setSfxEnabled`, `setSfxVolume`, `setTouchControls`, `setFullscreen`.
+- Progress: `recordRun({ wave, score, coinsEarned, persistCoins = true, longestCombo, kills, bosses })` (updates stats; adds coins only if `persistCoins`), `unlockAchievements(ids)`, `markTutorialSeen` / `resetTutorial`, `getCheckpointWave` / `setCheckpointWave` (monotonic, boss-wave-validated, capped at `CFG.boss.finalWave`) / `resetCheckpoint`, `reset()`.
 
-Storage key: `arenaFight.save.v1` (version-prefixed for forward compat).
+Storage key `arenaFight.save.v1`; pre-migration backup `arenaFight.save.backup`.
 
 ### 6.15 HUD
 
-Built in `createHUD()` (called from `create()`). All text elements use a monospace font.
+Built in `createHUD()`, positioned in `layoutHud()` (reflows on resize), refreshed by `updateHUD(time)` each frame.
 
-Layout:
-- Top-left: HP pips (one red heart per max HP — filled `hp-heart` when remaining, empty `hp-heart-empty` outline when lost; a just-lost heart flashes — `renderHpPips()`, tuned by `CFG.hud.hpPips`) and `Score: N` (two lines)
-- Top-right: `Wave: N` and `Combo: xN`
-- Top-center: `¢ N` (coins this run, gold)
-- Below top-center: `★ LVL N ★` (green-bonus indicator, hidden when `buffLevel === 0`)
-- Below that: `🛡 SHIELD  hits: H/M  Ts` (shield indicator, hidden when no shield)
-- Bottom-center: `dash cooldown: X.Xs` or `dash ready  [space]`
-
-Other UI elements created in `createHUD()`:
-- Pause menu (`buildPauseMenu()`) — a full-canvas dimmed overlay with a centered button column (see §6.16)
-- `cheatBg` / `cheatTitle` / `cheatInput` / `cheatHint` — backtick console overlay (see §6.17)
-- `waveBanner` — created in `startNextWave()`, lives 1800ms
-
-`updateHUD(time)` called every frame from `update()` (also called once at end of `createHUD()` to initialize text).
+- Top-left: HP heart pips (`renderHpPips`, `CFG.hud.hpPips`; shifted right on touch for the MENU button) and `Score: N`. Below them: shield icon + text, gift (temp mod) icon + countdown.
+- Top-right: `Wave: N`, `Combo: xN`, then the "N left" wave-progress bar (`CFG.hud.waveProgress`).
+- Top-center: `¢ N` (coins this run); boss HP/shield bar + name + phase pips during boss waves (`CFG.boss.bar`).
+- Bottom: dash cooldown text; bottom-left loadout icons (weapons + mods, active weapon highlighted) and weapon name (`[C swap]` when two are equipped).
+- Also: pause menu (§6.16), cheat console (§6.17), wave banner, touch MENU button.
 
 ### 6.16 Pause
 
-- `togglePause()` toggles `this.paused`, calls `this.physics.pause()`/`.resume()`, sets `this.time.paused`, and shows/hides the pause menu via `setPauseMenuVisible()`.
-- `update()` returns early if `this.paused` (gameplay + firing frozen); `onPointerDown()` likewise ignores taps while paused, so input never bleeds through to the arena.
-- **Pause menu** (`buildPauseMenu()`, built once in `createHUD()`, laid out in `layoutPauseMenu()` from `layoutHud()` so it recenters on resize). A dimmed full-canvas backdrop (depth `CFG.pause.depth`, default 1400) plus a centered button column: **RESUME** → `togglePause()`, **RESTART RUN** → `scene.start('GameScene')`, **SETTINGS** → inline audio sub-panel, **QUIT TO MENU** → `exitToMainMenu()`. Reuses the MainMenu rounded-rect/caret button look (`drawPauseButton`).
-- Navigable by keyboard (Arrow/`W`/`S` move + `Enter`/`Space` activate, handled in `onKeyDown`), mouse (zone `pointerover`/`pointerdown`), and touch (the on-screen MENU button toggles pause; the overlay's own zones are tappable). `P`/`Esc` resume (handled in `update()`); in the settings sub-panel `P`/`Esc` backs out to the button list first.
-- **Settings sub-panel** (`pauseView === 'settings'`): inline **MUSIC** and **SOUND** toggles (`Save.setMusicEnabled`/`Save.setSfxEnabled` + `syncMusic`) and a **‹ BACK** row, so players can change audio without dying. (Screen-shake toggle is a future add-on — see `plan_docs/ui_ux_top10_prompts/ui_ux_task6.md`.)
-- Tuning lives in `CFG.pause` (button size/gap, offsets, backdrop alpha, depth, accent color).
-- All `time.addEvent` and `time.delayedCall` events naturally pause along with `this.time.paused = true`, so bonus/shield/wave timers all freeze correctly.
-- The cheat console hides the pause overlay (`setPauseMenuVisible(false)`) while open and restores it on close if the game was already paused (`preCheatPaused`).
+- `togglePause()` toggles `this.paused`, `physics.pause()/resume()`, `time.paused`, and the pause menu (`setPauseMenuVisible`). `update()` and `onPointerDown()` ignore input while paused. All timers freeze.
+- **Pause menu** (`buildPauseMenu()`, `layoutPauseMenu()`): dimmed backdrop (depth `CFG.pause.depth` 1400) with **RESUME**, **RESTART RUN** (`restartRun()` → fresh `GameScene`), **SETTINGS** (inline MUSIC / SOUND toggles + ‹ BACK), **QUIT TO MENU** (`exitToMainMenu()`). Keyboard (arrows/`W`/`S` + `Enter`/`Space`), mouse, and touch. `P`/`Esc` resume (or back out of the settings sub-panel). Tuning in `CFG.pause`.
+- The cheat console hides the overlay while open and restores it if the game was already paused (`preCheatPaused`).
 
 ### 6.17 Dev-only cheat console: jump to wave / add coins (backtick)
 
-The cheat console is gated by `import.meta.env.DEV`, so it is available during `npm run dev` and disabled in production builds such as GitHub Pages.
+Gated by `import.meta.env.DEV` (`CHEATS_ENABLED`) — absent from production builds.
 
-`onKeyDown(event)` registered as `this.input.keyboard.on('keydown', ...)` in `create()`.
-
-Flow:
-- Backtick (`` ` ``) toggles the prompt.
-- When open: `cheatPromptActive = true`. The scene's `update()` returns early — physics + timers paused (preserving any prior pause via `preCheatPaused`).
-- Digits `0-9` (max 3) append to `cheatBuffer`. `Backspace` deletes one. `Escape` cancels.
-- `Enter` calls `submitCheat()` → `jumpToWave(N)`.
-- `jumpToWave(N)`:
-  - Cancels `activeSpawnEvent` (the current wave's spawn timer)
-  - Cancels `nextWaveDelayedCall` (any pending next-wave schedule)
-  - Resets `nextWaveScheduled = false`
-  - Clears all enemies + bullets
-  - Destroys wave banner if present
-  - `wave = N - 1`, `pendingSpawns = 0`, then `startNextWave()` (which increments to N)
-- Bonus and shield pickup timers are intentionally not cancelled (they keep their cadence).
+- Backtick toggles the prompt (`cheatPromptActive`; `update()` returns early, physics + timers paused). Type, `Backspace` to delete, `Esc` cancels, `Enter` → `submitCheat()`.
+- Input: a bare number or `wave N` / `w N` → `jumpToWave(N)`; `coins N` / `c N` → `addCheatCoins(N)` (≤ 999999, banked to the wallet).
+- `jumpToWave(N)`: cancel slow-mo, spawn event and pending next-wave call, `teardownBossState()` (no checkpoint), clear enemies/bullets/projectiles/hazards and the banner, then `beginAtWave(N)`. Pickup timers keep their cadence.
 
 ### 6.18 Phoenix revive
 
-If the player has the Phoenix mod equipped, `phoenixCharges` starts at 1 for the run.
-
-On lethal hit (HP reaches 0 in the unshielded path of `onPlayerHitEnemy`):
-- If `phoenixCharges > 0`: decrement charges, set `hp = 1`, call `activateShield()` (full 5-hit / 20s shield), show "PHOENIX" floating text. Game continues.
-- Else: `endGame()`.
-
-This is the only mod with non-stat-mutating behavior.
+With Phoenix equipped, `phoenixCharges` starts at 1. On a lethal hit (`onPlayerHitEnemy` or `damagePlayer`), if a charge remains: consume it, `hp = 1`, `phoenixBlast()` (destroys non-boss enemies within `CFG.player.phoenixBlastRadius` 150), `activateShield()` (5 hits / 20s, no coin payout), "PHOENIX" text. Otherwise `endGame()`.
 
 ### 6.19 Bosses (per-wave archetypes)
 
 Large, multi-phase bosses appear on every boss wave (`CFG.boss.everyNWaves`, default 10 → waves 10, 20, 30, …). Each boss wave runs a different **archetype** with its own colours, weak-point counts, and move set; the final boss (**The Annihilator**) is at `CFG.boss.finalWave` (100). All tuning is in `CFG.boss`.
 
-- **Wave flow:** `startNextWave()` calls `isBossWave(n)`; on a boss wave it calls `startBossWave(n)` instead of the normal spawn cadence — no edge spawns happen, the boss summons its own adds. `tier = floor(n / everyNWaves)` (1 at wave 10 … 10 at wave 100). The wave does not advance until the boss (and its adds) are cleared, which works for free because `maybeStartNextWave()` gates on `enemies.countActive() > 0` and the boss is a normal member of `this.enemies`.
-- **Variants & scaling:** `CFG.boss.variants[]` holds 10 archetypes (index 0 = wave 10 … 9 = wave 100); `bossVariant(tier)` clamps, so tiers past 10 repeat the final boss. Each variant defines `name`, palette (`body`/`accent`/`core`/`proj`), `weakPointsByPhase`, and `phasePowers` (which powers are active in each phase). Variants with generated art also define an `id` used by `BOSS_SPRITES`. Difficulty scales **continuously** with tier: HP (`baseHp`+`hpPerTier`), shield (`baseShield`+`shieldPerTier`), attack cadence (`bossCadence`), projectile speed (`bossProjSpeed`), move speed, and weak-point orbit speed all grow with tier.
-- **Rendering:** the wave-10 Warden and wave-20 Juggernaut each use 21-frame art sets; the wave-30 Hexweaver and wave-40 Bombardier each use 23 frames; the wave-50 Phantom, wave-60 Overlord, wave-70 Tempest, and wave-80 Colossus each use 25 frames; the wave-90 Voidcaller uses 27 frames; the wave-100 Annihilator uses 31 frames covering all seven final-boss powers. These sets cover eight directional idle poses, four movement frames, telegraph/release power pairs, enrage, and four death frames. `GameScene` preserves world-space collision size while scaling 256×256 sprites, delays art-backed powers through their telegraphs, and blocks additional casts until the pending release fires. Charge frames lock across the existing windup and lunge states. Other variants retain the palette-tinted `Arc` fallback. Shield rings and orbiting weak points remain independent code-drawn overlays.
-- **Hexweaver phase 2:** `mirrorClones` summons two one-hit Rune Prowlers rather than primitive circles. Each uses one of eight player-facing 256×256 frames from `public/assets/enemies/boss/hexweaver/rune-prowler/`, scaled while preserving the configured 26px collision radius. Existing range movement, firing cadence, expiry, and projectile behavior are unchanged; pulse tweens are explicitly removed during cleanup.
-- **Damage model (`damageBoss`):** a hit within a weak point's `hitRadius` always damages HP (×`weakPoint.damageMult`), bypassing the shield. Otherwise, if `shieldUp`, the hit chips the shield (shatters at 0); once down, hits damage HP. The shield is restored to full at each new phase. Piercing bullets are throttled per-bullet (`pierceHitCooldownMs`).
-- **Phases (3, escalating):** `bossTryPhaseChange` advances at `phaseThresholds` (66% / 33%). On transition: restore shield, brief idle window (`transitionMs`), reconfigure weak-point count, reset power timers (`resetBossPowerTimers`), camera flash/shake.
-- **Powers (`updateBoss` → `castBossPower`):** the boss casts whichever powers its variant lists for the current phase, each on its own scaled cooldown (`bossPowerCooldown`). Power library (`CFG.boss.powers`): `summon` (wave-gated adds — see below), `barrage` (radial spread), `spiral` (rotating arms), `aimedVolley` (fan aimed at the player), `charge` (windup → lunge → `bossSlam` shockwave), `nova` (telegraphed AoE ring), `beamSweep`, `mirrorClones`, `gravityWell`, `dotField`, `missiles`, and `shieldSlam` (re-raise a broken shield).
-- **Wave-gated summons:** `bossSummonPool(wave)` returns only enemy types whose `appearFromWave` is **strictly below** the boss's wave, so a wave-20 boss can summon wave-1…19 enemies but nothing from wave 20+. A wave-10 boss can only summon swarmers.
-- **Contact:** `onPlayerHitEnemy` never destroys the boss — it only damages the player.
-- **Death:** `damageEnemy → killBoss → onEnemyKilled('boss')` pays the scaled coin reward (`payBossReward`), plays generated death frames when available plus the code-drawn burst, clears remaining adds (`clearBossAdds` if `clearAddsOnBossDeath`), **records the boss checkpoint** (`Save.setCheckpointWave(this.wave)` — done here, not in `teardownBossState`, so only a genuine kill advances it), and tears down boss state/HUD (`teardownBossState`). `jumpToWave` also calls `teardownBossState` (but not `setCheckpointWave`).
+- **Wave flow:** `startBossWave(n)` shows a harmless shadow telegraph (`shadowMs`, `bossSpawning` holds the wave), then creates the boss (`createBoss(tier)`); it also calls `enterBossMusic` and `enterBossBackground`. No edge spawns happen — the boss summons its own adds. `tier = floor(n / everyNWaves)`. The wave advances only when the boss and adds are dead (the boss is a normal member of `this.enemies`).
+- **Variants & scaling:** `CFG.boss.variants[]` holds 10 archetypes (Warden, Juggernaut, Hexweaver, Bombardier, Phantom, Overlord, Tempest, Colossus, Voidcaller, Annihilator); `bossVariant(tier)` clamps, so tiers past 10 repeat the final boss. Each variant defines `id`, `name`, palette (`body`/`accent`/`core`/`proj`), `weakPointsByPhase`, and `phasePowers`. HP (`baseHp 90` + `hpPerTier 75`), shield (`45` + `30`/tier), cadence (`bossCadence`), projectile speed, move and orbit speed all scale with tier.
+- **Rendering:** all ten variants have 256×256 sprite sets registered in `BOSS_SPRITES` (21–31 frames: eight directional idles, four movement frames, telegraph/release power pairs, enrage, four death frames). `GameScene` preserves world-space collision size while scaling sprites, delays art-backed powers through their telegraphs, and blocks additional casts until the pending release fires. A palette-tinted `Arc` remains the fallback for any variant without art. Shield rings and orbiting weak points are code-drawn overlays.
+- **Hexweaver phase 2:** `mirrorClones` summons two one-hit Rune Prowlers (`RUNE_PROWLER_SPRITES`, eight player-facing frames, 26px collision radius).
+- **Damage model (`damageBoss`):** a hit within a weak point's `hitRadius` always damages HP (×`weakPoint.damageMult` 2.5), bypassing the shield. Otherwise, if `shieldUp`, the hit chips the shield (shatters at 0); once down, hits damage HP. The shield is restored each new phase. Piercing bullets are throttled per-bullet (`pierceHitCooldownMs`).
+- **Phases (3):** `bossTryPhaseChange` advances at 66% / 33%: restore shield, idle `transitionMs`, reconfigure weak points, `resetBossPowerTimers`, flash/shake, `bossPhase` SFX.
+- **Powers (`updateBoss` → `castBossPower`):** each power in the variant's current-phase list runs on its own scaled cooldown (`bossPowerCooldown`). Library (`CFG.boss.powers`): `summon`, `barrage`, `spiral`, `aimedVolley`, `charge` (→ `bossSlam` shockwave), `nova`, `beamSweep`, `mirrorClones`, `gravityWell`, `dotField`, `missiles` (Overlord homing missiles, sprite `overlord_missile.png`), `shieldSlam`.
+- **Wave-gated summons:** `bossSummonPool(wave)` returns only enemy types whose `appearFromWave` is **strictly below** the boss's wave (a wave-10 boss can only summon swarmers).
+- **Contact:** `onPlayerHitEnemy` never destroys the boss.
+- **Death:** `damageEnemy → killBoss → onEnemyKilled('boss')`: `bossDefeat` SFX, `payBossReward` (big coin), `bossDeathBurst` + death frames, bullet-time slow-mo (`CFG.bulletTime`), `clearBossAdds`, **`Save.setCheckpointWave(this.wave)`** (only on a genuine kill), then `teardownBossState()` (exit boss music/background, clear effects, hide bar). `jumpToWave` and `endGame` tear down without setting the checkpoint.
 
-The boss is **not** in `ENEMY_TYPE_ORDER`, so `pickEnemyType()` never spawns it during normal waves; it is only created by `startBossWave()`. The bestiary uses real south-facing Warden, Juggernaut, Hexweaver, Bombardier, Phantom, Overlord, Tempest, Colossus, Voidcaller, and Annihilator portraits.
+The boss is **not** in `ENEMY_TYPE_ORDER`; it is only created by `startBossWave()`. The bestiary shows real south-facing portraits for all ten bosses.
 
 ### 6.20 Onboarding (interactive scripted tutorial)
 
-Implements task 1 of `plan_docs/improvments_task1.md`. A fully scripted,
-step-by-step interactive tutorial that lives **only** in the tutorial flow (there
-are no hints during a normal run). Reuses `GameScene` via a `{ tutorial: true }`
-flag — no new scene.
+A fully scripted, step-by-step tutorial that reuses `GameScene` via `{ tutorial: true }` (no hints during normal runs).
 
-- **Script + sequencer** (`src/tutorial.js`, framework-agnostic, unit-tested):
-  `TUTORIAL_SCRIPT` is the prepared, ordered list of steps (`move`, `aim-fire`,
-  `dash`, `combo`, `coin`, `gift`, `shield`, `boss`), each with `title`, `body`,
-  `task`, `success`, and a `goal` (`{type, amount}`). `class TutorialController`
-  drives the `explain → act → (next) → done` state machine via `acknowledge()`
-  and `complete()`.
-- **Per-step flow in `GameScene`:** `startTutorial()` builds the controller, marks
-  `Save.markTutorialSeen()`, and disables waves / random pickups. Each step:
-  `enterTutorialStep()` freezes the arena (`physics.pause()` + `tutorialFrozen`)
-  and shows the explanation panel; the player acknowledges (SPACE/ENTER/click →
-  `acknowledgeTutorial()`); `setupTutorialGoal()` spawns the scenario (stationary
-  target dummies for `kill`/`combo`, coins for `coin`, a forced gift/shield for
-  those steps) and shows the objective; `updateTutorial()` polls
-  `checkTutorialGoal()` each frame; on success `completeTutorialStep()` shows a
-  toast, advances, and re-freezes. `finishTutorial()` shows the completion panel.
-- **Invulnerable & isolated:** the player can't die (`onPlayerHitEnemy` and
-  `damagePlayer` no-op in tutorial; targets survive contact and die only to
-  bullets, which drives the kill/combo steps). Coins/gift/shield are illustrative
-  — `onPlayerCoin` counts but doesn't credit the wallet; `endShield` pays nothing.
-  `maybeStartNextWave`, `dropCoinsForKill`, `scheduleNextGift/ShieldBonus` all
-  early-return in tutorial. Exit any time with `Esc` (→ `exitToMainMenu`, which
-  skips `Save.recordRun` for a tutorial).
-- **Entry point:** launched only from `MainMenuScene`'s `TUTORIAL` action
-  (shortcut `T`) — there is no auto-launch (START/RETRY go straight to a normal
-  run). Per-step pacing: each completed step shows a praise word and holds for 2s
-  (`TUTORIAL_STEP_DELAY_MS`) during which the **arena stays live and the player can
-  keep moving**; the next explanation panel (which freezes the arena) appears when
-  the window elapses. The combo step requires destroying all 3 targets.
+- **Script + sequencer** (`src/tutorial.js`, unit-tested): `TUTORIAL_SCRIPT` steps `move`, `aim-fire`, `dash`, `combo`, `coin`, `gift`, `shield`, `boss`, each with `title`, `body`, `task`, `success`, and a `goal` (`{type, amount}`). `TutorialController` drives `explain → act → (next) → done` via `acknowledge()` / `complete()`.
+- **Per-step flow:** `startTutorial()` marks `Save.markTutorialSeen()` and disables waves/random pickups. `enterTutorialStep()` freezes the arena and shows the panel; SPACE/ENTER/click → `acknowledgeTutorial()`; `setupTutorialGoal()` spawns the scenario (target dummies, coins, forced gift/shield); `updateTutorial()` polls `checkTutorialGoal()`; `completeTutorialStep()` shows praise and holds 2s (`TUTORIAL_STEP_DELAY_MS`, arena live) before the next panel. `finishTutorial()` shows the completion panel.
+- **Invulnerable & isolated:** `onPlayerHitEnemy`/`damagePlayer` no-op; targets die only to bullets; coins/gift/shield are illustrative (no wallet credit, no shield payout); waves, kill coins and pickup scheduling early-return. `Esc` → `exitToMainMenu` (skips `recordRun`).
+- **Entry point:** only `MainMenuScene`'s **TUTORIAL** (shortcut `T`); no auto-launch.
 
-Persistence: `Save.tutorialSeen` (set on start; see §9).
+**Demo sandbox** (related): `MonstersScene` → `GameScene { demo: true, demoEnemyId, returnScene }` spawns one enemy type that respawns on kill (`startDemo`, `scheduleDemoRespawn`); no waves, scoring, coins or damage; `P`/`Esc` returns.
+
+Persistence: `Save.tutorialSeen` (§9).
 
 ---
 
 ## 7. Catalog: weapons & mods
 
-Defined in `src/catalog.js`. Each item has `id`, `name`, `tier`, `price`, `description`. Weapons have `fire`. Mods have `apply(ctx)`.
+Defined in `src/catalog.js`. Each item has `id`, `name`, `tier`, `price`, `description`. Weapons have `fire`; mods have `apply(ctx)`. Store icons are loaded under the `store-item-<id>` key.
 
 ### 7.1 Tier color codes (UI)
 
-```js
-TIER_COLORS = {
-  common:    '#aaaaaa',
-  uncommon:  '#4caf50',
-  rare:      '#2196f3',
-  epic:      '#ab47bc',
-  legendary: '#ffb300',
-}
-```
+`TIERS = ['common','uncommon','rare','epic','legendary']`; `TIER_COLORS`: common `#aaaaaa`, uncommon `#4caf50`, rare `#2196f3`, epic `#ab47bc`, legendary `#ffb300`. Legendary items are store-locked until best wave 25.
 
 ### 7.2 Weapons (10 total, 1 free starter)
 
-| ID | Name | Tier | Price | Fire (rate, angles, mods) |
+| ID | Name | Tier | Price | Fire |
 |---|---|---|---|---|
-| `pistol` | Pistol | common | **0** (default) | 500ms, `[0]` |
-| `burst` | Burst | common | 110 | burst: 3 shots, 100ms apart, 600ms cooldown, `[0]` |
-| `shotgun` | Shotgun | uncommon | 280 | 800ms, `[-40,-20,0,20,40]`, lifetime override 350ms (short range) |
-| `spread` | Spread | uncommon | 340 | 400ms, `[-25,0,25]` |
-| `rapid` | Rapid | rare | 650 | 130ms, `[0]` |
-| `sniper` | Sniper | rare | 780 | 1200ms, `[0]`, **piercing** + speed ×1.6 |
-| `boomerang` | Boomerang | epic | 1400 | 700ms, `[0]`, **returningAfterMs: 500**, **piercing** |
-| `beam` | Beam | epic | 1700 | 60ms (fast-fire fallback), `[0]`, speed ×1.4, lifetime 600ms |
-| `plasma` | Plasma Cannon | legendary | 3400 | 1500ms, `[0]`, **aoeRadius: 60**, size ×2.5, speed ×0.7 |
-| `twin-pulse` | Twin Pulse | legendary | 4200 | 250ms, `[-8,8]`, **homingSecondShot** (the +8° bullet curves toward nearest enemy) |
+| `pistol` | Pistol | common | **0** (default) | 455ms, `[0]` |
+| `burst` | Burst | common | 700 | burst: 3 shots, 100ms apart, 600ms cooldown |
+| `shotgun` | Shotgun | uncommon | 1600 | 800ms, 6 pellets in ±12° (`[-12,-7.2,-2.4,2.4,7.2,12]`), lifetime 350ms |
+| `spread` | Spread | uncommon | 1800 | 510ms, `[-25,0,25]` |
+| `rapid` | Rapid | rare | 3200 | 130ms, `[0]` |
+| `sniper` | Sniper | rare | 3800 | 900ms, **hitscan laser**, piercing, 3 damage |
+| `boomerang` | Boomerang | epic | 7200 | 700ms, large (size ×2.2) piercing boomerang, returns after 500ms; click to recall |
+| `beam` | Beam | epic | 8500 | 60ms, speed ×1.4, lifetime 600ms (fast-fire stand-in, not a true beam) |
+| `plasma` | Plasma Cannon | legendary | 16000 | 385ms, **aoeRadius 60**, size ×2.5, speed ×0.7 |
+| `twin-pulse` | Twin Pulse | legendary | 20000 | 250ms, `[-8,8]`, the +8° bullet homes on the nearest enemy |
 
-Notes on exotic behaviors (implementation details):
-- **Piercing** (`mods.piercing`): in `onBulletHitEnemy`, don't `destroy()` the bullet. It continues until lifetime expires.
-- **Returning** (`mods.returningAfterMs`): in `updateBullets`, after bullet age ≥ delay, set `bulletReturned=true` and reverse velocity. Boomerang also has `piercing` to hit on both legs.
-- **AOE** (`mods.aoeRadius`): in `onBulletHitEnemy`, also destroy + score all enemies within `aoeRadius` of the hit point. Visual: a fading orange circle.
-- **Homing** (`mods.homingSecondShot`): for the `+offsetDeg` bullet (e.g. Twin Pulse's second bullet), in `updateBullets`, find nearest enemy and lerp velocity toward target with turn rate ~0.08.
-- **Burst** (`fire.burst`): a salvo state machine in `handleFire`. `burstShotsRemaining` decrements per intra-shot. When the green buff is active, burst weapons defer to the buff's pattern instead.
+Behavior notes:
+- **Piercing:** bullet isn't destroyed on hit (boss re-hits throttled).
+- **Hitscan:** `fireLaser()` — segment/circle test against every enemy, `bulletMods.damage` each.
+- **Boomerang:** after `returningAfterMs` (or on recall, 1.9× speed) it homes back to the player and is destroyed on arrival.
+- **AoE:** on hit, damages all enemies within `aoeRadius` (orange splash).
+- **Homing:** the `+offset` bullet lerps toward the nearest enemy (turn 0.08).
 
 ### 7.3 Mods (11 total)
 
-Each mod's `apply(ctx)` mutates the runtime stats context (initialized with multipliers=1 and deltas=0).
+`apply(ctx)` mutates the stats context from `buildRuntimeStats` (multipliers 1, deltas 0).
 
 | ID | Name | Tier | Price | Effect |
 |---|---|---|---|---|
-| `quick-draw` | Quick Draw | common | 80 | `fireRateMult *= 0.9` (-10% fire rate) |
-| `pocket-wallet` | Pocket Wallet | common | 120 | `coinDropMult *= 1.2` (+20% coins) |
-| `stride` | Stride | common | 100 | `moveSpeedMult *= 1.1` (+10% move) |
-| `steel-plate` | Steel Plate | uncommon | 260 | `maxHpDelta += 1` (+1 max HP) |
-| `magnet-boots` | Magnet Boots | uncommon | 230 | `magnetRangeMult *= 1.5` (radius 150→225) |
-| `combo-glove` | Combo Glove | rare | 540 | `comboResetMsDelta += 1000` (window 2500→3500ms) |
-| `extra-dash` | Extra Dash | rare | 700 | `dashCooldownMult *= 0.5` (800→400ms) |
-| `eagle-eye` | Eagle Eye | epic | 1200 | bullet speed +25%, lifetime +25% |
-| `glass-cannon` | Glass Cannon | epic | 1500 | -1 max HP, +40% fire rate (`fireRateMult *= 1/1.4`) |
-| `lucky-charm` | Lucky Charm | legendary | 2800 | `luckyChance = 0.1` (10% chance for double coin drops) |
-| `phoenix` | Phoenix | legendary | 3800 | `phoenixCharges += 1` (revive once per run with shield) |
+| `quick-draw` | Quick Draw | common | 600 | `fireRateMult *= 0.9` |
+| `pocket-wallet` | Pocket Wallet | common | 900 | `coinDropMult *= 1.2` |
+| `stride` | Stride | common | 650 | `moveSpeedMult *= 1.1` |
+| `steel-plate` | Steel Plate | uncommon | 1500 | `maxHpDelta += 1` |
+| `rocket-boots` | Rocket Boots | uncommon | 1400 | `dashSpeedMult *= 1.35` (dash faster/farther) |
+| `combo-glove` | Combo Glove | rare | 3000 | `comboResetMsDelta += 1000` |
+| `extra-dash` | Extra Dash | rare | 3600 | `dashCooldownMult *= 0.5` (800→400ms) |
+| `eagle-eye` | Eagle Eye | epic | 6800 | bullet speed and lifetime ×1.25 |
+| `glass-cannon` | Glass Cannon | epic | 8000 | −1 max HP, `fireRateMult *= 1/1.4` |
+| `lucky-charm` | Lucky Charm | legendary | 15000 | `luckyChance = 0.1` (double kill coins), `giftRateMult *= 0.9` |
+| `phoenix` | Phoenix | legendary | 18000 | `phoenixCharges += 1` (revive + blast + shield) |
 
-Mods stack multiplicatively where both touch the same multiplier. Stacking the same mod twice is impossible (only one copy per item; loadout disallows the same mod in both slots).
+Mods on the same field stack multiplicatively; the loadout disallows the same mod twice. `magnetRangeMult` remains in the context but no mod uses it now.
 
 ### 7.4 Helpers exported from catalog
 
-```js
-WEAPONS_BY_ID[id]      // lookup
-MODS_BY_ID[id]
-getWeapon(id)          // fallback to pistol if id unknown
-getMod(id)             // returns null if id is null/unknown
-buildRuntimeStats(modIds)  // returns {fireRateMult, moveSpeedMult, ...}
-TIERS                  // ['common','uncommon','rare','epic','legendary']
-TIER_COLORS
-```
+`WEAPONS`, `MODS`, `WEAPONS_BY_ID`, `MODS_BY_ID`, `getWeapon(id)` (falls back to pistol), `getMod(id)` (null if unknown), `buildRuntimeStats(modIds)`, `TIERS`, `TIER_COLORS`.
 
 ---
 
 ## 8. Config reference (CFG)
 
-`src/config.js` exports a single `CFG` object. All values below are the **current defaults** — these are the truth source, not the design plans. Edit here, Vite HMRs the change.
+`src/config.js` exports a single `CFG` object (~600 lines). It is the truth source; this is a summary of its top-level blocks and key defaults.
 
-```js
-CFG = {
-  player: {
-    speed: 220,           // px/s walking
-    hp: 3,                // starting HP (before mods)
-    radius: 14,
-    color: 0x4fc3f7,      // light blue
-    fireRateMs: 500,      // base pistol rate (also used as fallback)
-    dashSpeed: 600,
-    dashDurationMs: 150,
-    dashCooldownMs: 800,
-    hitFlashMs: 200,
-  },
-  bullet: {
-    speed: 520,
-    radius: 4,
-    color: 0xffeb3b,      // yellow
-    lifetimeMs: 1200,
-  },
-  enemy: {                // swarmer
-    speed: 60,
-    hp: 1,
-    radius: 12,
-    color: 0xe53935,      // red
-    contactDamage: 1,
-  },
-  dasher: {
-    color: 0x2e7d32,      // forest green
-    radius: 12,
-    hp: 1,
-    contactDamage: 1,
-    walkSpeedFactor: 0.5,
-    dashSpeed: 600,
-    dashDurationMs: 150,
-    dashCooldownMinMs: 3000,
-    dashCooldownMaxMs: 5000,
-    windupMs: 400,
-    windupFlashMs: 80,
-    appearFromWave: 20,
-    spawnRatio: 0.25,
-  },
-  waves: {
-    baseCount: 5,                  // wave 1 enemies
-    growthPerWave: 3,              // +3 per wave
-    spawnIntervalMs: 600,
-    interWaveDelayMs: 1500,
-    enemySpeedGrowth: 4,           // px/s added per wave to swarmer speed
-  },
-  combo: {
-    resetMs: 2500,
-    maxMultiplier: 50,
-    effectScaleCap: 8,   // shards/coins stop scaling past this; score keeps scaling
-    scorePerKillBase: 100,
-  },
-  arena: { width: 800, height: 600 },
-  coin: {
-    radius: 4,
-    color: 0xffd54f,
-    dropSpeed: 60,
-    magnetRadius: 150,
-    magnetAccel: 800,
-    maxSpeed: 600,
-  },
-  store: {
-    waveClearBase: 25,
-    waveClearPerWave: 10,
-    coinDropPerKillBase: 1,
-  },
-  bonus: {                          // green pickups
-    spawnDelayMinMs: 60000,
-    spawnDelayMaxMs: 120000,
-    lifetimeMs: 6000,
-    warnLastMs: 1500,
-    radius: 12,
-    color: 0x4caf50,                // medium green
-    edgePadding: 60,
-    levels: [
-      { fireRateMs: 500, angles: [0],         barrelColor: 0xffffff, label: '' },
-      { fireRateMs: 200, angles: [0],         barrelColor: 0x69f0ae, label: 'LVL 1' },
-      { fireRateMs: 120, angles: [0],         barrelColor: 0x00e676, label: 'LVL 2' },
-      { fireRateMs: 120, angles: [-30, 0, 30], barrelColor: 0xff4081, label: 'LVL 3' },
-    ],
-  },
-  shieldBonus: {
-    spawnDelayMinMs: 60000,
-    spawnDelayMaxMs: 120000,
-    lifetimeMs: 6000,
-    warnLastMs: 1500,
-    outerRadius: 14,
-    innerRadius: 6,
-    color: 0xffd54f,                // gold star
-    edgePadding: 60,
-    durationMs: 20000,              // shield lasts 20s
-    maxHits: 5,                     // or 5 absorbed hits
-    ringColor: 0xffd54f,
-    ringWidth: 3,
-    ringRadiusPad: 6,
-  },
-}
-```
+| Block | Key values |
+|---|---|
+| `achievements` | `pointsPerLevel: 100` |
+| `player` | `speed 220`, `hp 3`, `dashSpeed 600`, `dashDurationMs 150`, `dashCooldownMs 800`, `hitFlashMs 200`, `phoenixBlastRadius 150`, `phoenixBlastDamage 99`, `weaponSwapDelayMs 500` (`fireRateMs 500` is legacy; weapons set rates) |
+| `hud` | `hpPips` (size/gap/colors/flash), `waveProgress` (bar size, colors, `lowFraction 0.25`) |
+| `bullet` | `speed 520`, `radius 4`, `color 0x37474f`, `bossColor 0xfff3b0`, `lifetimeMs 1200` |
+| `enemy` (swarmer) | `speed 60`, `hp 1`, `radius 12`, `contactDamage 1` |
+| Enemy types | `tank`, `firecaster`, `splitter`, `bomber`, `egg`, `slime`, `healer`, `summoner`, `dasher`, `shielded`, `teleporter`, `sniper` — each with `hp`, `radius`, `speed`, `appearFromWave`, `spawnRatio`, `maxAlive` plus type-specific timings (see §6.6) |
+| `enemyFireball` | `speed 230`, `damage 1`, `lifetimeMs 2600` |
+| `boss` | `everyNWaves 10`, `finalWave 100`, `radius 46`/`hitRadius 66`, `shadowMs 1500`, `introMs 1200`, `transitionMs 700`, `baseHp 90`+`hpPerTier 75`, `baseShield 45`+`shieldPerTier 30`, cadence/proj/move/orbit per-tier scaling, `phaseThresholds [0.66, 0.33]`, `weakPoint` (`damageMult 2.5`), `powers{…}`, `reward {baseCoins 350, coinsPerTier 100}`, `bar`, `variants[10]` |
+| `waves` | `baseCount 5`, `growthPerWave 3`, `spawnIntervalMs 600`, `interWaveDelayMs 1500`, `enemySpeedGrowth 4`, `speedCapWave 15` |
+| `combo` | `resetMs 2500`, `maxMultiplier 50`, `effectScaleCap 8`, `scorePerKillBase 100` |
+| `bulletTime` | `scale 0.3`, `durationMs 1000` (boss-kill slow-mo) |
+| `kill` | kill-burst shard counts/sizes/speeds, `maxShards 140`, per-type `shardColors` |
+| `pause` | button size/gap/offsets, `backdropAlpha 0.66`, `depth 1400`, `accent` |
+| `arena` | `800 × 600` (desktop logical size; use `scale.width/height` at runtime) |
+| `coin` | `radius 4`, `bigRadius 13`, `magnetRadius 180`, `magnetSpeed 430`, `gravityRadiusMult 1.7`, `gravitySpeed 90`, `drag 0.9`, `maxSpeed 520`, `lifetimeMs 5000`, `warnLastMs 1200` |
+| `store` | `waveClearBase 25`, `waveClearPerWave 10`, `coinDropPerKillBase 1` |
+| `gift` | spawn `45000–90000ms`, `lifetimeMs 6000`, `warnLastMs 1500`, `radius 13`, `color 0xff80ab`, `durationMs 30000` |
+| `shieldBonus` | spawn `60000–120000ms`, `lifetimeMs 6000`, `durationMs 20000`, `maxHits 5`, `coinsPerUnusedHit 30`, star/ring visuals |
 
 ---
 
 ## 9. Save schema
 
-Storage key: `arenaFight.save.v1`. JSON value:
+Storage key: `arenaFight.save.v1`. Example value:
 
 ```json
 {
@@ -843,82 +569,32 @@ Storage key: `arenaFight.save.v1`. JSON value:
   "ownedWeapons": ["pistol", "burst", "spread"],
   "ownedMods": ["quick-draw", "steel-plate"],
   "ownedSkins": ["default", "ninja"],
-  "loadout": {
-    "weapon": "spread",
-    "weapons": ["spread", null],
-    "mods": ["quick-draw", null],
-    "skin": "ninja"
+  "loadout": { "weapon": "spread", "weapons": ["spread", null], "mods": ["quick-draw", null], "skin": "ninja" },
+  "settings": {
+    "backgroundId": "meadow", "musicEnabled": true, "musicVolume": 0.55,
+    "sfxEnabled": true, "sfxVolume": 0.75, "touchControls": "auto", "fullscreen": false
   },
   "stats": {
-    "runsPlayed": 12,
-    "bestWave": 18,
-    "bestScore": 8400,
-    "totalCoinsEarned": 4321,
-    "bestCombo": 8,
-    "totalKills": 1840,
-    "bossesDefeated": 6
+    "runsPlayed": 12, "bestWave": 18, "bestScore": 8400, "totalCoinsEarned": 4321,
+    "bestCombo": 8, "totalKills": 1840, "bossesDefeated": 6
   },
-  "achievements": ["first-blood", "wave-10", "boss-slayer"],
-  "progress": { "checkpointWave": 20 },
+  "achievements": ["first-blood", "wave-climber-1", "combo-1"],
+  "progress": { "checkpointWave": 10 },
   "tutorialSeen": true
 }
 ```
 
-Defaults on first launch (no key present):
+Defaults on first launch: `wallet 0`, `ownedWeapons ['pistol']`, `ownedMods []`, `ownedSkins ['default']`, `loadout { weapon: 'pistol', weapons: ['pistol', null], mods: [null, null], skin: 'default' }`, the settings shown above, all stats 0, `achievements []`, `progress.checkpointWave 0`, `tutorialSeen false`.
 
-```json
-{
-  "version": 5,
-  "wallet": 0,
-  "ownedWeapons": ["pistol"],
-  "ownedMods": [],
-  "ownedSkins": ["default"],
-  "loadout": { "weapon": "pistol", "weapons": ["pistol", null], "mods": [null, null], "skin": "default" },
-  "stats": {
-    "runsPlayed": 0, "bestWave": 0, "bestScore": 0, "totalCoinsEarned": 0,
-    "bestCombo": 0, "totalKills": 0, "bossesDefeated": 0
-  },
-  "achievements": [],
-  "progress": { "checkpointWave": 0 },
-  "tutorialSeen": false
-}
-```
+- `stats.*` and `achievements` (unlocked ids; tiered ids are `<id>-N`, definitions in `src/achievements.js`) are folded in by `Save.recordRun()` / `Save.unlockAchievements()` at run end. The game-over panel reads the per-run `summary`/`newAchievements` from the payload (accumulated in `GameScene.runStats`).
+- `tutorialSeen` — set when the tutorial starts (§6.20).
+- `progress.checkpointWave` — highest boss wave cleared (0 = none); CONTINUE starts at `checkpointWave + 1`. Set only on a confirmed boss kill; monotonic, boss-wave-validated, capped at `CFG.boss.finalWave`.
+- `ownedSkins` / `loadout.skin` — cosmetic skins (`'default'` always owned).
+- `settings` — background, music/SFX on+volume, touch mode, fullscreen preference.
 
-`stats.bestCombo` / `totalKills` / `bossesDefeated` and the `achievements` array
-(unlocked achievement ids — definitions live in `src/achievements.js`) are folded in
-by `Save.recordRun()` / `Save.unlockAchievements()` at run end. The run-summary panel
-on the game-over screen (`MainMenuScene.createGameOverDetails`) reads the per-run
-breakdown passed in the game-over payload (`summary`, `newAchievements`), which
-`GameScene` accumulates in `this.runStats` during play.
+Migrations (`MIGRATIONS`, keyed by source version): `v1 → v2` two-slot `weapons` array; `v2 → v3` adds `progress`; `v3 → v4` remaps flat achievement ids to tiers (recomputed from stats); `v4 → v5` backfills skins. `CURRENT_VERSION` is **5**.
 
-`tutorialSeen` records that the interactive tutorial has been started (launched
-from the menu's **TUTORIAL** action; there is no auto-launch). See
-§6.20 (Onboarding). Helpers: `markTutorialSeen()`, `resetTutorial()`.
-
-`progress.checkpointWave` is the **boss-checkpoint** field: the highest boss wave
-the player has cleared (0 = none). The next run can **CONTINUE** at
-`checkpointWave + 1` instead of wave 1. It is set on a confirmed boss defeat
-(`GameScene.onEnemyKilled('boss')` → `Save.setCheckpointWave(this.wave)`),
-monotonic (never decreases), boss-wave-validated, and capped at
-`CFG.boss.finalWave` (100). Accessors: `getCheckpointWave()`,
-`setCheckpointWave(wave)`, `resetCheckpoint()`. See §6.x boss death and the menu
-CONTINUE/NEW GAME flow (`MainMenuScene`).
-
-Character skins (`src/skins.js`) are cosmetic player-body swaps bought/equipped in
-the Store (SKINS tab) and Loadout (SKIN slot). `ownedSkins` lists owned ids
-(`'default'` always owned) and `loadout.skin` is the equipped id.
-
-Migrations live in `MIGRATIONS` (keyed by source version): `v1 → v2` collapses the
-legacy single-weapon loadout into the two-slot `weapons` array; `v2 → v3` stamps
-the version so the deep-merge backfills the new `progress` block; `v3 → v4` remaps
-the old flat achievement ids onto the tiered scheme (recomputed from lifetime
-stats); `v4 → v5` backfills character skins (`ownedSkins: ['default']`,
-`loadout.skin: 'default'`). `CURRENT_VERSION` is **5**.
-
-Resilience: corrupt JSON, missing fields, a `version` newer than `CURRENT_VERSION`,
-or a missing migration → fall back to defaults with a `console.warn` (the raw bytes
-are backed up to `arenaFight.save.backup` before a migration runs). All known fields
-are deep-merged against defaults, so older saves upgrade without a wipe.
+Resilience: corrupt JSON, a too-new `version`, or a missing migration → defaults with a `console.warn` (raw bytes backed up to `arenaFight.save.backup` before migrating). All known fields are deep-merged against defaults.
 
 ---
 
@@ -926,36 +602,32 @@ are deep-merged against defaults, so older saves upgrade without a wipe.
 
 ### 10.1 Data passed between scenes
 
-- `GameScene` → `GameOverScene`: `{ score, wave, coinsEarned }`
-- `GameOverScene` ↔ `StoreScene`: `passthroughData = { score, wave, coinsEarned, persisted: true }`
-- `GameOverScene` → `LoadoutScene`: same `passthroughData`
-- `LoadoutScene` → `GameScene`: `{ tutorial: false, startWave }` (loadout itself is in save; `startWave` carries the checkpoint-continue vs new-game intent handed in by the menu)
-- `MainMenuScene` → `GameScene`: `{ tutorial, startWave }` (CONTINUE passes `checkpointWave + 1`; START/NEW GAME pass `1`)
-- `LoadoutScene` → `GameOverScene` (Back): `passthroughData`
-- `StoreScene` → `GameOverScene` (Back): same
+- `IntroScene` → `MainMenuScene`: none.
+- `MainMenuScene` → `GameScene`: `{ tutorial, startWave }` (CONTINUE: `checkpointWave + 1`; START/RETRY/NEW GAME: `1`; TUTORIAL: `{ tutorial: true }`).
+- `MainMenuScene` → `StoreScene` / `LoadoutScene` / `AchievementsScene`: `{ returnScene: 'MainMenuScene', startWave, ...gameOverData }`; their Back calls `scene.start(data.returnScene, data)`, restoring the game-over view.
+- `LoadoutScene` → `GameScene`: `{ tutorial: false, startWave }`.
+- `GameScene` → `MainMenuScene` (death): `{ gameOver: true, score, wave, coinsEarned, walletSaved, summary, newAchievements }`; (pause QUIT / tutorial exit): no data.
+- `MonstersScene` → `GameScene`: `{ demo: true, demoEnemyId, returnScene: 'MonstersScene' }`.
+- `SettingsScene` / `MonstersScene` → `MainMenuScene`: no data.
 
-### 10.2 Why `persisted: true`
+### 10.2 No double-crediting
 
-`GameOverScene.init(data)` calls `Save.recordRun()` only if `!data.persisted`. This prevents re-crediting the run when returning from Store/Loadout.
+Coins are added to the wallet live during play, and `finalizeRun()` records the run once with `persistCoins: false`. Menu re-entries (Store/Loadout/Achievements → back) only re-render the passed `gameOverData`; nothing is persisted again.
 
 ---
 
-## 11. Known issues / Phase 1 caveats
+## 11. Known issues / caveats
 
-- **No audio.** Deferred to a later phase.
-- **No sprites.** Everything is primitive shapes (`Arc`, `Polygon`, `Rectangle`).
-- **No real menu screen.** First launch goes directly into GameScene with the default loadout.
-- ~~**No tutorial.**~~ Resolved: an interactive, scripted step-by-step tutorial launched from the menu **TUTORIAL** action (you can't die). See §6.20.
-- **Beam weapon is fake.** It's a very high fire rate with longer-lived bullets. A true hitscan beam would require dedicated rendering code.
-- **Boomerang doesn't hit enemies on the return path** if it gets too fast or off-screen — its body is small. Mostly works in practice.
-- ~~**No save migrations.**~~ Resolved: `src/save.js` has a versioned `MIGRATIONS` pipeline (`CURRENT_VERSION` 4) plus a deep-merge backfill, so schema bumps upgrade in place instead of wiping.
-- **Cheat key is global.** Pressing backtick during pause or shield-anim works fine, but during the game-over scene there's no equivalent shortcut.
-- **Touch settings apply on reload.** Scale mode, multitouch pointer count, and the orientation lock are boot-time decisions; changing the touch-controls mode in Settings takes effect on the next reload (the row is labelled accordingly).
-- **The store catalog is hard-coded** in `catalog.js`. No external content / no DLC concept.
-- **Lucky Charm's double-drop** doubles the *count* of coin objects spawned, which is more visual chaos but the same coin value (each coin is +1 to `coinsThisRun`).
-- **Coin lifetime is unlimited** — they stay on the arena until collected. Could become a perf concern with hundreds of coins; not observed in practice.
-- **Glass Cannon vs Steel Plate** can result in `maxHp = 3` (no change) but the order matters internally; runtime stats compute additively so the net is consistent.
-- **HP increase from Steel Plate** raises both max and current HP at run start (set to `maxHp`).
+- **Beam weapon is fake.** It's a very high fire rate with longer-lived bullets, not a true beam.
+- **Boomerang may miss on the return path** at high speed — its body is small. Mostly works in practice.
+- **Cheat console is dev-only and in-run only**; there is no equivalent on the menu/game-over screen.
+- **Touch settings apply on reload.** Scale mode, multitouch pointer count, and the orientation lock are boot-time decisions; changing the touch-controls mode takes effect on the next reload.
+- **The store catalog is hard-coded** in `catalog.js`. No external content.
+- **Lucky Charm's double-drop** doubles the *count* of 1¢ coin objects spawned (more visual chaos).
+- **`magnetRangeMult` is unused** since Magnet Boots became Rocket Boots; `CFG.player.fireRateMs` is likewise a legacy value.
+- **Glass Cannon + Steel Plate** net to `maxHp 3`; deltas are additive so order doesn't matter. Max HP is clamped to ≥ 1.
+- **Menu scenes restart on resize** (only `GameScene` reflows live).
+- **`GameScene.js` is ~5,300 lines** and hosts gameplay, bosses, tutorial, demo, HUD and pause; read it with grep + line ranges.
 
 ---
 
@@ -963,85 +635,70 @@ are deep-merged against defaults, so older saves upgrade without a wipe.
 
 ### 12.1 Add a new weapon
 
-1. Add an entry to `WEAPONS` in `src/catalog.js`:
-   ```js
-   {
-     id: 'my-gun',
-     name: 'My Gun',
-     tier: 'rare',
-     price: 600,
-     description: '...',
-     fire: { rateMs: 300, angles: [-10, 10] },
-   }
-   ```
-2. If it needs exotic behavior, add a flag to `bulletMods` and:
-   - Handle it in `GameScene.fireBullet` (visual/initial physics)
-   - Handle it in `GameScene.updateBullets` (per-frame behavior)
-   - Handle it in `GameScene.onBulletHitEnemy` (on-hit behavior)
-3. Add a `128x48` transparent held-weapon sprite at `public/assets/player/weapons/<id>.png`, pointing right with the grip aligned to `public/assets/player/rifle.png`. If omitted, gameplay falls back to the rifle overlay.
-4. No further integration needed — Store and Loadout pick it up automatically (assuming `price > 0`, which makes it appear in the Store).
+1. Add an entry to `WEAPONS` in `src/catalog.js` (`id`, `name`, `tier`, `price`, `description`, `fire: { rateMs, angles, bulletMods? }`).
+2. For exotic behavior add a `bulletMods` flag and handle it in `handleFire` / `fireBullet` (spawn), `updateBullets` (per-frame), and `onBulletHitEnemy` / `damageEnemy` (on-hit).
+3. Add a `128x48` held sprite at `public/assets/player/weapons/<id>.png` (falls back to the rifle overlay) and a store icon.
+4. Store and Loadout pick it up automatically. Update `README.md` and §7.
 
 ### 12.2 Add a new mod
 
-1. Add an entry to `MODS` in `src/catalog.js` with an `apply(ctx)` function that mutates the appropriate fields on `ctx`.
-2. If you need a new runtime-stats field, also add it to the initial `ctx` object in `buildRuntimeStats(modIds)` AND consume it in `GameScene.create()` when computing `this.runtime`.
-3. Where the stat takes effect in gameplay, replace any direct `CFG.*` reference with `this.runtime.<field>`.
+1. Add an entry to `MODS` with `apply(ctx)`.
+2. For a new stat, add it to the initial `ctx` in `buildRuntimeStats` and to `this.runtime` in `GameScene.computeRuntime()`.
+3. Read `this.runtime.<field>` where it takes effect. Note gifts can grant any non-legendary mod mid-run, so the effect must tolerate `computeRuntime` being re-run.
 
 ### 12.3 Add a new enemy type
 
-1. Add stats to `CFG` (e.g., `CFG.shooter = {...}`).
-2. Add `createShooter(x, y)` in `GameScene.js`. Set `enemy.type = 'shooter'` and any per-enemy state.
-3. Add a branch in `updateEnemies` dispatching to `updateShooter(enemy, px, py, now)` for the AI.
-4. Update `spawnEnemy()` to roll the new type based on wave and ratio.
-5. HP > 1 enemies need: track `enemy.hp` and only `destroy()` when it reaches 0 in `onBulletHitEnemy` (currently always destroys on first hit).
+1. Add a `CFG.<type>` block with `hp`, `radius`, `speed`, `contactDamage`, `appearFromWave`, `spawnRatio`, `maxAlive`, and any timings.
+2. Add `createX(x, y)` (usually via `createEnemySprite`) and an `updateX(...)` branch in `updateEnemies`; add the case to `createEnemyByType`.
+3. Insert the type into `ENEMY_TYPE_ORDER` (rarer/later types first).
+4. Register sprites in `ENEMY_SPRITES`, a bestiary entry in `ENEMY_BESTIARY`, and a `CFG.kill.shardColors` tint. Boss summons pick it up via `appearFromWave`.
 
 ### 12.4 Add a new pickup type
 
-Pattern (used for green-bonus and shield):
-1. Config block: spawn cadence range, lifetime, warning window, visual params, effect params.
-2. State on `GameScene`: pickup reference, despawn/warn event refs, overlap ref, "active effect" state.
-3. Methods: `scheduleNextX`, `spawnX`, `pickupX`, `despawnX`, `clearXTimers`, `activateX`, `endX`, `updateX`.
-4. Wire in `create()` (initial schedule) and `endGame()` (cleanup).
-5. Add to `update()` if per-frame logic is needed.
-6. Add a HUD indicator if the active effect needs surfacing.
+Pattern (used by gift and shield):
+1. Config block: spawn delay range, lifetime, warn window, visuals, effect params.
+2. Scene state: pickup ref, despawn/warn event refs, overlap ref, active-effect state.
+3. Methods: `scheduleNextX`, `spawnX`, `pickupX`, `despawnX`, `clearXTimers`, `activateX`, `endX`/`expireX`, `updateX`.
+4. Wire into `create()` (initial schedule, skipped in demo/tutorial), `endGame()` (cleanup) and `update()`; add a HUD indicator.
 
 ### 12.5 Tune balance
 
-All numbers live in `src/config.js`. Vite HMRs on save — refresh the browser to apply.
-
-Common knobs:
-- Difficulty: `CFG.enemy.speed`, `CFG.waves.enemySpeedGrowth`, `CFG.waves.baseCount`, `CFG.waves.growthPerWave`.
-- Player feel: `CFG.player.speed`, `CFG.player.fireRateMs`, `CFG.player.dashCooldownMs`.
-- Economy: `CFG.store.coinDropPerKillBase`, `CFG.store.waveClearBase`, `CFG.store.waveClearPerWave`. Item prices in `catalog.js`.
-- Pickup frequency: `CFG.bonus.spawnDelayMinMs/MaxMs`, `CFG.shieldBonus.spawnDelayMinMs/MaxMs`.
-- Combo: `CFG.combo.resetMs`, `CFG.combo.maxMultiplier`, `CFG.combo.effectScaleCap`, `CFG.combo.scorePerKillBase`.
+All numbers live in `src/config.js` (Vite HMR). Common knobs:
+- Difficulty: `CFG.enemy.speed`, `CFG.waves.*`, each type's `appearFromWave`/`spawnRatio`/`maxAlive`, `CFG.boss.*` scaling.
+- Player feel: `CFG.player.speed`, `dashCooldownMs`, `dashSpeed`; weapon rates in `catalog.js`.
+- Economy: `CFG.store.*`, `CFG.boss.reward`, `CFG.coin.lifetimeMs`, `CFG.shieldBonus.coinsPerUnusedHit`; prices in `catalog.js` / `skins.js`.
+- Pickups: `CFG.gift.*`, `CFG.shieldBonus.*`.
+- Combo: `CFG.combo.*`.
 
 ### 12.6 Add a new scene
 
-1. Create `src/scenes/MyScene.js` extending `Phaser.Scene` with `constructor() { super('MyScene'); }`.
-2. Import it in `src/main.js` and add to the `scene: [...]` array.
-3. Transition via `this.scene.start('MyScene', dataObject)`. The target's `init(data)` receives the object.
-4. Remember to `off('keydown', ...)` in `shutdown()` if you registered listeners — otherwise they leak across scene transitions.
+1. Create `src/scenes/MyScene.js` extending `Phaser.Scene` with `super('MyScene')`.
+2. Import it in `src/main.js` and add it to `scene: [...]`.
+3. Transition with `this.scene.start('MyScene', data)`; pass `returnScene` if it should return somewhere other than the main menu.
+4. Remove `keydown` and `scale` `RESIZE` listeners on `SHUTDOWN`; for responsive layout use `this.scale.width/height` and restart-on-resize; add touch buttons via `sceneUtils.addTouchButton`; call `preloadSfx` for UI sounds.
+5. Add the source file to the `src` filter in `.github/workflows/pr-build.yml` if needed.
 
 ---
 
 ## 13. Glossary
 
-- **Wave** — a discrete batch of enemies spawned over `spawnIntervalMs` ticks. Wave N has `baseCount + (N-1)×growthPerWave` enemies.
-- **Combo** — multiplier from 1 to 50, incremented per kill, reset on damage or after `runtime.comboResetMs` of no kills. Multiplies score (full range); coin drops and kill-burst visuals scale only up to `CFG.combo.effectScaleCap` (8).
-- **Green bonus / power-up ladder** — the green circle pickup. Picking it up steps `buffLevel` up one (cap 3). Getting hit steps it down one (and you also lose HP).
-- **Shield (gold star)** — pickup that grants 5 absorbed hits over 20s. Independent of the green bonus.
-- **Buff level** — current rung on the green-bonus ladder, drives fire rate + bullet pattern overrides. 0 = use weapon's own stats.
-- **Loadout** — the equipped weapon + 2 mod slots. Persisted in save. Read once at `GameScene.create()` into `this.runtime` and `this.weaponDef`.
-- **Runtime stats** — derived per-run from base CFG + mods. Stored on `this.runtime`. Replaces direct CFG references for anything mods can modify.
-- **Coins this run** — `coinsThisRun`, in-run counter. On death, added to persistent wallet.
-- **Wallet** — persistent coin total in save. Spent in Store.
-- **Owned** — having an item ID in `ownedWeapons` or `ownedMods` in save.
-- **Phoenix charges** — number of revives remaining this run. Starts at 1 if Phoenix mod equipped, else 0.
-- **Cheat console** — backtick-triggered overlay to jump to an arbitrary wave. Pauses physics + timers while open.
-- **Dasher** — green enemy with a windup→lunge dash pattern. Appears from wave 20+.
-- **Swarmer** — basic red enemy. Walks straight at the player.
-- **Bonus** in code usually refers to the green fire-rate pickup. The shield pickup is `shieldBonus`.
+- **Wave** — a batch of `baseCount + (N−1)×growthPerWave` enemies spawned every `spawnIntervalMs`; every 10th wave is a boss wave instead.
+- **Boss / boss wave / tier** — a 3-phase shielded boss with weak points; tier = wave / 10; variant from `CFG.boss.variants`.
+- **Hell arena** — the boss-wave background overlay (`BOSS_BACKGROUND`).
+- **Checkpoint** — `progress.checkpointWave`, the highest boss wave cleared; enables CONTINUE.
+- **Combo** — multiplier 1–50, +1 per kill, reset on damage or after `runtime.comboResetMs`. Scales score fully; coins/shards only up to 8.
+- **Gift** — pink box pickup granting a **temp mod**: a random non-legendary, unequipped mod active for 30s.
+- **Shield (gold star)** — pickup granting 5 absorbed hits over 20s; unused hits pay 30¢ each.
+- **Loadout** — 2 weapon slots (swap with `C`), 2 equipment (mod) slots, 1 skin. Read into `this.weapons`/`this.runtime` at `GameScene.create()`.
+- **Runtime stats** — per-run values derived from CFG + mods (+ temp mod) in `computeRuntime()`.
+- **Coins this run / wallet** — `coinsThisRun` is the in-run counter; the persistent `wallet` is credited live as coins are collected.
+- **Owned** — an id in `ownedWeapons`, `ownedMods` or `ownedSkins`.
+- **Skin** — cosmetic player sprite set (`src/skins.js`).
+- **Phoenix charges** — revives remaining this run.
+- **Achievement tier** — Bronze/Silver/Gold/Diamond unlock (`<id>-N`) of a tiered achievement.
+- **Demo** — the Monsters-scene sandbox (`GameScene { demo: true }`).
+- **Cheat console** — dev-only backtick overlay: jump to wave / add coins.
+- **Swarmer** — basic chaser, the fallback spawn type. Other types: see §6.6.
 
 ---
 
