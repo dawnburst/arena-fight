@@ -95,10 +95,28 @@ npm run test:e2e # Playwright end-to-end suite (builds + previews, drives Chromi
 
 **End-to-end tests** live in `e2e/` (Playwright) and exercise the real built game:
 smoke/boot, scene navigation, gameplay (enemies spawn + score climbs), and save
-persistence across reloads. They drive the game through a read-only test hook,
+persistence across reloads. They drive the game through a test hook,
 `window.__arena` (`src/testHooks.js`), which is installed **only** when the page is
 opened with `?e2e=1` and exposes `activeSceneKeys`, live `state`, and the `save`
-snapshot. The hook is inert and absent for real players. The suite runs daily via
+snapshot. The hook is inert and absent for real players.
+
+The hook also serves the autodev **play harness** (`docs/autodev/DESIGN.md` §5):
+
+- `state` merges `GameScene.snapshotForTests()`: player (position, hp, dash,
+  shield, weapon, aim), nearest enemies / enemy projectiles / coins (capped),
+  hazards, pickups, boss (variant, phase, hp, shield, weak points), combo, fps.
+- `errors`: ring buffer of page errors and `console.error` calls.
+- `control`: `startRun({ loadout, startWave })` (grants + equips the loadout),
+  `startScene`, `jumpToWave`, `addCoins`, `input({ moveX, moveY, aim, fire,
+  dash, switchWeapon })` (bot input overriding keyboard/mouse/touch; `null`
+  hands control back), `drainEvents()` (waveStart / waveClear / kill / damage
+  with `source` / pickup / bossPhase / gameOver).
+- `?seed=<int>` seeds `Math.random` before Phaser boots (`src/testing/seededRandom.js`).
+- `?renderer=headless` boots Phaser HEADLESS (logic only) for faster stats runs;
+  `IntroScene` and `GameScene` skip renderer-only work (blend mode, generated
+  textures) when `game.renderer` is null.
+- Runs go faster than real time by driving Playwright's fake clock
+  (`page.clock.install()` + `runFor(ms)`); see `e2e/harness.spec.js`. The suite runs daily via
 `.github/workflows/e2e-daily.yml` (06:00 UTC cron) and opens/updates a GitHub issue
 on failure. Note: the Intro screen is left by **clicking the canvas** (its
 `pointerdown` handler) once `IntroScene` is active — Playwright key events only reach
