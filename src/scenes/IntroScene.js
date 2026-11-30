@@ -26,10 +26,12 @@ export default class IntroScene extends Phaser.Scene {
 
     coverBackground(this, 'intro-art');
     this.add.rectangle(0, 0, this.scale.width, this.scale.height, 0x000000, 0.22).setOrigin(0);
-    this.add
+    const vignette = this.add
       .rectangle(0, 0, this.scale.width, this.scale.height, 0x000000, 0.34)
-      .setOrigin(0)
-      .setBlendMode(Phaser.BlendModes.MULTIPLY);
+      .setOrigin(0);
+    // Blend modes need a renderer; the e2e play harness can boot Phaser
+    // HEADLESS (no renderer), where setBlendMode would throw.
+    if (this.game.renderer) vignette.setBlendMode(Phaser.BlendModes.MULTIPLY);
 
     const titleShadow = this.add
       .text(this.scale.width / 2 + 5, 94 + 5, 'ARENA FIGHT', {
