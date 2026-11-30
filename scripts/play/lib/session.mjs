@@ -1,0 +1,191 @@
+// One harness game session: boot a seeded run under Playwright's fake clock,
+// let an in-page bot play, and collect metrics, events and screenshots
+// (docs/autodev/DESIGN.md §5.3–5.5).
+
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { installHarnessRuntime } from './runtime.js';
+
+export const VIEWPORTS = {
+  desktop: { viewport: { width: 800, height: 600 } },
+  mobile: { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true },
+};
+
+const CHUNK_MS = 1000; // game time advanced between Node-side checks
+const STUCK_MS = 60_000; // no kill and no wave change for this long = stuck
+
+// "spread,rapid+stride,quick-draw" → { weapons: ['spread','rapid'], mods: ['stride','quick-draw'] }
+export function parseLoadout(spec = 'pistol') {
+  const [w, m = ''] = spec.split('+');
+  const weapons = w.split(',').filter(Boolean);
+  const mods = m.split(',').filter(Boolean);
+  return {
+    weapons: [weapons[0] || 'pistol', weapons[1] || null],
+    mods: [mods[0] || null, mods[1] || null],
+  };
+}
+
+export async function bootPage(page, url, query) {
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+  await page.goto(`${url}?e2e=1&${query}`);
+  for (let i = 0; i < 800; i++) {
+    await page.clock.runFor(50);
+    if (await page.evaluate(() => window.__arena?.activeSceneKeys?.length > 0)) return;
+  }
+  throw new Error('game did not boot');
+}
+
+function bump(map, key, by = 1) {
+  map[key] = (map[key] || 0) + by;
+}
+
+export async function runSession(browser, url, opts) {
+  const {
+    seed = 1,
+    bot = 'fighter',
+    loadout = 'pistol',
+    viewport = 'desktop',
+    renderer = 'headless',
+    startWave = 1,
+    maxWave = 30,
+    maxGameMs = 15 * 60_000,
+    shotsDir = null,
+    shotWaves = [1, 5, 10],
+  } = opts;
+  const label = `${bot}|${loadout}|${viewport}|w${startWave}|s${seed}`;
+  const wall0 = Date.now();
+  const context = await browser.newContext(VIEWPORTS[viewport] || VIEWPORTS.desktop);
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on('pageerror', (e) => pageErrors.push(String(e.message || e)));
+
+  const result = {
+    label,
+    seed,
+    bot,
+    loadout,
+    viewport,
+    renderer,
+    startWave,
+    waveReached: 0,
+    score: 0,
+    gameMs: 0,
+    endReason: 'maxTime',
+    deathCause: null,
+    damageBySource: {},
+    killsByType: {},
+    waveStartMs: {},
+    pickups: {},
+    bossPhases: [],
+    hpLostByWave: {},
+    errors: [],
+    shots: [],
+    wallMs: 0,
+  };
+
+  const canShoot = shotsDir && renderer !== 'headless';
+  const shot = async (name) => {
+    if (!canShoot) return;
+    mkdirSync(shotsDir, { recursive: true });
+    const file = join(shotsDir, `${label.replace(/[|,+]/g, '_')}__${name}.png`);
+    await page.screenshot({ path: file });
+    result.shots.push(file);
+  };
+
+  try {
+    const query = `seed=${seed}${renderer === 'headless' ? '&renderer=headless' : ''}`;
+    await bootPage(page, url, query);
+    await page.evaluate((o) => window.__arena.control.startRun(o), {
+      loadout: parseLoadout(loadout),
+      startWave,
+    });
+    for (let i = 0; i < 400; i++) {
+      await page.clock.runFor(50);
+      if (await page.evaluate(() => !!window.__arena.state)) break;
+    }
+    await page.evaluate(installHarnessRuntime, { bot });
+
+    let lastWave = 0;
+    let lastProgressT = 0;
+    let t0 = null;
+    const shotWaveSet = new Set(shotWaves);
+
+    for (;;) {
+      await page.clock.runFor(CHUNK_MS);
+      const { last, events } = await page.evaluate(() => {
+        const H = window.__harness;
+        return { last: H.last, events: H.events.splice(0, H.events.length) };
+      });
+      if (!last) continue;
+      if (t0 === null) t0 = Math.min(last.t, ...events.map((e) => e.t));
+      result.gameMs = last.t - t0;
+      result.score = Math.max(result.score, last.score || 0);
+
+      for (const ev of events) {
+        switch (ev.type) {
+          case 'waveStart':
+            result.waveStartMs[ev.wave] = ev.t - t0;
+            lastProgressT = ev.t;
+            break;
+          case 'kill':
+            bump(result.killsByType, ev.enemy);
+            lastProgressT = ev.t;
+            break;
+          case 'damage':
+            bump(result.damageBySource, ev.source, ev.amount);
+            bump(result.hpLostByWave, last.wave, ev.amount);
+            break;
+          case 'pickup':
+            bump(result.pickups, ev.kind);
+            break;
+          case 'bossPhase':
+            result.bossPhases.push({ wave: last.wave, phase: ev.phase, atMs: ev.t - t0 });
+            await shot(`w${last.wave}-boss-phase${ev.phase}`);
+            break;
+          case 'gameOver':
+            result.endReason = 'death';
+            result.deathCause = ev.cause;
+            break;
+          default:
+        }
+      }
+
+      if (last.wave !== lastWave) {
+        lastWave = last.wave;
+        result.waveReached = last.wave;
+        if (shotWaveSet.has(last.wave)) await shot(`w${last.wave}-start`);
+      }
+      if (last.gameOver || result.endReason === 'death') {
+        result.endReason = 'death';
+        await shot('death');
+        break;
+      }
+      if (last.wave > maxWave) {
+        result.endReason = 'maxWave';
+        result.waveReached = last.wave - 1; // completed maxWave
+        break;
+      }
+      if (result.gameMs >= maxGameMs) {
+        result.endReason = 'maxTime';
+        break;
+      }
+      if (last.t - (lastProgressT || t0) > STUCK_MS) {
+        result.endReason = 'stuck';
+        await shot('stuck');
+        break;
+      }
+    }
+    result.errors = [
+      ...pageErrors,
+      ...(await page.evaluate(() => window.__arena.errors.map((e) => e.msg))),
+    ];
+  } catch (err) {
+    result.endReason = 'error';
+    result.errors.push(String(err.message || err));
+  } finally {
+    result.errors = [...new Set(result.errors)];
+    result.wallMs = Date.now() - wall0;
+    await context.close();
+  }
+  return result;
+}
