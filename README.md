@@ -26,6 +26,20 @@ npm run preview
 
 Production builds use the `/arena-fight/` base path for GitHub Pages. Deployments and official releases are triggered manually through the **"Deploy static content to Pages"** workflow in GitHub Actions. Ensure repository Pages are configured to use `GitHub Actions` as the source.
 
+## Automated play harness
+
+Bots play the real production build in headless Chromium (seeded, faster than
+real time) and write a report with stats, anomalies and screenshots:
+
+```bash
+npx playwright install chromium   # once
+npm run play -- --seeds 1-5 --max-wave 20
+npm run play -- --crawl-only --viewports desktop,mobile
+npm run play:smoke
+```
+
+Reports land in `play-reports/` (git-ignored). Details: `docs/autodev/DESIGN.md` §5.
+
 ## Run with Docker
 
 The included [`Dockerfile`](./Dockerfile) builds the static bundle (served from the root path, not the GitHub Pages `/arena-fight/` base) and serves it with nginx.
