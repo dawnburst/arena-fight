@@ -15,7 +15,9 @@
     "format": "biome format --write .",
     "lint": "biome lint --write .",
     "check": "biome check --write .",
-    "postinstall": "lefthook install"
+    "postinstall": "lefthook install",
+    "play": "node scripts/play/run.mjs",
+    "play:smoke": "node scripts/play/smoke.mjs"
   },
   "dependencies": {
     "phaser": "^3.80.1"
