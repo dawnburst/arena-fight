@@ -74,8 +74,8 @@ Decisions taken with the owner (grilling session, 2026-11-30).
 | D18 | Rollout | **Straight to autonomous** after Stage 0 (no dry-run / supervised stage). |
 | D19 | Permissions | **Scoped allowlist** in `.claude/settings.json`; no `--dangerously-skip-permissions`. |
 | D20 | GitHub | **Protect `main`**: PR-only, required check `build-and-test` (from `.github/workflows/pr-build.yml`), no force pushes. |
-| D22 | Git auth | `git push` over HTTPS authenticates through the `gh` keyring login (`gh auth setup-git`, configured by the owner 2026-11-30). No tokens stored. |
 | D21 | Owner-review queue | *(default, accepted unless the owner changes it)* An owner-merge PR does **not** block the loop; up to **3** may be open at once, then the loop pauses implementation until one is merged/closed. |
+| D22 | Git auth | `git push` over HTTPS authenticates through the `gh` keyring login (`gh auth setup-git`, configured by the owner 2026-11-30). No tokens stored. |
 
 Commit conventions (from `~/.claude/CLAUDE.md` and project `CLAUDE.md`):
 conventional-commit subject, imperative, ≤ 72 chars; body explains *why*;
