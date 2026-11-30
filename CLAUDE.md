@@ -24,6 +24,16 @@ npm run preview
 
 `npm run build` is the required verification command before finishing code changes unless the change is documentation-only.
 
+Play harness (headless Chromium, see `docs/autodev/DESIGN.md` §5):
+
+```bash
+npx playwright install chromium   # once
+npm run play -- --bot fighter --seeds 1-5 --max-wave 20   # bot runs → play-reports/<ts>/summary.md
+npm run play -- --crawl-only --viewports desktop,mobile   # UI screenshots + text-overlap check
+npm run play:smoke                # fixed suite vs scripts/play/baselines/smoke.json (gate for gameplay PRs)
+npm run play:smoke -- --update-baseline   # only when a gameplay change is intentional
+```
+
 ## Development Rules
 
 - Keep changes scoped to the requested feature or bug fix.
