@@ -263,9 +263,18 @@ Determinism and speed (query params, only honoured with `e2e=1`):
 - `?seed=<int>`: installs a seeded PRNG (mulberry32) as `Math.random` **before**
   Phaser boots, and seeds `Phaser.Math.RND`. Same seed + same inputs ⇒ same run
   (modulo frame-timing; bots act on game time, not wall time).
-- `?speed=<n>` (1–8): sets `game.loop` time scale / `scene.time.timeScale` +
-  physics `timeScale` so runs finish faster. Verified by comparing seeded stats
-  at speed 1 vs 4 within tolerance.
+- **Speed** comes from Playwright's fake clock, not a game parameter: the
+  harness calls `page.clock.install()` before loading and then `runFor(ms)`,
+  which runs timers and animation frames as fast as the CPU allows while
+  game time stays consistent. Bots run **inside the page** on a 50 ms
+  `setInterval` (driven by the same fake clock), avoiding a Node↔browser
+  round-trip per decision.
+- `?renderer=headless`: boots Phaser HEADLESS (logic + physics, no drawing)
+  for stats-only runs. Measured on the owner's Mac: ~2.4× real time headless,
+  ~1.5× rendered, per worker; parallel workers multiply throughput. Screenshot
+  runs use the normal renderer.
+- Same seed ⇒ near-identical runs (score within ~1.5 %; asset-load timing is
+  the remaining jitter), so baselines use tolerances.
 
 Implementation notes:
 
@@ -672,7 +681,7 @@ is owner-merged** (it builds the machinery itself). Docs-maintenance rule from
 - **Branch:** `feat/play-harness-hook`
 - **Work:**
   1. Seeded PRNG module `src/testing/seededRandom.js` (mulberry32) + install-before-boot in `main.js` when `e2e=1&seed=N`.
-  2. Speed control (`?speed=`) applied to scene time + physics in `GameScene.create` when flagged.
+  2. Headless renderer option (`?renderer=headless`) + fake-clock driven runs (no in-game speed parameter).
   3. `GameScene.snapshotForTests()` + opt-in event ring buffer at the call sites in §5.2.
   4. Extend `src/testHooks.js`: `state` shape, `errors`, `control.*`.
   5. Unit tests: hook inert without flag; PRNG determinism; snapshot shape.
