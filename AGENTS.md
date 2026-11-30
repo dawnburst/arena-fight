@@ -110,3 +110,16 @@ For visual changes:
 1. Check the affected screen at the desktop `800x600` canvas, and (for layout work) confirm it still reflows on a wider mobile canvas — use `this.scale.width/height` (or `GameScene.arenaW/arenaH`) instead of hard-coded `CFG.arena.width/height`.
 2. Ensure text is readable and does not overlap important UI or gameplay.
 3. Keep the retro game feel unless the user explicitly asks for a different style.
+
+## Autonomous development
+
+Arena Fight is also developed by an autonomous loop (orchestrator + sub-agents).
+When working on the loop, the backlog, or an `AF-NNNN` item, read
+`docs/autodev/DESIGN.md` (how the loop works) and `docs/autodev/VISION.md`
+(what the game should become; the judging rubric).
+
+- Backlog: `backlog/BACKLOG.md` (all items, rejected included) + `backlog/items/`.
+- Loop procedure: `.claude/skills/autodev-cycle/SKILL.md`; sub-agents in `.claude/agents/`.
+- Kill switch: create `backlog/PAUSE`.
+- Owner-gated: save schema/migrations and dependencies never ship without the owner.
+- Gameplay changes keep `npm run play:smoke` green; update its baseline only for intended changes.
