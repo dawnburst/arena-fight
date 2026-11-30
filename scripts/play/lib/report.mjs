@@ -1,0 +1,178 @@
+// Aggregates harness sessions + crawls into report.json and summary.md, and
+// compares against a baseline (docs/autodev/DESIGN.md §5.5–5.6).
+
+import { issueKey } from './crawler.mjs';
+
+const median = (xs) => {
+  if (!xs.length) return 0;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+
+const groupKey = (r) => `${r.bot} · ${r.loadout} · ${r.viewport} · from w${r.startWave}`;
+
+function addInto(target, src) {
+  for (const [k, v] of Object.entries(src || {})) target[k] = (target[k] || 0) + v;
+}
+
+export function aggregate(sessions) {
+  const groups = {};
+  for (const r of sessions) {
+    const key = groupKey(r);
+    if (!groups[key]) {
+      groups[key] = {
+        runs: 0,
+        waves: [],
+        scores: [],
+        gameMs: [],
+        endReasons: {},
+        deathCauses: {},
+        damageBySource: {},
+        killsByType: {},
+      };
+    }
+    const g = groups[key];
+    g.runs += 1;
+    g.waves.push(r.waveReached);
+    g.scores.push(r.score);
+    g.gameMs.push(r.gameMs);
+    g.endReasons[r.endReason] = (g.endReasons[r.endReason] || 0) + 1;
+    if (r.deathCause) g.deathCauses[r.deathCause] = (g.deathCauses[r.deathCause] || 0) + 1;
+    addInto(g.damageBySource, r.damageBySource);
+    addInto(g.killsByType, r.killsByType);
+  }
+  for (const g of Object.values(groups)) {
+    g.waveMedian = median(g.waves);
+    g.waveMin = Math.min(...g.waves);
+    g.waveMax = Math.max(...g.waves);
+    g.scoreMedian = median(g.scores);
+    g.gameMinutesMedian = Math.round(median(g.gameMs) / 600) / 100;
+  }
+  return groups;
+}
+
+// Anomalies are what a reader (human or agent) should look at first.
+export function findAnomalies(sessions, crawls) {
+  const out = [];
+  for (const r of sessions) {
+    if (r.errors.length) out.push({ kind: 'error', where: r.label, detail: r.errors.slice(0, 3) });
+    if (r.endReason === 'stuck')
+      out.push({ kind: 'stuck', where: r.label, detail: `wave ${r.waveReached}` });
+    if (r.endReason === 'error')
+      out.push({ kind: 'harness-error', where: r.label, detail: r.errors });
+  }
+  for (const c of crawls) {
+    if (c.errors.length)
+      out.push({ kind: 'error', where: `crawl ${c.viewport}`, detail: c.errors.slice(0, 3) });
+    for (const i of c.issues)
+      out.push({ kind: `ui-${i.kind}`, where: `crawl ${c.viewport}`, detail: issueKey(i) });
+  }
+  return out;
+}
+
+// Compares a smoke run against the baseline. Returns { ok, failures[] }.
+export function compareToBaseline(current, baseline) {
+  const failures = [];
+  const tol = baseline.tolerance || { waveReached: 2, gameMsFraction: 0.3 };
+  const byLabel = Object.fromEntries((current.sessions || []).map((s) => [s.label, s]));
+  for (const b of baseline.sessions || []) {
+    const c = byLabel[b.label];
+    if (!c) {
+      failures.push(`missing session ${b.label}`);
+      continue;
+    }
+    if (c.errors.length)
+      failures.push(`${b.label}: errors ${JSON.stringify(c.errors.slice(0, 2))}`);
+    if (c.endReason === 'stuck' || c.endReason === 'error')
+      failures.push(`${b.label}: ${c.endReason}`);
+    if (Math.abs(c.waveReached - b.waveReached) > tol.waveReached) {
+      failures.push(
+        `${b.label}: waveReached ${c.waveReached} vs baseline ${b.waveReached} (±${tol.waveReached})`,
+      );
+    }
+    if (b.gameMs > 0 && Math.abs(c.gameMs - b.gameMs) / b.gameMs > tol.gameMsFraction) {
+      failures.push(
+        `${b.label}: gameMs ${c.gameMs} vs baseline ${b.gameMs} (±${tol.gameMsFraction * 100}%)`,
+      );
+    }
+  }
+  const known = new Set(baseline.knownUiIssues || []);
+  for (const c of current.crawls || []) {
+    if (c.errors.length)
+      failures.push(`crawl ${c.viewport}: errors ${JSON.stringify(c.errors.slice(0, 2))}`);
+    for (const i of c.issues) {
+      const k = `${c.viewport} | ${issueKey(i)}`;
+      if (!known.has(k)) failures.push(`new UI issue: ${k}`);
+    }
+  }
+  return { ok: failures.length === 0, failures };
+}
+
+export function baselineFrom(report) {
+  return {
+    generatedAt: report.generatedAt,
+    tolerance: { waveReached: 2, gameMsFraction: 0.3 },
+    sessions: report.sessions.map((s) => ({
+      label: s.label,
+      waveReached: s.waveReached,
+      gameMs: s.gameMs,
+      endReason: s.endReason,
+    })),
+    knownUiIssues: report.crawls.flatMap((c) =>
+      c.issues.map((i) => `${c.viewport} | ${issueKey(i)}`),
+    ),
+  };
+}
+
+const fmtMap = (m) =>
+  Object.entries(m || {})
+    .sort((a, b) => b[1] - a[1])
+    .map(([k, v]) => `${k} ${v}`)
+    .join(', ') || '—';
+
+export function summaryMarkdown(report, comparison) {
+  const L = [];
+  L.push(`# Play report — ${report.generatedAt}`, '');
+  L.push(
+    `Commit \`${report.commit}\` · ${report.sessions.length} sessions · ${report.crawls.length} crawls · wall ${Math.round(report.wallMs / 1000)}s`,
+    '',
+  );
+  if (comparison) {
+    L.push(`## Baseline: ${comparison.ok ? '✅ PASS' : '❌ FAIL'}`, '');
+    for (const f of comparison.failures) L.push(`- ${f}`);
+    L.push('');
+  }
+  L.push('## Anomalies', '');
+  if (!report.anomalies.length) L.push('None.');
+  for (const a of report.anomalies)
+    L.push(
+      `- **${a.kind}** — ${a.where}: ${typeof a.detail === 'string' ? a.detail : JSON.stringify(a.detail)}`,
+    );
+  L.push('', '## Gameplay', '');
+  L.push('| Group | Runs | Wave med (min–max) | Score med | Game min | End | Death causes |');
+  L.push('|---|---|---|---|---|---|---|');
+  for (const [k, g] of Object.entries(report.groups)) {
+    L.push(
+      `| ${k} | ${g.runs} | ${g.waveMedian} (${g.waveMin}–${g.waveMax}) | ${g.scoreMedian} | ${g.gameMinutesMedian} | ${fmtMap(g.endReasons)} | ${fmtMap(g.deathCauses)} |`,
+    );
+  }
+  L.push('', '### Damage taken by source', '');
+  for (const [k, g] of Object.entries(report.groups)) L.push(`- ${k}: ${fmtMap(g.damageBySource)}`);
+  L.push('', '### Kills by type', '');
+  for (const [k, g] of Object.entries(report.groups)) L.push(`- ${k}: ${fmtMap(g.killsByType)}`);
+  if (report.crawls.length) {
+    L.push('', '## UI crawl', '');
+    for (const c of report.crawls) {
+      L.push(
+        `- ${c.viewport}: ${c.visited.length} states, ${c.issues.length} layout issues, ${c.errors.length} errors`,
+      );
+    }
+  }
+  const shots = [
+    ...report.sessions.flatMap((s) => s.shots),
+    ...report.crawls.flatMap((c) => c.shots),
+  ];
+  if (shots.length) L.push('', `Screenshots: ${shots.length} in \`shots/\``);
+  return `${L.join('\n')}\n`;
+}
