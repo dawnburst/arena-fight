@@ -23,6 +23,7 @@ import TouchControls from '../input/touchControls.js';
 import { touchActive } from '../input/touchMode.js';
 import { Save } from '../save.js';
 import { DEFAULT_SKIN_ID, getSkin } from '../skins.js';
+import { isE2EEnabled } from '../testHooks.js';
 import { TUTORIAL_SCRIPT, TutorialController } from '../tutorial.js';
 import { toggleFullscreen } from '../viewport.js';
 import { addTouchButton, coverBackground } from './sceneUtils.js';
@@ -181,6 +182,11 @@ export default class GameScene extends Phaser.Scene {
     // onboarding hint is forced. Distinct from `demo` (the Monsters sandbox,
     // which freezes wave progression and scoring).
     this.tutorial = !!data.tutorial;
+    // E2E / play-harness mode (`?e2e=1`): bot input + gameplay event buffer.
+    // Both stay null for real players, so every hook below is a no-op.
+    this.e2e = isE2EEnabled();
+    this.testInput = null;
+    this.testEvents = this.e2e ? [] : null;
     // Checkpoint continue: start the climb at an arbitrary wave (default 1).
     // Difficulty/boss cadence key off this.wave, so a mid-game start is scaled.
     this.startWave = Math.max(1, Math.floor(data.startWave) || 1);
@@ -1307,7 +1313,11 @@ export default class GameScene extends Phaser.Scene {
       return;
     }
 
-    if (Phaser.Input.Keyboard.JustDown(this.keys.switchWeapon) || this.touch?.consumeSwitch()) {
+    if (
+      Phaser.Input.Keyboard.JustDown(this.keys.switchWeapon) ||
+      this.touch?.consumeSwitch() ||
+      this.consumeTestInput('switchWeapon')
+    ) {
       this.switchWeapon(time);
     }
 
@@ -1451,7 +1461,9 @@ export default class GameScene extends Phaser.Scene {
   updateAim() {
     const px = this.player.sprite.x;
     const py = this.player.sprite.y;
-    if (this.touch) {
+    if (this.testInput) {
+      if (this.testInput.aim != null) this.aimAngle = this.testInput.aim;
+    } else if (this.touch) {
       // Aim comes from the right stick only; keep the last angle when released.
       // (activePointer is ambiguous under multitouch.)
       const angle = this.touch.getAim();
@@ -1496,7 +1508,10 @@ export default class GameScene extends Phaser.Scene {
   handleMovementAndDash(time) {
     let vx;
     let vy;
-    if (this.touch) {
+    if (this.testInput) {
+      vx = this.testInput.moveX || 0;
+      vy = this.testInput.moveY || 0;
+    } else if (this.touch) {
       const m = this.touch.getMove();
       vx = m.x;
       vy = m.y;
@@ -1518,7 +1533,11 @@ export default class GameScene extends Phaser.Scene {
       this.lastMoveDir = { x: vx, y: vy };
     }
 
-    if (Phaser.Input.Keyboard.JustDown(this.keys.dash) || this.touch?.consumeDash()) {
+    if (
+      Phaser.Input.Keyboard.JustDown(this.keys.dash) ||
+      this.touch?.consumeDash() ||
+      this.consumeTestInput('dash')
+    ) {
       this.tryDash(time, vx, vy);
     }
 
@@ -1561,7 +1580,9 @@ export default class GameScene extends Phaser.Scene {
   }
 
   handleFire(time) {
-    const firing = this.touch ? this.touch.isFiring() : this.input.activePointer.isDown;
+    let firing;
+    if (this.testInput) firing = !!this.testInput.fire;
+    else firing = this.touch ? this.touch.isFiring() : this.input.activePointer.isDown;
     if (!firing && this.burstShotsRemaining === 0) return;
 
     const weapon = this.weaponDef;
@@ -2488,6 +2509,7 @@ export default class GameScene extends Phaser.Scene {
     if (target <= boss.phaseIndex) return;
 
     boss.phaseIndex = target;
+    this.recordTestEvent('bossPhase', { phase: target, variant: boss.variant?.name });
     playSfx(this, 'bossPhase');
     const now = this.time.now;
     boss.phaseChangingUntil = now + CFG.boss.transitionMs;
@@ -2651,7 +2673,7 @@ export default class GameScene extends Phaser.Scene {
         onComplete: () => burst.destroy(),
       });
       const d = Phaser.Math.Distance.Between(cx, cy, this.player.sprite.x, this.player.sprite.y);
-      if (d <= p.radius) this.damagePlayer(p.damage);
+      if (d <= p.radius) this.damagePlayer(p.damage, 'boss:nova');
       this.cameras.main.shake(120, 0.006);
     });
   }
@@ -2700,7 +2722,7 @@ export default class GameScene extends Phaser.Scene {
           gfx.lineStyle(4, b.variant.accent, 0.85);
           gfx.lineBetween(b.x, b.y, ex, ey);
           if (this.pointToSegmentDistance(px, py, b.x, b.y, ex, ey) <= p.hitWidth) {
-            this.damagePlayer(p.damage);
+            this.damagePlayer(p.damage, 'boss:beamSweep');
           }
         }
         return false;
@@ -2749,7 +2771,7 @@ export default class GameScene extends Phaser.Scene {
           const d = Math.hypot(dx, dy) || 1;
           this.player.sprite.body.velocity.x += (dx / d) * p.pullSpeed;
           this.player.sprite.body.velocity.y += (dy / d) * p.pullSpeed;
-          if (d <= p.damageRadius) this.damagePlayer(p.damage);
+          if (d <= p.damageRadius) this.damagePlayer(p.damage, 'boss:gravityWell');
           return false;
         },
         destroy: () => {
@@ -2797,7 +2819,7 @@ export default class GameScene extends Phaser.Scene {
         tick: (t) => {
           if (!this.bossActive || t - start >= p.activeMs) return true;
           const d = Phaser.Math.Distance.Between(x, y, this.player.sprite.x, this.player.sprite.y);
-          if (d <= p.radius) this.damagePlayer(p.damage);
+          if (d <= p.radius) this.damagePlayer(p.damage, 'boss:dotField');
           return false;
         },
         destroy: () => dot.destroy(),
@@ -2967,7 +2989,7 @@ export default class GameScene extends Phaser.Scene {
       this.player.sprite.x,
       this.player.sprite.y,
     );
-    if (d <= r) this.damagePlayer(charge.slamDamage);
+    if (d <= r) this.damagePlayer(charge.slamDamage, 'boss:charge');
     this.cameras.main.shake(150, 0.008);
   }
 
@@ -3479,6 +3501,7 @@ export default class GameScene extends Phaser.Scene {
     fireball.body.setVelocity(dirX * speed, dirY * speed);
     fireball.expiresAt = time + lifetimeMs;
     fireball.damage = damage;
+    fireball.sourceType = enemy.type;
     this.tweens.add({
       targets: fireball,
       scale: { from: 0.9, to: 1.18 },
@@ -3500,7 +3523,7 @@ export default class GameScene extends Phaser.Scene {
     });
     if (damagesPlayer) {
       const d = Phaser.Math.Distance.Between(x, y, this.player.sprite.x, this.player.sprite.y);
-      if (d <= radius) this.damagePlayer(CFG.bomber.explosionDamage);
+      if (d <= radius) this.damagePlayer(CFG.bomber.explosionDamage, 'explosion:bomber');
     }
     // The blast also damages other enemies within range (the boss is immune).
     const rSq = radius * radius;
@@ -3572,6 +3595,7 @@ export default class GameScene extends Phaser.Scene {
   startNextWave() {
     this.wave += 1;
     const n = this.wave;
+    this.recordTestEvent('waveStart', { wave: n, boss: this.isBossWave(n) });
     // Enemy speed scales with the wave but stops growing past speedCapWave.
     const speedWave = Math.min(n, CFG.waves.speedCapWave);
     this.enemySpeedThisWave = CFG.enemy.speed + CFG.waves.enemySpeedGrowth * (speedWave - 1);
@@ -3631,6 +3655,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.enemies.countActive(true) > 0) return;
     if (this.nextWaveScheduled) return;
 
+    this.recordTestEvent('waveClear', { wave: this.wave });
     this.payWaveClearBonus();
     // Boss waves get their own defeat fanfare, so skip the generic clear jingle.
     if (this.wave > 0 && !this.isBossWave(this.wave)) playSfx(this, 'waveClear');
@@ -3776,6 +3801,7 @@ export default class GameScene extends Phaser.Scene {
       return;
     }
     if (this.tutorial) this.tutorialKills = (this.tutorialKills || 0) + 1;
+    this.recordTestEvent('kill', { enemy: type, x: Math.round(x), y: Math.round(y) });
     if (type === 'boss') {
       this.runStats.bosses += 1;
       if (!this.bossHitTaken) this.runStats.bossNoHit = true;
@@ -4010,7 +4036,14 @@ export default class GameScene extends Phaser.Scene {
       this.cleanupEnemyExtras(enemy);
       enemy.destroy();
     }
-    this.player.hp -= this.getEnemyContactDamage(enemy.type);
+    const contactDamage = this.getEnemyContactDamage(enemy.type);
+    this.player.hp -= contactDamage;
+    this.lastDamageSource = `contact:${enemy.type}`;
+    this.recordTestEvent('damage', {
+      source: this.lastDamageSource,
+      amount: contactDamage,
+      hp: this.player.hp,
+    });
     this.bossHitTaken = true;
     this.breakCombo();
     playSfx(this, 'playerHit');
@@ -4060,16 +4093,19 @@ export default class GameScene extends Phaser.Scene {
     // being consumed harmlessly, so dashing doesn't delete incoming shots.
     if (this.time.now < this.player.invulnerableUntil) return;
     projectile.destroy();
-    this.damagePlayer(projectile.damage || CFG.enemyFireball.damage);
+    this.damagePlayer(
+      projectile.damage || CFG.enemyFireball.damage,
+      `projectile:${projectile.sourceType || 'unknown'}`,
+    );
   }
 
   onPlayerHitHazard(_playerSprite, hazard) {
     if (this.time.now < hazard.nextDamageAt) return;
     hazard.nextDamageAt = this.time.now + 650;
-    this.damagePlayer(hazard.damage || 1);
+    this.damagePlayer(hazard.damage || 1, 'hazard:poison');
   }
 
-  damagePlayer(amount) {
+  damagePlayer(amount, source = 'unknown') {
     if (this.demo || this.tutorial) return; // sandbox / tutorial: player is invulnerable
     if (this.time.now < this.player.invulnerableUntil) return;
 
@@ -4091,6 +4127,8 @@ export default class GameScene extends Phaser.Scene {
     }
 
     this.player.hp -= amount;
+    this.lastDamageSource = source;
+    this.recordTestEvent('damage', { source, amount, hp: this.player.hp });
     this.bossHitTaken = true;
     this.breakCombo();
     playSfx(this, 'playerHit');
@@ -4148,6 +4186,11 @@ export default class GameScene extends Phaser.Scene {
 
   endGame() {
     this.gameOver = true;
+    this.recordTestEvent('gameOver', {
+      wave: this.wave,
+      score: this.score,
+      cause: this.lastDamageSource || 'unknown',
+    });
     this.cancelSlowMo();
     // Player can die mid-boss; stop the boss track so it doesn't ride into the menu.
     exitBossMusic(this);
@@ -4677,6 +4720,7 @@ export default class GameScene extends Phaser.Scene {
     this.shieldPickup.destroy();
     this.shieldPickup = null;
     playSfx(this, 'shieldPickup');
+    this.recordTestEvent('pickup', { kind: 'shield' });
     this.tutorialShieldGot = true;
 
     this.activateShield(true);
@@ -4841,6 +4885,7 @@ export default class GameScene extends Phaser.Scene {
     this.clearGiftTimers();
     this.destroyGiftPickup();
     playSfx(this, 'modGrant');
+    this.recordTestEvent('pickup', { kind: 'gift' });
     this.tutorialGiftGot = true;
     this.grantRandomMod();
     this.scheduleNextGift();
@@ -5067,7 +5112,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   addCheatCoins(amount) {
-    if (!CHEATS_ENABLED) return;
+    if (!CHEATS_ENABLED && !this.e2e) return;
     const coins = Math.max(0, Math.min(999999, amount));
     if (coins <= 0) return;
     this.coinsThisRun += coins;
@@ -5082,7 +5127,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   jumpToWave(n) {
-    if (!CHEATS_ENABLED) return;
+    if (!CHEATS_ENABLED && !this.e2e) return;
     this.cancelSlowMo();
     if (this.activeSpawnEvent) {
       this.activeSpawnEvent.remove(false);
@@ -5109,6 +5154,134 @@ export default class GameScene extends Phaser.Scene {
 
     this.pendingSpawns = 0;
     this.beginAtWave(n);
+  }
+
+  // ── E2E / play-harness hooks (docs/autodev/DESIGN.md §5) ────────────────
+  // Only reachable through window.__arena, which exists only with `?e2e=1`.
+
+  // Bot input: { moveX, moveY, aim, fire, dash, switchWeapon } or null to hand
+  // control back to keyboard/mouse/touch. dash/switchWeapon are one-shot.
+  setTestInput(input) {
+    if (!this.e2e) return;
+    this.testInput = input ? { ...input } : null;
+  }
+
+  consumeTestInput(key) {
+    if (!this.testInput?.[key]) return false;
+    this.testInput[key] = false;
+    return true;
+  }
+
+  recordTestEvent(type, data = {}) {
+    if (!this.testEvents) return;
+    this.testEvents.push({ t: Math.round(this.time.now), type, ...data });
+    if (this.testEvents.length > 1000) this.testEvents.shift();
+  }
+
+  // Compact, JSON-safe view of the live run for the play harness. Lists are
+  // capped (nearest first) so a crowded late wave stays cheap to serialize.
+  snapshotForTests() {
+    const p = this.player;
+    const px = p.sprite?.x ?? 0;
+    const py = p.sprite?.y ?? 0;
+    const now = this.time.now;
+    const r = (v) => Math.round(v);
+    const byDistance = (list, cap) =>
+      list
+        .map((o) => ({ o, d: (o.x - px) ** 2 + (o.y - py) ** 2 }))
+        .sort((a, b) => a.d - b.d)
+        .slice(0, cap)
+        .map(({ o }) => o);
+
+    const enemies = byDistance(
+      this.enemies.getChildren().filter((e) => e.active && e.type !== 'boss'),
+      64,
+    ).map((e) => ({
+      type: e.type,
+      x: r(e.x),
+      y: r(e.y),
+      vx: r(e.body?.velocity.x ?? 0),
+      vy: r(e.body?.velocity.y ?? 0),
+      hp: e.hp,
+      radius: r(e.body ? e.body.halfWidth : 12),
+    }));
+    const enemyProjectiles = byDistance(
+      this.enemyProjectiles.getChildren().filter((b) => b.active),
+      64,
+    ).map((b) => ({
+      x: r(b.x),
+      y: r(b.y),
+      vx: r(b.body?.velocity.x ?? 0),
+      vy: r(b.body?.velocity.y ?? 0),
+      radius: r(b.body ? b.body.halfWidth : 6),
+    }));
+    const hazards = this.hazards
+      .getChildren()
+      .filter((h) => h.active)
+      .map((h) => ({ x: r(h.x), y: r(h.y), radius: r(h.radius || h.body?.halfWidth || 20) }));
+    const pickups = [];
+    if (this.giftPickup?.active) {
+      pickups.push({ kind: 'gift', x: r(this.giftPickup.x), y: r(this.giftPickup.y) });
+    }
+    if (this.shieldPickup?.active) {
+      pickups.push({ kind: 'shield', x: r(this.shieldPickup.x), y: r(this.shieldPickup.y) });
+    }
+    const coins = byDistance(
+      this.coins.getChildren().filter((c) => c.active),
+      32,
+    ).map((c) => ({ x: r(c.x), y: r(c.y) }));
+
+    const b = this.boss?.active ? this.boss : null;
+    const boss = b
+      ? {
+          variant: b.variant?.name,
+          tier: b.tier,
+          phase: b.phaseIndex,
+          hp: b.hp,
+          maxHp: b.maxHp,
+          shield: b.shield,
+          shieldUp: b.shieldUp,
+          x: r(b.x),
+          y: r(b.y),
+          radius: r(b.body ? b.body.halfWidth : CFG.boss.hitRadius || 60),
+          weakPoints: (b.weakPoints || [])
+            .filter((w) => w.active !== false)
+            .map((w) => ({ x: r(w.x), y: r(w.y) })),
+        }
+      : null;
+
+    return {
+      t: r(now),
+      paused: this.paused,
+      bossWave: this.isBossWave(this.wave),
+      combo: this.comboMultiplier,
+      coinsThisRun: this.coinsThisRun,
+      arena: { w: this.arenaW, h: this.arenaH },
+      fps: Math.round(this.game.loop.actualFps),
+      player: {
+        x: r(px),
+        y: r(py),
+        hp: p.hp,
+        maxHp: this.runtime.maxHp,
+        dashReady: now >= p.dashReadyAt,
+        invulnerable: now < p.invulnerableUntil,
+        shield: {
+          active: this.shieldActive,
+          hits: this.shieldHitsRemaining,
+          msLeft: this.shieldActive ? Math.max(0, r(this.shieldEndsAt - now)) : 0,
+        },
+        weapon: this.weaponDef?.id,
+        tempMod: this.tempMod?.id || null,
+        aim: this.aimAngle,
+      },
+      enemies,
+      enemyProjectiles,
+      hazards,
+      pickups,
+      coins,
+      boss,
+      pendingSpawns: this.pendingSpawns,
+    };
   }
 
   buildStarPoints(outerR, innerR, spikes) {
