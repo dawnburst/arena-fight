@@ -77,3 +77,16 @@ At minimum, check whether `CODEBASE.md`, `README.md`, `CLAUDE.md`, and `AGENTS.m
 - **Boss checkpoints:** clearing a boss wave records a persistent checkpoint (`Save.progress.checkpointWave`, set via `Save.setCheckpointWave(this.wave)` on confirmed boss defeat in `GameScene.onEnemyKilled('boss')` — monotonic, boss-wave-validated, capped at `CFG.boss.finalWave`). When `checkpointWave > 0`, `MainMenuScene` offers **CONTINUE** (resume at `checkpointWave + 1`) and **NEW GAME** (fresh wave-1 run, which keeps the checkpoint). The start wave flows via `scene.start('GameScene', { startWave })`; `GameScene.create` reads `data.startWave` (default 1) and `beginAtWave()` is shared with the `jumpToWave` cheat.
 - Every `CFG.boss.everyNWaves`th wave (default 10) is a boss wave: `GameScene.startBossWave()` spawns a large, 3-phase, shielded boss (orbiting weak points, summons its own minions) instead of the normal spawn cadence. Each boss wave uses a different archetype from `CFG.boss.variants` (`bossVariant(tier)`), with distinct colours/powers and difficulty scaling with the wave; the final boss is **The Annihilator** at `CFG.boss.finalWave` (100). Bosses can only summon enemy types whose `appearFromWave` is below the boss's wave (`bossSummonPool`). The boss is created only by `startBossWave()` and is not in `ENEMY_TYPE_ORDER`. Art-backed variants set an `id` and register frames in `BOSS_SPRITES`; generated boss art now covers Warden through Voidcaller, while remaining later bosses retain the primitive fallback until their sprite sets land. Per-wave sprite-generation prompts are in `plan_docs/boss-image-prompts.md` and `plan_docs/boss-retro-art-prompts.md` (overall design in `plan_docs/plan-boss.md`).
 - Boss waves also swap the arena field to a hostile **"hell arena"** background in lockstep with the boss music: `startBossWave()` calls `enterBossBackground()` (cross-fades `hell-arena.png` over the player's selected background across `CFG.boss.transitionMs`) and every `exitBossMusic` site also calls `exitBossBackground()` (`teardownBossState`, `endGame`, `SHUTDOWN`). The hell background is the `BOSS_BACKGROUND` export in `src/backgrounds.js`, kept out of the Settings picker. A `bossBackgroundActive` flag mirrors the music `bossMode`; while set, standard player bullets use `CFG.bullet.bossColor` (light) for readability over the dark floor. Generation prompt: `plan_docs/boss-retro-art-prompts.md`.
+
+## Autonomous development
+
+Arena Fight is also developed by an autonomous loop (orchestrator + sub-agents).
+When working on the loop, the backlog, or an `AF-NNNN` item, read
+`docs/autodev/DESIGN.md` (how the loop works) and `docs/autodev/VISION.md`
+(what the game should become; the judging rubric).
+
+- Backlog: `backlog/BACKLOG.md` (all items, rejected included) + `backlog/items/`.
+- Loop procedure: `.claude/skills/autodev-cycle/SKILL.md`; sub-agents in `.claude/agents/`.
+- Kill switch: create `backlog/PAUSE`.
+- Owner-gated: save schema/migrations and dependencies never ship without the owner.
+- Gameplay changes keep `npm run play:smoke` green; update its baseline only for intended changes.
