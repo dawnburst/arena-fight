@@ -1,5 +1,12 @@
 import { defineConfig } from 'vite';
 
+// Node 25+ exposes an experimental global `localStorage` that is undefined
+// without `--localstorage-file` and shadows happy-dom's storage in unit tests.
+// Turn it off in the test workers on those Node versions only (older Node
+// rejects the flag).
+const nodeMajor = Number(process.versions.node.split('.')[0]);
+const testExecArgv = nodeMajor >= 25 ? ['--no-experimental-webstorage'] : [];
+
 export default defineConfig({
   base: process.env.NODE_ENV === 'production' ? '/arena-fight/' : '/',
   server: {
@@ -10,6 +17,7 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     globals: true,
+    execArgv: testExecArgv,
     // Vitest owns unit tests under test/. The Playwright E2E specs live in e2e/
     // and must not be picked up here (they import @playwright/test).
     include: ['test/**/*.{test,spec}.js'],
