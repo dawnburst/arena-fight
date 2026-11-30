@@ -16,7 +16,9 @@
     "lint": "biome lint --write .",
     "check": "biome check --write .",
     "postinstall": "lefthook install",
-    "autodev:gate": "node scripts/autodev/usage-gate.mjs"
+    "autodev:gate": "node scripts/autodev/usage-gate.mjs",
+    "play": "node scripts/play/run.mjs",
+    "play:smoke": "node scripts/play/smoke.mjs"
   },
   "dependencies": {
     "phaser": "^3.80.1"
