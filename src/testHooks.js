@@ -157,6 +157,37 @@ function makeControl(game) {
   };
 }
 
+// Collects the on-screen text boxes of every active scene (visible, non-empty
+// Text objects, including those nested in containers) so the menu crawler can
+// flag overlapping or off-canvas labels without spending vision tokens.
+function readTextLayout(game) {
+  const out = [];
+  const visit = (obj, scene) => {
+    if (!obj || obj.visible === false || obj.alpha === 0) return;
+    if (obj.type === 'Container' && obj.list) {
+      for (const child of obj.list) visit(child, scene);
+      return;
+    }
+    if (obj.type !== 'Text') return;
+    const text = String(obj.text || '').trim();
+    if (!text) return;
+    const b = obj.getBounds();
+    out.push({
+      scene: scene.scene.key,
+      text: text.slice(0, 60),
+      x: Math.round(b.x),
+      y: Math.round(b.y),
+      w: Math.round(b.width),
+      h: Math.round(b.height),
+      depth: obj.depth,
+    });
+  };
+  for (const scene of game.scene.getScenes(true)) {
+    for (const obj of scene.children.list) visit(obj, scene);
+  }
+  return { width: game.scale.width, height: game.scale.height, texts: out };
+}
+
 // Installs `window.__arena` when the e2e flag is set. Observation is read-only;
 // `control` only exists in e2e mode and is used by the play harness.
 export function installTestHooks(game) {
@@ -185,6 +216,9 @@ export function installTestHooks(game) {
     },
     get errors() {
       return errors.slice();
+    },
+    textLayout() {
+      return readTextLayout(game);
     },
     control: makeControl(game),
   };
