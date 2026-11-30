@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { installTestHooks, isE2EEnabled } from '../src/testHooks.js';
+import { getE2ESeed, installE2ERandom, installTestHooks, isE2EEnabled } from '../src/testHooks.js';
 
 // A minimal stand-in for the Phaser.Game instance the hook reads from.
 function makeFakeGame() {
@@ -47,5 +47,67 @@ describe('testHooks', () => {
     expect(window.__arena.state).toBeNull();
     // The save snapshot is a defaulted object read through Save.
     expect(window.__arena.save).toMatchObject({ version: 5, wallet: 0 });
+  });
+
+  it('exposes errors, seed and control only in e2e mode', () => {
+    window.history.replaceState({}, '', '/?e2e=1&seed=9');
+    installTestHooks(makeFakeGame());
+    expect(window.__arena.seed).toBe(9);
+    expect(Array.isArray(window.__arena.errors)).toBe(true);
+    expect(typeof window.__arena.control.startRun).toBe('function');
+    // No GameScene is active, so scene-bound controls report false.
+    expect(window.__arena.control.jumpToWave(5)).toBe(false);
+    expect(window.__arena.control.input({ fire: true })).toBe(false);
+    expect(window.__arena.control.drainEvents()).toEqual([]);
+  });
+
+  it('records console errors into the error buffer', () => {
+    window.history.replaceState({}, '', '/?e2e=1');
+    installTestHooks(makeFakeGame());
+    console.error('boom');
+    expect(window.__arena.errors.at(-1).msg).toContain('boom');
+  });
+
+  it('only reads a seed when e2e is on and the seed is numeric', () => {
+    window.history.replaceState({}, '', '/?seed=5');
+    expect(getE2ESeed()).toBeNull();
+    window.history.replaceState({}, '', '/?e2e=1&seed=abc');
+    expect(getE2ESeed()).toBeNull();
+    window.history.replaceState({}, '', '/?e2e=1');
+    expect(getE2ESeed()).toBeNull();
+    window.history.replaceState({}, '', '/?e2e=1&seed=12');
+    expect(getE2ESeed()).toBe(12);
+  });
+
+  it('seeds Math.random only when a seed is given', () => {
+    const original = Math.random;
+    window.history.replaceState({}, '', '/?e2e=1');
+    expect(installE2ERandom()).toBe(false);
+    expect(Math.random).toBe(original);
+    window.history.replaceState({}, '', '/?e2e=1&seed=4');
+    expect(installE2ERandom()).toBe(true);
+    const a = Math.random();
+    installE2ERandom();
+    expect(Math.random()).toBe(a);
+    Math.random = original;
+  });
+
+  it('startRun grants and equips the requested loadout', () => {
+    window.history.replaceState({}, '', '/?e2e=1');
+    const started = [];
+    const game = makeFakeGame();
+    game.scene.getScenes = () => [
+      { scene: { key: 'MainMenuScene', start: (k, d) => started.push([k, d]) } },
+    ];
+    installTestHooks(game);
+    window.__arena.control.startRun({
+      loadout: { weapons: ['spread', null], mods: ['stride', null] },
+      startWave: 10,
+    });
+    expect(started).toEqual([['GameScene', { startWave: 10 }]]);
+    const save = window.__arena.save;
+    expect(save.ownedWeapons).toContain('spread');
+    expect(save.loadout.weapons).toEqual(['spread', null]);
+    expect(save.loadout.mods).toEqual(['stride', null]);
   });
 });
