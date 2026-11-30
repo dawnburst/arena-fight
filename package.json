@@ -15,7 +15,8 @@
     "format": "biome format --write .",
     "lint": "biome lint --write .",
     "check": "biome check --write .",
-    "postinstall": "lefthook install"
+    "postinstall": "lefthook install",
+    "autodev:gate": "node scripts/autodev/usage-gate.mjs"
   },
   "dependencies": {
     "phaser": "^3.80.1"
