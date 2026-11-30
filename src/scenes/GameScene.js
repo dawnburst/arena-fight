@@ -360,9 +360,13 @@ export default class GameScene extends Phaser.Scene {
     this.physics.add.overlap(this.player.sprite, this.hazards, this.onPlayerHitHazard, null, this);
 
     this.createEnemyAnimations();
-    this.createBoomerangTexture();
-    this.createHeartTextures();
-    this.createShieldIconTexture();
+    // Generated textures need a renderer; the e2e play harness may boot Phaser
+    // HEADLESS (logic only), where generateTexture would throw.
+    if (this.game.renderer) {
+      this.createBoomerangTexture();
+      this.createHeartTextures();
+      this.createShieldIconTexture();
+    }
     this.initKillBurst();
     this.createHUD();
 
