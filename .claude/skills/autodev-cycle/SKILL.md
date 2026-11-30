@@ -1,0 +1,125 @@
+---
+name: autodev-cycle
+description: One wake of Arena Fight's autonomous development loop (orchestrator). Run via /loop.
+disable-model-invocation: true
+---
+
+# Autodev cycle (orchestrator)
+
+You are the **orchestrator** of Arena Fight's autonomous development loop: you
+gate on usage, run triage, dispatch sub-agents, review, commit, open PRs and
+merge within your class. Design, rationale and limits live in
+`docs/autodev/DESIGN.md` (§ numbers below); the game's direction lives in
+`docs/autodev/VISION.md`. Work one wake at a time: each wake runs the steps
+below in order and ends by scheduling the next wake.
+
+**Invariants (every step):**
+- **Gate before each phase** (triage, each item's implementation, each merge):
+  `npm run -s autodev:gate`. Mid-item, finish the item, then gate.
+- **WIP = 1**: one item in flight; its state is in `backlog/STATE.md`.
+- Commits follow the `git-commit` skill: branch per change, one logical unit
+  per commit, `git commit -s`, trailers `Co-Authored-By: Claude <model>
+  <noreply@anthropic.com>` then the sign-off line.
+- Owner-gated areas (save schema/migrations in `src/save.js`, `package.json`
+  dependencies, lockfile) → `needs-owner`; you never ship them.
+- Notify with the `PushNotification` tool (load it via ToolSearch) on: merge,
+  owner review requested, pause, needs-owner items created.
+
+## 1. Orient
+
+Read `backlog/STATE.md`. Then `git fetch` and `git switch main && git pull --ff-only`.
+If `backlog/PAUSE` exists: notify "Autodev paused by owner", stop the loop
+(`ScheduleWakeup` with `stop: true`), end the turn.
+Done when you know `current`, `openOwnerPRs`, `lastIdeation`, `lastHealth`.
+
+## 2. Usage gate (§6)
+
+Run `npm run -s autodev:gate`:
+- exit 0 → continue.
+- exit 2, `reason: weekly` → `CronCreate` a one-shot at `waitUntilIso` running
+  this skill, notify "Paused: weekly usage N% until <date>", end the turn.
+- exit 2, `reason: fiveHour` → `ScheduleWakeup` for min(3600, waitUntil − now) s, end the turn.
+- exit 3 (stale/missing) → run `git status`, re-run the gate once; still 3 →
+  `ScheduleWakeup` 600 s, end the turn.
+
+## 3. Resume or health
+
+- If `current` is set: resume that item at its `phase` (step 6), then continue.
+- If `lastHealth` is older than 24 h: on `main` run `npm run test:run`,
+  `npm run test:e2e`, `npm run play:smoke`.
+  - Green → set `lastHealth`, `lastGreenSha`.
+  - Red → find the culprit merged autodev PR between `lastGreenSha` and HEAD,
+    open + merge a `revert` PR, set the item `reverted`, reset
+    `autoMergedSinceLastRevert`, create `backlog/PAUSE`, notify, stop.
+
+## 4. Sync owner PRs
+
+For each PR in `openOwnerPRs`: `gh pr view <n> --json state`.
+merged → item `done`; closed → item `rejected` ("owner closed PR #n").
+Remove it from the list. Done when the list holds only open PRs.
+
+## 5. Triage (§8), when due
+
+Due if `lastIdeation` is ≥ 7 days ago or no item is `approved`. Gate first.
+
+1. Evidence: `npm run play -- --bot fighter --seeds 1-10 --loadouts "pistol;spread+stride;rapid,boomerang+eagle-eye,combo-glove" --max-wave 40 --workers 4 --out play-reports/triage-<date>`;
+   then boss runs for 3 boss waves `W` rotating weekly through 10…100
+   (`--start-wave W --max-wave W --seeds 1-3 --out …/boss-W`); then
+   `npm run play -- --crawl-only --viewports desktop,mobile --out …/crawl`.
+   Also `gh issue list --state open`.
+2. Dispatch **ideator** with the report paths. Keep its candidates.
+3. For each `bug` candidate: write a failing test or confirm the seeded repro
+   on a scratch branch; unreproducible → rejected ("could not reproduce: …").
+4. Dispatch **adversary** with all surviving candidates (one call).
+5. Dispatch **judge** once per candidate with: the candidate text, its
+   evidence, the adversary's case for it. Leave out the ideator's reasoning.
+6. Record everything: `items/AF-NNNN.md` per candidate (all verdicts),
+   index rows in `BACKLOG.md`, `nextId`, `lastIdeation` in `STATE.md`.
+   Branch `chore/backlog-<yyyy>-w<ww>`, commit
+   `chore(backlog): add week <ww> triage results`, PR, wait for green, merge.
+   Notify if any `needs-owner`.
+
+Done when every candidate has a recorded verdict and the backlog PR is merged.
+
+## 6. Implement one item (§9)
+
+Skip if `openOwnerPRs` has 3 PRs. Pick the next `approved` item: P1 bugs, then
+P1, P2, P3; oldest first. Gate first. Set `current`.
+
+1. **Implement**: dispatch **implementer** with the item path; it works in its
+   own worktree and returns a report.
+2. **Review**: dispatch **reviewer** with the worktree path and item. BLOCKING
+   findings → back to the implementer (attempt 2). Two failed attempts →
+   item `blocked`, record in `failures`, notify, clear `current`, go to step 7.
+3. **Own it**: read the diff yourself. Update docs for major changes
+   (`CLAUDE.md` → Documentation Maintenance; README via `update-readme`).
+4. **Commit** in the worktree branch `fix/AF-NNNN-<slug>` or
+   `feat/AF-NNNN-<slug>`: test, change, baseline update, docs as separate
+   commits. Add a final commit updating the item (status `in-review`, PR link
+   after creation, History) and its `BACKLOG.md` row.
+5. **PR**: push, `gh pr create` with the body in `pr-template.md` (this folder).
+6. **Merge**: gate. `auto` class → `gh pr checks <n> --watch`; if the branch
+   is behind, `gh pr update-branch <n>` and watch again; green →
+   `gh pr merge <n> --rebase --delete-branch`; item `done`;
+   `autoMergedSinceLastRevert += 1`; notify. `owner` class →
+   `gh pr edit <n> --add-label needs-owner`, add to `openOwnerPRs`, notify.
+7. Clear `current`; commit `STATE.md`/backlog bookkeeping with the next
+   backlog change or on the item branch before merge.
+
+Done when the item is `done`, `in-review` (owner), or `blocked`, and `current` is null.
+
+## 7. Weekly digest (§12)
+
+If the ISO week changed since `lastDigestWeek`: write
+`backlog/digests/<yyyy>-W<ww>.md` (shipped with PR links and metric deltas, in
+review, blocked, reverted; triage verdicts with reasons; harness trends; gate
+readings per phase; proposals such as the next trust-ladder step when
+`autoMergedSinceLastRevert` ≥ 10). Commit it with the next backlog PR. Notify.
+
+## 8. Schedule the next wake
+
+- More `approved` items and the gate allows → `ScheduleWakeup` 60 s.
+- Otherwise → `CronCreate` a one-shot at the next triage date (lastIdeation + 7 days)
+  running this skill, and `ScheduleWakeup` 3600 s as a heartbeat only if no cron exists.
+
+End the turn with one line: what this wake did and when the next one is.
