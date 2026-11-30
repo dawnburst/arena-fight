@@ -21,3 +21,4 @@ plan_docs/
 .claude/local/
 .claude/worktrees/
 .claude/settings.local.json
+play-reports/
