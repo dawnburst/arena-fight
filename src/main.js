@@ -9,7 +9,7 @@ import MainMenuScene from './scenes/MainMenuScene.js';
 import MonstersScene from './scenes/MonstersScene.js';
 import SettingsScene from './scenes/SettingsScene.js';
 import StoreScene from './scenes/StoreScene.js';
-import { installTestHooks } from './testHooks.js';
+import { getE2ERendererType, installE2ERandom, installTestHooks } from './testHooks.js';
 import { installViewport, resolveInitialScaleConfig } from './viewport.js';
 
 // Resolved once at boot. When false (desktop/web), the scale stays NONE 800x600
@@ -22,8 +22,12 @@ if (touch && typeof document !== 'undefined') {
   document.body.classList.add('touch');
 }
 
+// E2E / play-harness only (`?e2e=1&seed=N`): seed Math.random before anything
+// rolls a random number, so seeded runs are reproducible. No-op for players.
+installE2ERandom();
+
 const config = {
-  type: Phaser.AUTO,
+  type: getE2ERendererType(Phaser) ?? Phaser.AUTO,
   parent: 'game',
   backgroundColor: '#1a1a1a',
   // fullscreenTarget: make the #game element itself the fullscreen element.

@@ -1,38 +1,173 @@
 import { Save } from './save.js';
+import { installSeededRandom } from './testing/seededRandom.js';
+
+// Read-only introspection + test-only control surface for the Playwright E2E
+// suite and the autodev play harness (docs/autodev/DESIGN.md §5).
+//
+// Everything here is inert unless the page is opened with `?e2e=1`: real players
+// never get `window.__arena`, a seeded Math.random, or the control actions.
+
+function queryParam(name) {
+  if (typeof window === 'undefined' || !window.location) return null;
+  try {
+    return new URLSearchParams(window.location.search).get(name);
+  } catch {
+    return null;
+  }
+}
 
 // Returns true only when the page was opened with an explicit `?e2e=1` flag.
 // Values of `0`/`false` (or a missing param) keep the hook disabled so real
 // players never get the introspection surface.
 export function isE2EEnabled() {
-  if (typeof window === 'undefined' || !window.location) return false;
-  try {
-    const v = new URLSearchParams(window.location.search).get('e2e');
-    return v !== null && v !== '0' && v !== 'false';
-  } catch {
-    return false;
-  }
+  const v = queryParam('e2e');
+  return v !== null && v !== '0' && v !== 'false';
+}
+
+// The `?seed=<int>` value when e2e mode is on, else null.
+export function getE2ESeed() {
+  if (!isE2EEnabled()) return null;
+  const raw = queryParam('seed');
+  if (raw === null || raw === '') return null;
+  const n = Number.parseInt(raw, 10);
+  return Number.isFinite(n) ? n : null;
+}
+
+// `?e2e=1&renderer=headless`: run Phaser without drawing (logic + physics only)
+// so the play harness can simulate stats-only runs much faster than real time.
+export function getE2ERendererType(Phaser) {
+  if (!isE2EEnabled()) return null;
+  return queryParam('renderer') === 'headless' ? Phaser.HEADLESS : null;
+}
+
+// Must run before Phaser boots so every random roll in the run is seeded.
+export function installE2ERandom() {
+  const seed = getE2ESeed();
+  if (seed === null) return false;
+  installSeededRandom(seed);
+  return true;
+}
+
+const MAX_ERRORS = 50;
+
+// Captures page errors and console.error calls into a ring buffer the harness
+// can read without a CDP console listener.
+function captureErrors() {
+  const errors = [];
+  const push = (msg) => {
+    errors.push({ t: Date.now(), msg: String(msg).slice(0, 500) });
+    if (errors.length > MAX_ERRORS) errors.shift();
+  };
+  window.addEventListener('error', (e) => push(e.message || e.error));
+  window.addEventListener('unhandledrejection', (e) => push(`unhandledrejection: ${e.reason}`));
+  const origError = console.error.bind(console);
+  console.error = (...args) => {
+    push(args.map((a) => (a instanceof Error ? a.message : String(a))).join(' '));
+    origError(...args);
+  };
+  return errors;
+}
+
+function activeGameScene(game) {
+  const gs = game.scene.getScene('GameScene');
+  return gs?.scene.isActive() ? gs : null;
 }
 
 // Reads minimal, read-only state from the live GameScene (when running) so the
-// Playwright E2E suite can assert real gameplay instead of canvas pixels.
+// Playwright E2E suite can assert real gameplay instead of canvas pixels. The
+// richer `snapshot` (player, enemies, boss, pickups…) comes from
+// GameScene.snapshotForTests().
 function readGameState(game) {
-  const gs = game.scene.getScene('GameScene');
-  if (!gs?.scene.isActive()) return null;
-  return {
+  const gs = activeGameScene(game);
+  if (!gs) return null;
+  const base = {
     score: gs.score,
     wave: gs.wave,
     enemyCount: gs.enemies ? gs.enemies.countActive(true) : 0,
     gameOver: gs.gameOver,
   };
+  return typeof gs.snapshotForTests === 'function' ? { ...base, ...gs.snapshotForTests() } : base;
 }
 
-// Installs `window.__arena` when the e2e flag is set. The surface is read-only
-// and inert when the flag is absent: it never mutates gameplay or persistence.
+// Switches to `key` from whatever is running, stopping every other active
+// scene so menus don't keep running (music, input) behind a harness run.
+function startScene(game, key, data) {
+  const active = game.scene.getScenes(true);
+  if (!active.length) {
+    game.scene.start(key, data);
+    return;
+  }
+  for (const s of active.slice(1)) {
+    if (s.scene.key !== key) s.scene.stop();
+  }
+  active[0].scene.start(key, data);
+}
+
+function makeControl(game) {
+  return {
+    // Writes the loadout (if given) and starts a fresh run at `startWave`.
+    startRun({ loadout, startWave = 1 } = {}) {
+      if (loadout) {
+        const s = Save.get();
+        const weapons = loadout.weapons || s.loadout.weapons;
+        const mods = loadout.mods || s.loadout.mods;
+        // Test runs may use any catalog item: grant ownership first so
+        // setLoadout's ownership checks accept the choice.
+        Save.set((prev) => ({
+          ...prev,
+          ownedWeapons: [...new Set([...prev.ownedWeapons, ...weapons.filter(Boolean)])],
+          ownedMods: [...new Set([...prev.ownedMods, ...mods.filter(Boolean)])],
+        }));
+        Save.setLoadout(weapons, mods, loadout.skin);
+      }
+      startScene(game, 'GameScene', { startWave });
+      return true;
+    },
+    startScene(key, data) {
+      startScene(game, key, data);
+      return true;
+    },
+    jumpToWave(n) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.jumpToWave(n);
+      return true;
+    },
+    addCoins(n) {
+      const gs = activeGameScene(game);
+      if (gs) gs.addCheatCoins(n);
+      else Save.addToWallet(n);
+      return true;
+    },
+    // Bot input. `aim` is an angle in radians (or null to keep the last one);
+    // `dash`/`switchWeapon` are one-shot and consumed by the next frame.
+    // Pass null to hand control back to keyboard/mouse/touch.
+    input(input) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.setTestInput(input);
+      return true;
+    },
+    // Returns and clears the gameplay event buffer (kills, damage, waves…).
+    drainEvents() {
+      const gs = activeGameScene(game);
+      if (!gs?.testEvents) return [];
+      return gs.testEvents.splice(0, gs.testEvents.length);
+    },
+  };
+}
+
+// Installs `window.__arena` when the e2e flag is set. Observation is read-only;
+// `control` only exists in e2e mode and is used by the play harness.
 export function installTestHooks(game) {
   if (!isE2EEnabled()) return;
+  const errors = captureErrors();
   window.__arena = {
     get ready() {
       return true;
+    },
+    get seed() {
+      return getE2ESeed();
     },
     get activeSceneKeys() {
       return game.scene.getScenes(true).map((s) => s.scene.key);
@@ -48,5 +183,9 @@ export function installTestHooks(game) {
         return null;
       }
     },
+    get errors() {
+      return errors.slice();
+    },
+    control: makeControl(game),
   };
 }
