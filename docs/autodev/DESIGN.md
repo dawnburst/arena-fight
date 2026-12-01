@@ -316,7 +316,10 @@ Bots act on **game time** reported by the hook, so `--speed` doesn't change deci
 - `report.json` — per session: seed, bot, loadout, viewport, waveReached,
   score, durationMs, death `{cause, enemyType|power, wave}`, damageTakenBySource,
   timePerWave[], coinsPerWave[], pickups, bossPhaseTimes, fps `{p5, p50}`,
-  errors[], stuckWave (no progress > 60 s game time), anomalies[].
+  errors[], stuckWave (no progress > 60 s game time; progress = a kill, a wave change, or
+  boss hp down / phase change / weak-point count down / shieldUp change, never
+  hits, damage, pickups or coins), stuckBoss `{hp, phase, shieldUp}` when stuck,
+  anomalies[].
 - `summary.md` — aggregates, **diff vs baseline**, anomaly list first
   (errors, stuck waves, fps p5 < 45, death-cause spikes, overlaps flagged by the crawler).
 - `shots/` — screenshots at: each menu state, wave 1/5/10 starts, each boss
