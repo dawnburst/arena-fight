@@ -24,9 +24,5 @@
       "endReason": "maxWave"
     }
   ],
-  "knownUiIssues": [
-    "mobile | game-hud | overlap | GameScene | Combo: x1 | ||",
-    "mobile | game-paused | overlap | GameScene | Combo: x1 | ||",
-    "mobile | game-boss | overlap | GameScene | Combo: x1 | ||"
-  ]
+  "knownUiIssues": []
 }
