@@ -46,7 +46,11 @@ Run `npm run -s autodev:gate`:
 
 - If `current` is set: resume that item at its `phase` (step 6), then continue.
 - If `lastHealth` is older than 24 h: on `main` run `npm run test:run`,
-  `npm run test:e2e`, `npm run play:smoke`.
+  `npm run test:e2e`, `npm run play:smoke`. Judge each by its **exit status**,
+  captured straight from the command with output sent to a log file:
+  `npm run -s test:e2e > "$LOG" 2>&1; echo "exit=$?"; tail -30 "$LOG"`.
+  The shell is zsh, where `$PIPESTATUS` is empty, so a status read through a
+  pipe is unreliable. Exit 0 = pass; any other exit = fail.
   - Green → set `lastHealth`, `lastGreenSha`.
   - Red → find the culprit merged autodev PR between `lastGreenSha` and HEAD,
     open + merge a `revert` PR, set the item `reverted`, reset
