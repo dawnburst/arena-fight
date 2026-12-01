@@ -51,11 +51,12 @@ Run `npm run -s autodev:gate`:
   `npm run -s test:e2e > "$LOG" 2>&1; echo "exit=$?"; tail -30 "$LOG"`.
   The shell is zsh, where `$PIPESTATUS` is empty, so a status read through a
   pipe is unreliable. Exit 0 = pass; any other exit = fail.
-  - **Flaky check** (e2e only): for each failing spec file, run
-    `npx playwright test <spec> --repeat-each 3` (status captured the same way).
-    All 3 pass → the spec is **flaky**, not red: append it to `flakyTests` in
-    `STATE.md` (add the key if missing; skip duplicates) and count health as green.
-    Any repeat fails → red.
+  - **Flaky check** (e2e only; also for any spec an implementer report lists
+    as flaky): run `npx playwright test <spec> --repeat-each 3` (status
+    captured the same way). All 3 pass → the spec is **flaky**, not red: append
+    it to `flakyTests` in `STATE.md` (add the key if missing; skip duplicates)
+    and count health as green. Any repeat fails → red. `flakyTests` holds only
+    specs confirmed this way; a single rerun is not enough.
   - Green → set `lastHealth`, `lastGreenSha`.
   - Red → find the culprit merged autodev PR between `lastGreenSha` and HEAD,
     open + merge a `revert` PR, set the item `reverted`, reset
