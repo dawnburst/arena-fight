@@ -32,6 +32,8 @@ clean working tree diff and a report.
    `npm run test:e2e`, `npm run play:smoke`. If smoke drifts because the
    change is an intended gameplay change, run
    `npm run play:smoke -- --update-baseline` and say why in the report.
+   If smoke fails with "known UI issue resolved", your change fixed it: delete
+   that line from `knownUiIssues` in `scripts/play/baselines/smoke.json`.
 4. UI items: capture before/after screenshots with
    `npm run play -- --crawl-only --viewports desktop,mobile --out <dir>`
    (run once on the untouched tree first for "before").
