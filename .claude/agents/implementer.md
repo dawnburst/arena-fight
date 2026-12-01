@@ -34,6 +34,8 @@ clean working tree diff and a report.
    `npm run play:smoke -- --update-baseline` and say why in the report.
    If smoke fails with "known UI issue resolved", your change fixed it: delete
    that line from `knownUiIssues` in `scripts/play/baselines/smoke.json`.
+   An e2e spec unrelated to your change that fails and then passes on rerun:
+   name it under "flaky" in the report; leave `STATE.md` to the orchestrator.
 4. UI items: capture before/after screenshots with
    `npm run play -- --crawl-only --viewports desktop,mobile --out <dir>`
    (run once on the untouched tree first for "before").
