@@ -72,8 +72,10 @@ export default class TouchControls {
     this.dashBtn.y = h - 300;
     this.switchBtn.x = 114;
     this.switchBtn.y = h - 300;
-    this.pauseBtn.x = w - 38;
-    this.pauseBtn.y = 34;
+    // Pause sits under DASH, centred in the gap between DASH and the right
+    // stick ring, so it stays clear of the top-right HUD (Wave/Combo/left).
+    this.pauseBtn.x = this.dashBtn.x;
+    this.pauseBtn.y = (this.dashBtn.y + this.dashBtn.r + (this.rightBase.y - STICK_R)) / 2;
     this.split = w / 2;
     if (this.labels) {
       this.labels.forEach((label, i) => {
