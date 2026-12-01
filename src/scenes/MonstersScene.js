@@ -9,6 +9,10 @@ const STYLE = {
   color: '#ffffff',
 };
 
+// Keyboard wording on desktop; touch players get tap wording (text-only).
+const monstersHint = () =>
+  isTouchMode() ? 'tap a card to inspect' : 'arrows select  •  enter inspect  •  B / Esc back';
+
 const CARD_W = 140;
 const CARD_H = 132;
 
@@ -67,12 +71,11 @@ export default class MonstersScene extends Phaser.Scene {
     this.activeGrid = this.mainGrid;
 
     this.hint = this.add
-      .text(
-        this.scale.width / 2,
-        this.scale.height - 28,
-        'arrows select  •  enter inspect  •  B / Esc back',
-        { ...STYLE, fontSize: '12px', color: '#b7c7b3' },
-      )
+      .text(this.scale.width / 2, this.scale.height - 28, monstersHint(), {
+        ...STYLE,
+        fontSize: '12px',
+        color: '#b7c7b3',
+      })
       .setOrigin(0.5);
 
     this.input.keyboard.on('keydown', this.onKey, this);
@@ -362,8 +365,9 @@ export default class MonstersScene extends Phaser.Scene {
 
     const boss = isBossId(entry.id);
     this.subtitle.setText(boss ? 'boss details' : 'monster details');
+    const backTo = this.detailReturn === 'bossGallery' ? 'bosses' : 'monsters';
     this.hint.setText(
-      this.detailReturn === 'bossGallery' ? 'B / Esc back to bosses' : 'B / Esc back to monsters',
+      isTouchMode() ? `tap BACK to return to ${backTo}` : `B / Esc back to ${backTo}`,
     );
 
     this.detailBg.clear();
@@ -447,7 +451,7 @@ export default class MonstersScene extends Phaser.Scene {
     this.gallery.setVisible(true);
     this.title.setText('MONSTERS');
     this.subtitle.setText('select a monster to inspect its power');
-    this.hint.setText('arrows select  •  enter inspect  •  B / Esc back');
+    this.hint.setText(monstersHint());
     this.refreshGrid(this.mainGrid);
   }
 
@@ -462,7 +466,7 @@ export default class MonstersScene extends Phaser.Scene {
     this.bossGallery.setVisible(true);
     this.title.setText('BOSSES');
     this.subtitle.setText('select a boss to inspect its power');
-    this.hint.setText('arrows select  •  enter inspect  •  B / Esc back');
+    this.hint.setText(monstersHint());
     this.refreshGrid(this.bossGrid);
   }
 }

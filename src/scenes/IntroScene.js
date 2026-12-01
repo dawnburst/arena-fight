@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { assetPath } from '../assetPath.js';
 import { preloadMusic, syncMusic } from '../audio.js';
+import { touchActive } from '../input/touchMode.js';
 import { requestFullscreenIfEnabled } from '../viewport.js';
 import { coverBackground } from './sceneUtils.js';
 
@@ -52,11 +53,16 @@ export default class IntroScene extends Phaser.Scene {
       .setAlpha(0);
 
     const prompt = this.add
-      .text(this.scale.width / 2, this.scale.height - 44, 'click or press enter', {
-        ...style,
-        fontSize: '13px',
-        color: '#d8d8d8',
-      })
+      .text(
+        this.scale.width / 2,
+        this.scale.height - 44,
+        touchActive() ? 'tap to start' : 'click or press enter',
+        {
+          ...style,
+          fontSize: '13px',
+          color: '#d8d8d8',
+        },
+      )
       .setOrigin(0.5)
       .setAlpha(0);
 
