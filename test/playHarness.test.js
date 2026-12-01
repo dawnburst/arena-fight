@@ -171,6 +171,20 @@ describe('play harness: report', () => {
     expect(compareToBaseline(report, baselineFrom(report)).ok).toBe(true);
   });
 
+  it('fails when a known UI issue no longer appears in its crawled viewport', () => {
+    const issue = { state: 'hud', kind: 'overlap', scene: 'G', a: 'A', b: 'B' };
+    const base = baselineFrom({
+      sessions: [],
+      crawls: [{ viewport: 'mobile', errors: [], issues: [issue] }],
+    });
+    const fixed = { sessions: [], crawls: [{ viewport: 'mobile', errors: [], issues: [] }] };
+    expect(compareToBaseline(fixed, base).failures).toEqual([
+      'known UI issue resolved, remove it from knownUiIssues: mobile | hud | overlap | G | A | B',
+    ]);
+    const desktopOnly = { sessions: [], crawls: [{ viewport: 'desktop', errors: [], issues: [] }] };
+    expect(compareToBaseline(desktopOnly, base).ok).toBe(true);
+  });
+
   it('fails on missing sessions, stuck runs and crawl errors', () => {
     const base = baselineFrom({ sessions: [session(), session({ label: 'gone' })], crawls: [] });
     const current = {
