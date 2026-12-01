@@ -14,7 +14,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0007 | balance | Pistol-loadout bot dies at the first boss in 10/10 runs; adds spawn at the boss body | rejected | 17 | — | — | — |
 | AF-0006 | balance | Juggernaut (wave 20) is a hard wall: 0 of 20 non-pistol runs got past it | rejected | 18 | — | — | — |
 | AF-0005 | tech | Crawler "game-paused" screenshots show no pause overlay | approved | 19 | auto | P3 | — |
-| AF-0004 | tech | Harness: "stuck" anomaly is a false positive during long boss fights | approved | 19 | auto | P2 | — |
+| AF-0004 | tech | Harness: "stuck" anomaly is a false positive during long boss fights | in-review | 19 | auto | P2 | #92 |
 | AF-0003 | bug | Hexweaver beamSweep (wave 30) is untelegraphed and can drain all HP in under a second | rejected | 16 | — | — | — |
-| AF-0002 | ux | Keyboard-only hints shown on touch devices | in-review | 22 | auto | P2 | #91 |
+| AF-0002 | ux | Keyboard-only hints shown on touch devices | done | 22 | auto | P2 | #91 |
 | AF-0001 | bug | Mobile HUD: Wave/Combo labels collide with the top-right touch pause button | done | 23 | auto | P2 | #90 |
