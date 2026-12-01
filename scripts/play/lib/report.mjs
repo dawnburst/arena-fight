@@ -98,13 +98,23 @@ export function compareToBaseline(current, baseline) {
     }
   }
   const known = new Set(baseline.knownUiIssues || []);
+  const seen = new Set();
+  const crawled = new Set();
   for (const c of current.crawls || []) {
+    crawled.add(c.viewport);
     if (c.errors.length)
       failures.push(`crawl ${c.viewport}: errors ${JSON.stringify(c.errors.slice(0, 2))}`);
     for (const i of c.issues) {
       const k = `${c.viewport} | ${issueKey(i)}`;
+      seen.add(k);
       if (!known.has(k)) failures.push(`new UI issue: ${k}`);
     }
+  }
+  // A known issue that no longer appears was fixed: drop it from the baseline,
+  // otherwise it would silently mask the same issue if it ever came back.
+  for (const k of known) {
+    if (crawled.has(k.split(' | ')[0]) && !seen.has(k))
+      failures.push(`known UI issue resolved, remove it from knownUiIssues: ${k}`);
   }
   return { ok: failures.length === 0, failures };
 }
