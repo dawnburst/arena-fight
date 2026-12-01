@@ -16,5 +16,5 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0005 | tech | Crawler "game-paused" screenshots show no pause overlay | approved | 19 | auto | P3 | — |
 | AF-0004 | tech | Harness: "stuck" anomaly is a false positive during long boss fights | approved | 19 | auto | P2 | — |
 | AF-0003 | bug | Hexweaver beamSweep (wave 30) is untelegraphed and can drain all HP in under a second | rejected | 16 | — | — | — |
-| AF-0002 | ux | Keyboard-only hints shown on touch devices | approved | 22 | auto | P2 | — |
-| AF-0001 | bug | Mobile HUD: Wave/Combo labels collide with the top-right touch pause button | in-review | 23 | auto | P2 | #90 |
+| AF-0002 | ux | Keyboard-only hints shown on touch devices | in-review | 22 | auto | P2 | #91 |
+| AF-0001 | bug | Mobile HUD: Wave/Combo labels collide with the top-right touch pause button | done | 23 | auto | P2 | #90 |
