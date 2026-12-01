@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { parseArgs, parseSeeds } from '../scripts/play/lib/args.mjs';
 import { findLayoutIssues, issueKey } from '../scripts/play/lib/crawler.mjs';
-import { aggregate, baselineFrom, compareToBaseline } from '../scripts/play/lib/report.mjs';
+import {
+  aggregate,
+  baselineFrom,
+  compareToBaseline,
+  findAnomalies,
+  summaryMarkdown,
+} from '../scripts/play/lib/report.mjs';
 import { parseLoadout } from '../scripts/play/lib/session.mjs';
 
 const session = (over = {}) => ({
@@ -38,6 +44,44 @@ describe('play harness: args', () => {
       build: false,
     });
     expect(() => parseArgs(['--nope'])).toThrow(/unknown argument/);
+  });
+
+  it('parses every value flag and crawl-only mode', () => {
+    const o = parseArgs([
+      '--seeds',
+      '4-5',
+      '--loadouts',
+      'spread',
+      '--viewports',
+      'mobile',
+      '--renderer',
+      'rendered',
+      '--start-wave',
+      '9',
+      '--max-minutes',
+      '3',
+      '--workers',
+      '2',
+      '--out',
+      'out-dir',
+      '--port',
+      '4999',
+      '--crawl-only',
+    ]);
+    expect(o).toMatchObject({
+      seeds: '4-5',
+      loadouts: 'spread',
+      viewports: 'mobile',
+      renderer: 'rendered',
+      startWave: 9,
+      maxMinutes: 3,
+      workers: 2,
+      out: 'out-dir',
+      port: 4999,
+      crawl: true,
+      crawlOnly: true,
+    });
+    expect(parseArgs(['--crawl'])).toMatchObject({ crawl: true, crawlOnly: false });
   });
 
   it('parses loadout specs', () => {
@@ -125,5 +169,71 @@ describe('play harness: report', () => {
     ];
     const report = { sessions: [], crawls };
     expect(compareToBaseline(report, baselineFrom(report)).ok).toBe(true);
+  });
+
+  it('fails on missing sessions, stuck runs and crawl errors', () => {
+    const base = baselineFrom({ sessions: [session(), session({ label: 'gone' })], crawls: [] });
+    const current = {
+      sessions: [session({ endReason: 'stuck' })],
+      crawls: [{ viewport: 'desktop', errors: ['crawl boom'], issues: [] }],
+    };
+    const text = compareToBaseline(current, base).failures.join('\n');
+    expect(text).toMatch(/missing session gone/);
+    expect(text).toMatch(/: stuck/);
+    expect(text).toMatch(/crawl desktop: errors/);
+  });
+
+  it('lists errors, stuck runs and UI issues as anomalies', () => {
+    const anomalies = findAnomalies(
+      [
+        session({ label: 'a', errors: ['e1'] }),
+        session({ label: 'b', endReason: 'stuck', waveReached: 3 }),
+        session({ label: 'c', endReason: 'error', errors: ['harness'] }),
+      ],
+      [
+        {
+          viewport: 'mobile',
+          errors: ['crawl'],
+          issues: [{ state: 'hud', kind: 'overlap', scene: 'G', a: 'A', b: 'B' }],
+        },
+      ],
+    );
+    expect(anomalies.map((a) => a.kind)).toEqual([
+      'error',
+      'stuck',
+      'error',
+      'harness-error',
+      'error',
+      'ui-overlap',
+    ]);
+    expect(anomalies[1].detail).toBe('wave 3');
+  });
+
+  it('renders a markdown summary', () => {
+    const sessions = [
+      session({ deathCause: 'contact:tank', damageBySource: { 'contact:tank': 5 } }),
+    ];
+    const crawls = [{ viewport: 'desktop', visited: ['menu'], issues: [], errors: [], shots: [] }];
+    const report = {
+      generatedAt: '2026-01-01T00:00:00Z',
+      commit: 'abc123',
+      wallMs: 12_000,
+      sessions: [{ ...sessions[0], shots: ['s.png'] }],
+      crawls,
+      anomalies: [{ kind: 'stuck', where: 'x', detail: 'wave 2' }],
+      groups: aggregate(sessions),
+    };
+    const md = summaryMarkdown(report, { ok: false, failures: ['drift'] });
+    expect(md).toMatch(/^# Play report — 2026-01-01T00:00:00Z/);
+    expect(md).toMatch(/Baseline: ❌ FAIL/);
+    expect(md).toMatch(/- drift/);
+    expect(md).toMatch(/\*\*stuck\*\* — x: wave 2/);
+    expect(md).toMatch(/\| fighter · pistol · desktop · from w1 \| 1 \| 8 \(8–8\)/);
+    expect(md).toMatch(/contact:tank 5/);
+    expect(md).toMatch(/desktop: 1 states, 0 layout issues, 0 errors/);
+    expect(md).toMatch(/Screenshots: 1/);
+    const clean = summaryMarkdown({ ...report, anomalies: [] });
+    expect(clean).toMatch(/## Anomalies\n\nNone\./);
+    expect(clean).not.toMatch(/Baseline/);
   });
 });
