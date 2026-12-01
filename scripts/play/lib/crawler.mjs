@@ -6,6 +6,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { findLayoutIssues, missingTextureIssues } from './issues.mjs';
+import { holdKey, pauseCycle, pollUntil } from './pageWait.mjs';
 import { installHarnessRuntime } from './runtime.js';
 import { bootPage, VIEWPORTS, watchAssetFailures } from './session.mjs';
 import { captureSpriteSheet } from './sprites.mjs';
@@ -41,23 +42,10 @@ export async function crawl(browser, url, { viewport = 'desktop', shotsDir, seed
     await page.keyboard.press(key);
     await settle(400);
   };
-  // Hold the key across frames: keydown and keyup in one input flush clear
-  // Phaser's JustDown state before the scene polls it (AF-0005).
-  const hold = async (key, ms = 100) => {
-    await page.keyboard.down(key);
-    await settle(ms);
-    await page.keyboard.up(key);
-    await settle(400);
-  };
+  const hold = (key) => holdKey(page.keyboard, key, settle);
   const overlayShown = () =>
     page.evaluate(() => window.__arena.textLayout().texts.some((t) => /RESUME/.test(t.text)));
-  const waitOverlay = async (want) => {
-    for (let i = 0; i < 10; i++) {
-      if ((await overlayShown()) === want) return true;
-      await settle(100);
-    }
-    return false;
-  };
+  const waitOverlay = (want) => pollUntil(overlayShown, settle, { want });
 
   try {
     await bootPage(page, url, `seed=${seed}`);
@@ -89,25 +77,7 @@ export async function crawl(browser, url, { viewport = 'desktop', shotsDir, seed
     await page.evaluate(() => window.__arena.control.startRun({ startWave: 1 }));
     await settle(4000);
     await capture('game-hud');
-    await hold('Escape');
-    if (!(await waitOverlay(true))) {
-      issues.push({
-        state: 'game-paused',
-        kind: 'anomaly',
-        scene: 'GameScene',
-        a: 'pause overlay not shown',
-      });
-    }
-    await capture('game-paused');
-    await hold('Escape');
-    if (!(await waitOverlay(false))) {
-      issues.push({
-        state: 'game-paused',
-        kind: 'anomaly',
-        scene: 'GameScene',
-        a: 'pause overlay not dismissed',
-      });
-    }
+    await pauseCycle({ hold, waitOverlay, capture, issues });
 
     await page.evaluate(() => window.__arena.control.startRun({ startWave: 10 }));
     for (let i = 0; i < 40; i++) {
