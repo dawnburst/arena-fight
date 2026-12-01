@@ -4,6 +4,7 @@
 
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { bossProgressed, bossSnapshot } from './progress.mjs';
 import { installHarnessRuntime } from './runtime.js';
 
 export const VIEWPORTS = {
@@ -12,7 +13,7 @@ export const VIEWPORTS = {
 };
 
 const CHUNK_MS = 1000; // game time advanced between Node-side checks
-const STUCK_MS = 60_000; // no kill and no wave change for this long = stuck
+const STUCK_MS = 60_000; // no kill, wave change or boss hp/phase/shield/weak-point progress for this long = stuck
 
 // "spread,rapid+stride,quick-draw" → { weapons: ['spread','rapid'], mods: ['stride','quick-draw'] }
 export function parseLoadout(spec = 'pistol') {
@@ -107,6 +108,7 @@ export async function runSession(browser, url, opts) {
 
     let lastWave = 0;
     let lastProgressT = 0;
+    let prevBoss = null;
     let t0 = null;
     const shotWaveSet = new Set(shotWaves);
 
@@ -150,6 +152,9 @@ export async function runSession(browser, url, opts) {
         }
       }
 
+      if (bossProgressed(prevBoss, last.boss)) lastProgressT = last.t;
+      prevBoss = last.boss ? { ...last.boss } : null;
+
       if (last.wave !== lastWave) {
         lastWave = last.wave;
         result.waveReached = last.wave;
@@ -171,6 +176,7 @@ export async function runSession(browser, url, opts) {
       }
       if (last.t - (lastProgressT || t0) > STUCK_MS) {
         result.endReason = 'stuck';
+        result.stuckBoss = bossSnapshot(last.boss);
         await shot('stuck');
         break;
       }

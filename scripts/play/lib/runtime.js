@@ -172,7 +172,15 @@ export function installHarnessRuntime(cfg) {
       enemyCount: s.enemyCount,
       combo: s.combo,
       coins: s.coinsThisRun,
-      boss: s.boss ? { variant: s.boss.variant, phase: s.boss.phase, hp: s.boss.hp } : null,
+      boss: s.boss
+        ? {
+            variant: s.boss.variant,
+            phase: s.boss.phase,
+            hp: s.boss.hp,
+            shieldUp: s.boss.shieldUp,
+            weakPoints: s.boss.weakPoints ? s.boss.weakPoints.length : 0,
+          }
+        : null,
     };
     if (s.gameOver || !s.player) return;
     A.control.input(policy(s));
