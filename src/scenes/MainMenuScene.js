@@ -18,6 +18,7 @@ import {
 } from '../backgrounds.js';
 import { CFG } from '../config.js';
 import { ENEMY_BESTIARY } from '../enemies.js';
+import { touchActive } from '../input/touchMode.js';
 import { Save } from '../save.js';
 import { addBadge, applyBadgeState, coverBackground } from './sceneUtils.js';
 
@@ -434,7 +435,8 @@ export default class MainMenuScene extends Phaser.Scene {
           fontSize: '10px',
           color: '#999999',
         })
-        .setOrigin(0.5);
+        .setOrigin(0.5)
+        .setVisible(!touchActive());
 
       container.add([bg, label, shortcut]);
       // Use a dedicated Zone matching the button's exact on-screen rectangle so
@@ -457,7 +459,7 @@ export default class MainMenuScene extends Phaser.Scene {
       .text(
         x + width / 2,
         y + this.actions.length * (height + gap) + 10,
-        'click or use arrows + enter',
+        touchActive() ? 'tap to select' : 'click or use arrows + enter',
         {
           ...style,
           fontSize: '12px',

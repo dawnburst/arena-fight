@@ -5386,12 +5386,12 @@ export default class GameScene extends Phaser.Scene {
         this.dashReadyAnnounced = true;
         if (this.player.dashReadyAt > 0) playSfx(this, 'dashReady');
       }
-      this.dashCdText.setText('dash ready  [space]');
+      this.dashCdText.setText(this.touchMode ? 'dash ready' : 'dash ready  [space]');
     }
 
     if (this.hudWeapon) {
       const name = this.weaponDef?.name || '';
-      this.hudWeapon.setText(this.weapons[1] ? `${name}  [C swap]` : name);
+      this.hudWeapon.setText(this.weapons[1] && !this.touchMode ? `${name}  [C swap]` : name);
     }
 
     if (this.shieldActive) {
