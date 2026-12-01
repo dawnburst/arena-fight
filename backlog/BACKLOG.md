@@ -10,3 +10,11 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0008 | tech | Flaky e2e "starts a run, spawns enemies, and scores" | rejected | 13 | — | — | — |
+| AF-0007 | balance | Pistol-loadout bot dies at the first boss in 10/10 runs; adds spawn at the boss body | rejected | 17 | — | — | — |
+| AF-0006 | balance | Juggernaut (wave 20) is a hard wall: 0 of 20 non-pistol runs got past it | rejected | 18 | — | — | — |
+| AF-0005 | tech | Crawler "game-paused" screenshots show no pause overlay | approved | 19 | auto | P3 | — |
+| AF-0004 | tech | Harness: "stuck" anomaly is a false positive during long boss fights | approved | 19 | auto | P2 | — |
+| AF-0003 | bug | Hexweaver beamSweep (wave 30) is untelegraphed and can drain all HP in under a second | rejected | 16 | — | — | — |
+| AF-0002 | ux | Keyboard-only hints shown on touch devices | approved | 22 | auto | P2 | — |
+| AF-0001 | bug | Mobile HUD: Wave/Combo labels collide with the top-right touch pause button | approved | 23 | auto | P2 | — |
