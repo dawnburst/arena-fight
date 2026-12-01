@@ -42,6 +42,9 @@ export default defineConfig({
         'src/input/touchControls.js', // Phaser/DOM input rendering; needs a real device
         'src/input/orientationLock.js', // DOM overlay + game-loop control; needs a browser
         'src/viewport.js', // Phaser scale-manager / fullscreen / DOM resize; needs a browser
+        'scripts/play/lib/runtime.js', // Injected into the game page; exercised by `npm run play:smoke`
+        'scripts/play/lib/session.mjs', // Drives Playwright pages; exercised by `npm run play:smoke`
+        'scripts/play/lib/server.mjs', // Spawns Vite build/preview processes
         '**/*.test.js',
       ],
     },
