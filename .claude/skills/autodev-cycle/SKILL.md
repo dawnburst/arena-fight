@@ -46,11 +46,22 @@ Run `npm run -s autodev:gate`:
 
 - If `current` is set: resume that item at its `phase` (step 6), then continue.
 - If `lastHealth` is older than 24 h: on `main` run `npm run test:run`,
-  `npm run test:e2e`, `npm run play:smoke`.
+  `npm run test:e2e`, `npm run play:smoke`. Judge each by its **exit status**,
+  captured straight from the command with output sent to a log file:
+  `npm run -s test:e2e > "$LOG" 2>&1; echo "exit=$?"; tail -30 "$LOG"`.
+  The shell is zsh, where `$PIPESTATUS` is empty, so a status read through a
+  pipe is unreliable. Exit 0 = pass; any other exit = fail.
+  - **Flaky check** (e2e only): for each failing spec file, run
+    `npx playwright test <spec> --repeat-each 3` (status captured the same way).
+    All 3 pass → the spec is **flaky**, not red: append it to `flakyTests` in
+    `STATE.md` (add the key if missing; skip duplicates) and count health as green.
+    Any repeat fails → red.
   - Green → set `lastHealth`, `lastGreenSha`.
   - Red → find the culprit merged autodev PR between `lastGreenSha` and HEAD,
     open + merge a `revert` PR, set the item `reverted`, reset
     `autoMergedSinceLastRevert`, create `backlog/PAUSE`, notify, stop.
+    No autodev PR in that range → the regression is not the loop's: create
+    `backlog/PAUSE`, notify "Health red on main, not from autodev: <failure>", stop.
 
 ## 4. Sync owner PRs
 
@@ -67,7 +78,9 @@ Due if `lastIdeation` is ≥ 7 days ago or no item is `approved`. Gate first.
    (`--start-wave W --max-wave W --seeds 1-3 --out …/boss-W`); then
    `npm run play -- --crawl-only --viewports desktop,mobile --out …/crawl`.
    Also `gh issue list --state open`.
-2. Dispatch **ideator** with the report paths. Keep its candidates.
+2. Dispatch **ideator** with the report paths and `STATE.md` `flakyTests`
+   (each is bug evidence: a spec that failed once then passed 3/3). Keep its
+   candidates. Once a flaky spec has a recorded item, drop it from `flakyTests`.
 3. For each `bug` candidate: write a failing test or confirm the seeded repro
    on a scratch branch; unreproducible → rejected ("could not reproduce: …").
 4. Dispatch **adversary** with all surviving candidates (one call).

@@ -20,6 +20,9 @@ clean working tree diff and a report.
 
 ## Work
 
+0. **Setup**: run `npm ci` in the worktree before anything else. A fresh
+   worktree has no `node_modules`, so tools and the pre-commit hook would
+   otherwise fetch unpinned versions (a newer Biome reformats Markdown).
 1. **Bugs: red first.** Turn the item's repro into a failing Vitest test
    (`test/`) or Playwright spec (`e2e/`), run it, and see it fail for the
    reason the item describes.

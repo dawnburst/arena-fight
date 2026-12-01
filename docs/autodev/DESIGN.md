@@ -542,8 +542,10 @@ on wake:
   git fetch; ensure on main, clean; pull
   gate()                               # §6.3 — may schedule wake & end turn
   if now - STATE.lastHealth > 24h:
-      run unit + e2e + play:smoke on main
+      run unit + e2e + play:smoke on main  # judged by exit status, never via a pipe (zsh)
+      failing e2e spec passes 3/3 on rerun → flaky: STATE.flakyTests += spec; not red
       if red:
+          no autodev PR since last green → create backlog/PAUSE; notify; stop
           culprit = last merged autodev PR (bisect between last green and HEAD if unclear)
           open + merge revert PR; item → reverted; notify; create backlog/PAUSE; stop
       STATE.lastHealth = now
