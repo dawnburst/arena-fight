@@ -4408,11 +4408,18 @@ export default class GameScene extends Phaser.Scene {
 
     this.pauseHint = add(
       this.add
-        .text(0, 0, '↑/↓ + Enter   •   click   •   P / Esc resume', {
-          ...style,
-          fontSize: '12px',
-          color: '#cccccc',
-        })
+        .text(
+          0,
+          0,
+          this.touchMode
+            ? 'tap an option   •   || to resume'
+            : '↑/↓ + Enter   •   click   •   P / Esc resume',
+          {
+            ...style,
+            fontSize: '12px',
+            color: '#cccccc',
+          },
+        )
         .setOrigin(0.5),
     );
 
