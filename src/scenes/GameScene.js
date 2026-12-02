@@ -5336,7 +5336,11 @@ export default class GameScene extends Phaser.Scene {
     if (!rebuilt && current === this._lastShownHp) return;
 
     if (rebuilt) {
-      for (const pip of this.hpPips) pip.destroy();
+      for (const pip of this.hpPips) {
+        // A pending loss-flash tween would call setTexture on the destroyed pip.
+        this.tweens.killTweensOf(pip);
+        pip.destroy();
+      }
       this.hpPips = [];
       for (let i = 0; i < total; i++) {
         const px = this.hpPipsX + cfg.size / 2 + i * cfg.gap;
