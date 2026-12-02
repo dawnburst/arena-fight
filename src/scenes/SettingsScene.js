@@ -9,6 +9,7 @@ import {
 import { Save } from '../save.js';
 import { toggleFullscreen } from '../viewport.js';
 import { addTouchButton, coverBackground, isTouchMode } from './sceneUtils.js';
+import { settingsHint } from './settingsHint.js';
 
 export default class SettingsScene extends Phaser.Scene {
   constructor() {
@@ -102,12 +103,11 @@ export default class SettingsScene extends Phaser.Scene {
     this.createFullscreenRow(style);
 
     this.hintText = this.add
-      .text(
-        this.scale.width / 2,
-        this.scale.height - 26,
-        '←/→ select  •  enter apply  •  M music  •  S sound  •  T touch  •  F fullscreen  •  B / Esc back',
-        { ...style, fontSize: '13px', color: '#cccccc' },
-      )
+      .text(this.scale.width / 2, this.scale.height - 26, settingsHint(isTouchMode()), {
+        ...style,
+        fontSize: '13px',
+        color: '#cccccc',
+      })
       .setOrigin(0.5);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.shutdown, this);
