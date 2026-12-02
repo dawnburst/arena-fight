@@ -4,6 +4,7 @@ import { playSfx, preloadSfx } from '../audio.js';
 import { MODS, TIER_COLORS, TIERS, WEAPONS } from '../catalog.js';
 import { Save } from '../save.js';
 import { skinsByPrice, skinThumb } from '../skins.js';
+import { storeHint } from './menuHints.js';
 import { addTouchButton, isTouchMode } from './sceneUtils.js';
 
 const ROW_HEIGHT = 30;
@@ -102,12 +103,11 @@ export default class StoreScene extends Phaser.Scene {
       wordWrap: { width: this.scale.width - 110 },
     });
 
-    this.hintText = this.add.text(
-      20,
-      this.scale.height - 24,
-      '↑/↓ select  •  enter to buy  •  tab/←→ switch  •  B back  •  R reset',
-      { ...style, fontSize: '12px', color: '#666' },
-    );
+    this.hintText = this.add.text(20, this.scale.height - 24, storeHint(isTouchMode()), {
+      ...style,
+      fontSize: '12px',
+      color: '#666',
+    });
 
     this.confirmText = this.add
       .text(

@@ -4,6 +4,7 @@ import { playSfx, preloadSfx } from '../audio.js';
 import { MODS, MODS_BY_ID, TIER_COLORS, WEAPONS, WEAPONS_BY_ID } from '../catalog.js';
 import { Save } from '../save.js';
 import { getSkin, skinsByPrice, skinThumb } from '../skins.js';
+import { loadoutHint, loadoutNoSecondaryText } from './menuHints.js';
 import { addTouchButton, isTouchMode } from './sceneUtils.js';
 
 const SLOT_LABELS = ['WEAPON 1', 'WEAPON 2', 'EQUIPMENT 1', 'EQUIPMENT 2', 'SKIN'];
@@ -102,12 +103,11 @@ export default class LoadoutScene extends Phaser.Scene {
       this.slotDescs.push(desc);
     }
 
-    this.hintText = this.add.text(
-      20,
-      this.scale.height - 36,
-      '↑/↓ slot  •  ←/→ cycle  •  enter start run  •  B back  •  swap weapons in-game with C',
-      { ...style, fontSize: '12px', color: '#666' },
-    );
+    this.hintText = this.add.text(20, this.scale.height - 36, loadoutHint(isTouchMode()), {
+      ...style,
+      fontSize: '12px',
+      color: '#666',
+    });
 
     this.input.keyboard.on('keydown', this.onKey, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.shutdown, this);
@@ -334,7 +334,7 @@ export default class LoadoutScene extends Phaser.Scene {
       } else {
         this.slotValues[i].setText(this.valueText('(empty)'));
         this.slotValues[i].setColor('#666');
-        this.slotDescs[i].setText('no secondary weapon — equip one to swap with C in-game');
+        this.slotDescs[i].setText(loadoutNoSecondaryText(isTouchMode()));
       }
       this.setSlotIcon(i, id, weapon?.tier);
     }

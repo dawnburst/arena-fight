@@ -18,6 +18,7 @@ import {
 } from '../backgrounds.js';
 import { CFG } from '../config.js';
 import { Save } from '../save.js';
+import { achievementsHint } from './menuHints.js';
 import { addBadge, addTouchButton, coverBackground, isTouchMode } from './sceneUtils.js';
 
 const FONT = 'ui-monospace, Menlo, Consolas, monospace';
@@ -85,12 +86,11 @@ export default class AchievementsScene extends Phaser.Scene {
 
     this.gridGroup = this.add.container(0, 0);
 
-    this.hintText = this.add.text(
-      20,
-      this.scale.height - 22,
-      '←/→/↑/↓ select  •  enter details  •  tab switch  •  B back',
-      { ...style, fontSize: '12px', color: '#888' },
-    );
+    this.hintText = this.add.text(20, this.scale.height - 22, achievementsHint(isTouchMode()), {
+      ...style,
+      fontSize: '12px',
+      color: '#888',
+    });
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.shutdown, this);
     this.input.keyboard.on('keydown', this.onKey, this);
