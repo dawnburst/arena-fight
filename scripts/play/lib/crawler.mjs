@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { findLayoutIssues, missingTextureIssues } from './issues.mjs';
 import { installHarnessRuntime } from './runtime.js';
 import { bootPage, VIEWPORTS, watchAssetFailures } from './session.mjs';
+import { captureSpriteSheet } from './sprites.mjs';
 
 export async function crawl(browser, url, { viewport = 'desktop', shotsDir, seed = 1 }) {
   const context = await browser.newContext(VIEWPORTS[viewport] || VIEWPORTS.desktop);
@@ -92,6 +93,15 @@ export async function crawl(browser, url, { viewport = 'desktop', shotsDir, seed
     }
     await settle(1500);
     await capture('game-over');
+
+    // Every skin walking in every direction, for visual review (desktop only:
+    // sprites don't depend on the viewport).
+    if (viewport === 'desktop') {
+      const sheet = await captureSpriteSheet(page, shotsDir);
+      shots.push(sheet.file);
+      visited.push('sprites');
+      issues.push(...sheet.issues);
+    }
 
     pageErrors.push(...(await page.evaluate(() => window.__arena.errors.map((e) => e.msg))));
   } catch (err) {
