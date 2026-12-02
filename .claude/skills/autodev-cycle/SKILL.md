@@ -77,9 +77,13 @@ Due if `lastIdeation` is ≥ 7 days ago or no item is `approved`. Gate first.
 1. Evidence: `npm run play -- --bot fighter --seeds 1-10 --loadouts "pistol;spread+stride;rapid,boomerang+eagle-eye,combo-glove" --max-wave 40 --workers 4 --out play-reports/triage-<date>`;
    then boss runs for 3 boss waves `W` rotating weekly through 10…100
    (`--start-wave W --max-wave W --seeds 1-3 --out …/boss-W`); then
-   `npm run play -- --crawl-only --viewports desktop,mobile --out …/crawl`.
+   `npm run play -- --crawl-only --viewports desktop,mobile --out …/crawl`
+   (desktop also renders the player sprite sheet `…/crawl/shots/sprites.png`);
+   then one rendered run for screenshots:
+   `npm run play -- --shots --seeds 1 --loadouts pistol --max-wave 12 --out …/shots`.
    Also `gh issue list --state open`.
-2. Dispatch **ideator** with the report paths and `STATE.md` `flakyTests`
+2. Dispatch **ideator** with the report paths (including the sprite sheet
+   and the `…/shots` screenshots, which it must look at) and `STATE.md` `flakyTests`
    (each is bug evidence: a spec that failed once then passed 3/3). Keep its
    candidates. Once a flaky spec has a recorded item, drop it from `flakyTests`.
 3. For each `bug` candidate: write a failing test or confirm the seeded repro
