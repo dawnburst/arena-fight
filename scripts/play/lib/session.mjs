@@ -13,7 +13,7 @@ export const VIEWPORTS = {
 };
 
 const CHUNK_MS = 1000; // game time advanced between Node-side checks
-const STUCK_MS = 60_000; // no kill, wave change or boss hp/phase/shield/weak-point progress for this long = stuck
+const STUCK_MS = 60_000; // no kill, wave change or boss hp/phase/shieldUp/shield-pool drain/weak-point progress for this long = stuck
 
 // "spread,rapid+stride,quick-draw" → { weapons: ['spread','rapid'], mods: ['stride','quick-draw'] }
 export function parseLoadout(spec = 'pistol') {
