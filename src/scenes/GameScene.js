@@ -4331,6 +4331,7 @@ export default class GameScene extends Phaser.Scene {
   togglePause() {
     this.cancelSlowMo();
     this.paused = !this.paused;
+    this.touch?.setPaused(this.paused);
     if (this.paused) {
       this.physics.pause();
       this.time.paused = true;
