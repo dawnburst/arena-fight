@@ -1,5 +1,5 @@
-// Pure crawl-issue helpers (no Playwright), shared by the crawler and the
-// report, and unit-tested directly.
+// Pure crawl-issue helpers (no Playwright), shared by the crawler, the sprite
+// sheet and the report, and unit-tested directly.
 
 const OVERLAP_MIN_FRACTION = 0.3; // of the smaller box
 const OFF_CANVAS_TOLERANCE = 2; // px
@@ -52,4 +52,14 @@ export function missingTextureIssues(missing, state) {
 // Stable identity for an issue, used to diff against the baseline.
 export function issueKey(i) {
   return [i.state, i.kind, i.scene, i.a, i.b || ''].join(' | ');
+}
+
+// Player frames the equipped skin can't show (from the hook's
+// missingPlayerFrames), as crawl issues: `missingFrame` draws the placeholder
+// box, `fallbackFrame` silently draws the default body instead of the skin.
+export function playerFrameIssues({ missing = [], fallback = [] }, state) {
+  return [
+    ...missing.map((key) => ({ state, kind: 'missingFrame', scene: 'GameScene', a: key })),
+    ...fallback.map((key) => ({ state, kind: 'fallbackFrame', scene: 'GameScene', a: key })),
+  ];
 }
