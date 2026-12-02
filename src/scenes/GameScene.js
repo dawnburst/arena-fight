@@ -2663,7 +2663,7 @@ export default class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: tele, scale: { from: 0.2, to: 1 }, duration: p.windupMs });
     this.time.delayedCall(p.windupMs, () => {
       tele.destroy();
-      if (this.gameOver) return;
+      if (!boss.active || this.boss !== boss || !this.bossActive || this.gameOver) return;
       const burst = this.add.circle(cx, cy, p.radius, 0xff5252, 0.22).setDepth(4.2);
       this.tweens.add({
         targets: burst,
