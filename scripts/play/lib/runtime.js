@@ -178,6 +178,7 @@ export function installHarnessRuntime(cfg) {
             phase: s.boss.phase,
             hp: s.boss.hp,
             shieldUp: s.boss.shieldUp,
+            shield: s.boss.shield,
             weakPoints: s.boss.weakPoints ? s.boss.weakPoints.length : 0,
           }
         : null,
