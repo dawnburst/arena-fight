@@ -1,18 +1,20 @@
 // Menu / UI crawler (docs/autodev/DESIGN.md §5.4–5.5): visits every scene and
 // key UI state at a viewport, screenshots it, and flags overlapping or
-// off-canvas text using the hook's text layout (no vision tokens needed).
+// off-canvas text using the hook's text layout (no vision tokens needed), plus
+// objects drawing the missing-texture placeholder and assets that fail to load.
 
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { findLayoutIssues } from './issues.mjs';
+import { findLayoutIssues, missingTextureIssues } from './issues.mjs';
 import { installHarnessRuntime } from './runtime.js';
-import { bootPage, VIEWPORTS } from './session.mjs';
+import { bootPage, VIEWPORTS, watchAssetFailures } from './session.mjs';
 
 export async function crawl(browser, url, { viewport = 'desktop', shotsDir, seed = 1 }) {
   const context = await browser.newContext(VIEWPORTS[viewport] || VIEWPORTS.desktop);
   const page = await context.newPage();
   const pageErrors = [];
   page.on('pageerror', (e) => pageErrors.push(String(e.message || e)));
+  const assetFailures = watchAssetFailures(page, url);
   const shots = [];
   const issues = [];
   const visited = [];
@@ -24,8 +26,11 @@ export async function crawl(browser, url, { viewport = 'desktop', shotsDir, seed
     await page.screenshot({ path: file });
     shots.push(file);
     visited.push(state);
-    const layout = await page.evaluate(() => window.__arena.textLayout());
-    issues.push(...findLayoutIssues(layout, state));
+    const { layout, missing } = await page.evaluate(() => ({
+      layout: window.__arena.textLayout(),
+      missing: window.__arena.missingTextures(),
+    }));
+    issues.push(...findLayoutIssues(layout, state), ...missingTextureIssues(missing, state));
   };
   const goScene = async (key, data) => {
     await page.evaluate(([k, d]) => window.__arena.control.startScene(k, d), [key, data]);
@@ -94,5 +99,11 @@ export async function crawl(browser, url, { viewport = 'desktop', shotsDir, seed
   } finally {
     await context.close();
   }
-  return { viewport, visited, shots, issues, errors: [...new Set(pageErrors)] };
+  return {
+    viewport,
+    visited,
+    shots,
+    issues,
+    errors: [...new Set([...pageErrors, ...assetFailures])],
+  };
 }

@@ -36,6 +36,19 @@ export function findLayoutIssues(layout, state) {
   return issues;
 }
 
+// Objects drawing Phaser's missing-texture placeholder, as crawl issues.
+export function missingTextureIssues(missing, state) {
+  const seen = new Set();
+  const issues = [];
+  for (const m of missing) {
+    const key = `${m.scene}|${m.type}|${m.name}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    issues.push({ state, kind: 'missingTexture', scene: m.scene, a: m.type, b: m.name });
+  }
+  return issues;
+}
+
 // Stable identity for an issue, used to diff against the baseline.
 export function issueKey(i) {
   return [i.state, i.kind, i.scene, i.a, i.b || ''].join(' | ');
