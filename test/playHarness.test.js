@@ -1,6 +1,12 @@
+import { EventEmitter } from 'node:events';
 import { describe, expect, it } from 'vitest';
 import { parseArgs, parseSeeds } from '../scripts/play/lib/args.mjs';
-import { findLayoutIssues, issueKey } from '../scripts/play/lib/issues.mjs';
+import {
+  findLayoutIssues,
+  issueKey,
+  missingTextureIssues,
+  playerFrameIssues,
+} from '../scripts/play/lib/issues.mjs';
 import {
   aggregate,
   baselineFrom,
@@ -8,7 +14,54 @@ import {
   findAnomalies,
   summaryMarkdown,
 } from '../scripts/play/lib/report.mjs';
-import { parseLoadout } from '../scripts/play/lib/session.mjs';
+import { parseLoadout, watchAssetFailures } from '../scripts/play/lib/session.mjs';
+
+describe('play harness: visual checks', () => {
+  it('turns missing-texture objects into one issue per scene/type/name', () => {
+    const m = (name) => ({ scene: 'GameScene', type: 'Sprite', name, x: 0, y: 0 });
+    const issues = missingTextureIssues([m('player'), m('player'), m('')], 'game-hud');
+    expect(issues.map(issueKey)).toEqual([
+      'game-hud | missingTexture | GameScene | Sprite | player',
+      'game-hud | missingTexture | GameScene | Sprite | ',
+    ]);
+  });
+
+  it('reports missing and fallback player frames', () => {
+    const issues = playerFrameIssues(
+      { missing: ['player-north-walk1'], fallback: ['player-skin-ninja-north-hit'] },
+      'sprites-ninja',
+    );
+    expect(issues.map(issueKey)).toEqual([
+      'sprites-ninja | missingFrame | GameScene | player-north-walk1 | ',
+      'sprites-ninja | fallbackFrame | GameScene | player-skin-ninja-north-hit | ',
+    ]);
+    expect(playerFrameIssues({}, 's')).toEqual([]);
+  });
+
+  it('records failed game asset requests on the preview origin only', () => {
+    const page = new EventEmitter();
+    const failures = watchAssetFailures(page, 'http://localhost:4310/arena-fight/');
+    const res = (url, status, type = 'image/png') => ({
+      url: () => url,
+      status: () => status,
+      headers: () => ({ 'content-type': type }),
+    });
+    page.emit('response', res('http://localhost:4310/arena-fight/assets/a.png', 200));
+    page.emit('response', res('http://localhost:4310/arena-fight/assets/b.png', 404));
+    page.emit('response', res('https://fonts.example/x.woff', 500));
+    page.emit('response', res('http://localhost:4310/arena-fight/assets/d.png', 200, 'text/html'));
+    page.emit('response', res('http://localhost:4310/arena-fight/', 200, 'text/html'));
+    page.emit('requestfailed', {
+      url: () => 'http://localhost:4310/arena-fight/assets/c.png',
+      failure: () => ({ errorText: 'net::ERR_FAILED' }),
+    });
+    expect(failures).toEqual([
+      'asset 404: /arena-fight/assets/b.png',
+      'asset missing (got HTML): /arena-fight/assets/d.png',
+      'asset failed (net::ERR_FAILED): /arena-fight/assets/c.png',
+    ]);
+  });
+});
 
 const session = (over = {}) => ({
   label: 'fighter|pistol|desktop|w1|s1',
