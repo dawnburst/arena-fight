@@ -117,6 +117,9 @@ function makeControl(game) {
           ...prev,
           ownedWeapons: [...new Set([...prev.ownedWeapons, ...weapons.filter(Boolean)])],
           ownedMods: [...new Set([...prev.ownedMods, ...mods.filter(Boolean)])],
+          ownedSkins: loadout.skin
+            ? [...new Set([...(prev.ownedSkins || ['default']), loadout.skin])]
+            : prev.ownedSkins,
         }));
         Save.setLoadout(weapons, mods, loadout.skin);
       }
@@ -162,12 +165,7 @@ function makeControl(game) {
 // flag overlapping or off-canvas labels without spending vision tokens.
 function readTextLayout(game) {
   const out = [];
-  const visit = (obj, scene) => {
-    if (!obj || obj.visible === false || obj.alpha === 0) return;
-    if (obj.type === 'Container' && obj.list) {
-      for (const child of obj.list) visit(child, scene);
-      return;
-    }
+  forEachVisible(game, (obj, scene) => {
     if (obj.type !== 'Text') return;
     const text = String(obj.text || '').trim();
     if (!text) return;
@@ -181,11 +179,44 @@ function readTextLayout(game) {
       h: Math.round(b.height),
       depth: obj.depth,
     });
+  });
+  return { width: game.scale.width, height: game.scale.height, texts: out };
+}
+
+// Calls fn(obj, scene) for every visible display object of every active scene,
+// descending into containers.
+function forEachVisible(game, fn) {
+  const visit = (obj, scene) => {
+    if (!obj || obj.visible === false || obj.alpha === 0) return;
+    if (obj.type === 'Container' && obj.list) {
+      for (const child of obj.list) visit(child, scene);
+      return;
+    }
+    fn(obj, scene);
   };
   for (const scene of game.scene.getScenes(true)) {
     for (const obj of scene.children.list) visit(obj, scene);
   }
-  return { width: game.scale.width, height: game.scale.height, texts: out };
+}
+
+// Phaser draws this placeholder when an object's texture key was never loaded
+// (missing file, typo, failed request). Players see it as a plain rectangle.
+const MISSING_TEXTURE_KEY = '__MISSING';
+
+// Lists visible objects showing the missing-texture placeholder.
+export function readMissingTextures(game) {
+  const out = [];
+  forEachVisible(game, (obj, scene) => {
+    if (obj.texture?.key !== MISSING_TEXTURE_KEY) return;
+    out.push({
+      scene: scene.scene.key,
+      type: obj.type,
+      name: obj.name || '',
+      x: Math.round(obj.x),
+      y: Math.round(obj.y),
+    });
+  });
+  return out;
 }
 
 // Installs `window.__arena` when the e2e flag is set. Observation is read-only;
@@ -219,6 +250,14 @@ export function installTestHooks(game) {
     },
     textLayout() {
       return readTextLayout(game);
+    },
+    missingTextures() {
+      return readMissingTextures(game);
+    },
+    // Every direction × pose of the equipped skin, checked up front (a walk
+    // frame shows only every other 140 ms, so screenshots alone miss gaps).
+    missingPlayerFrames() {
+      return activeGameScene(game)?.missingPlayerFrames() ?? { missing: [], fallback: [] };
     },
     control: makeControl(game),
   };
