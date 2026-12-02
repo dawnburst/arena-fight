@@ -36,6 +36,30 @@ export async function bootPage(page, url, query) {
   throw new Error('game did not boot');
 }
 
+// Records game assets that fail to load (HTTP ≥ 400 or a failed request) on
+// the preview server. A missing image renders as Phaser's placeholder box.
+export function watchAssetFailures(page, baseUrl) {
+  const origin = new URL(baseUrl).origin;
+  const failures = [];
+  const short = (u) => u.replace(origin, '');
+  page.on('response', (res) => {
+    if (!res.url().startsWith(origin)) return;
+    if (res.status() >= 400) failures.push(`asset ${res.status()}: ${short(res.url())}`);
+    // `vite preview` answers a missing file with index.html (200), so an image
+    // request (Phaser loads them over XHR) that gets HTML back is a missing asset too.
+    else if (
+      /\.(png|jpe?g|webp|gif|svg)(\?|$)/i.test(res.url()) &&
+      (res.headers()['content-type'] || '').includes('text/html')
+    )
+      failures.push(`asset missing (got HTML): ${short(res.url())}`);
+  });
+  page.on('requestfailed', (req) => {
+    if (req.url().startsWith(origin))
+      failures.push(`asset failed (${req.failure()?.errorText}): ${short(req.url())}`);
+  });
+  return failures;
+}
+
 function bump(map, key, by = 1) {
   map[key] = (map[key] || 0) + by;
 }
@@ -59,6 +83,10 @@ export async function runSession(browser, url, opts) {
   const page = await context.newPage();
   const pageErrors = [];
   page.on('pageerror', (e) => pageErrors.push(String(e.message || e)));
+  const assetFailures = watchAssetFailures(page, url);
+  // Generated textures are skipped under the headless renderer, so the
+  // missing-texture check only runs when the game really renders.
+  const missingSeen = new Set();
 
   const result = {
     label,
@@ -114,10 +142,16 @@ export async function runSession(browser, url, opts) {
 
     for (;;) {
       await page.clock.runFor(CHUNK_MS);
-      const { last, events } = await page.evaluate(() => {
+      const { last, events, missing } = await page.evaluate((rendered) => {
         const H = window.__harness;
-        return { last: H.last, events: H.events.splice(0, H.events.length) };
-      });
+        return {
+          last: H.last,
+          events: H.events.splice(0, H.events.length),
+          missing: rendered ? window.__arena.missingTextures() : [],
+        };
+      }, renderer !== 'headless');
+      for (const m of missing)
+        missingSeen.add(`missing texture: ${m.scene} ${m.type} ${m.name}`.trim());
       if (!last) continue;
       if (t0 === null) t0 = Math.min(last.t, ...events.map((e) => e.t));
       result.gameMs = last.t - t0;
@@ -183,7 +217,9 @@ export async function runSession(browser, url, opts) {
     }
     result.errors = [
       ...pageErrors,
+      ...assetFailures,
       ...(await page.evaluate(() => window.__arena.errors.map((e) => e.msg))),
+      ...missingSeen,
     ];
   } catch (err) {
     result.endReason = 'error';
