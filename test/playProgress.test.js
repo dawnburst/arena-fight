@@ -7,6 +7,7 @@ const boss = (over = {}) => ({
   phase: 0,
   shieldUp: true,
   weakPoints: 3,
+  shield: 100,
   ...over,
 });
 
@@ -24,6 +25,24 @@ describe('bossProgressed', () => {
     expect(bossProgressed(boss(), boss({ weakPoints: 4 }))).toBe(false);
     expect(bossProgressed(null, boss())).toBe(false);
     expect(bossProgressed(boss(), null)).toBe(false);
+  });
+
+  it('counts shield drain alone as progress', () => {
+    expect(bossProgressed(boss(), boss({ shield: 83 }))).toBe(true);
+  });
+
+  it('a real stall stays flagged: identical snapshots including shield', () => {
+    expect(bossProgressed(boss({ shield: 60 }), boss({ shield: 60 }))).toBe(false);
+  });
+
+  it('a shield increase alone is not progress', () => {
+    expect(bossProgressed(boss({ shield: 60 }), boss({ shield: 80 }))).toBe(false);
+  });
+
+  it('a missing shield on either side is not progress and does not throw', () => {
+    expect(bossProgressed(boss({ shield: undefined }), boss({ shield: 50 }))).toBe(false);
+    expect(bossProgressed(boss({ shield: 50 }), boss({ shield: undefined }))).toBe(false);
+    expect(bossProgressed(boss({ shield: undefined }), boss({ shield: undefined }))).toBe(false);
   });
 
   it('synthetic freeze: a constant boss never resets progress', () => {
