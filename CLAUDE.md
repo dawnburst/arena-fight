@@ -29,7 +29,7 @@ Play harness (headless Chromium, see `docs/autodev/DESIGN.md` §5):
 ```bash
 npx playwright install chromium   # once
 npm run play -- --bot fighter --seeds 1-5 --max-wave 20   # bot runs → play-reports/<ts>/summary.md
-npm run play -- --crawl-only --viewports desktop,mobile   # UI screenshots + text-overlap check
+npm run play -- --crawl-only --viewports desktop,mobile   # UI screenshots, text-overlap + missing-art checks, sprite sheet
 npm run play:smoke                # fixed suite vs scripts/play/baselines/smoke.json (gate for gameplay PRs)
 npm run play:smoke -- --update-baseline   # only when a gameplay change is intentional
 ```

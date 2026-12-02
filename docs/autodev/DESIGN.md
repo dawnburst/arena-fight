@@ -329,6 +329,19 @@ Bots act on **game time** reported by the hook, so `--speed` doesn't change deci
 Overlap detection (crawler): reads Phaser text objects' bounds from the hook
 and flags intersecting text or text outside the canvas — cheap, no vision tokens.
 
+Art checks (crawler + rendered sessions), also without vision tokens:
+- `missingTexture`: a visible object drawing Phaser's `__MISSING` placeholder
+  (what a player sees as a plain rectangle), checked at every crawl state and
+  every second of a rendered session.
+- `missingFrame` / `fallbackFrame`: for each skin, every direction × pose of the
+  player body is checked up front; a missing skin frame silently falls back to
+  the default body, so it is reported separately.
+- Asset failures: requests on the preview origin with HTTP ≥ 400, failed
+  requests, or an image answered with HTML (`vite preview`'s fallback).
+
+The desktop crawl also renders `shots/sprites.png`: every skin walking in the 8
+directions plus a dash, for the ideator to inspect (wrong facing, clipped art).
+
 ### 5.6 Baselines and smoke gate
 
 - `scripts/play/baselines/smoke.json`: expected ranges for a fixed suite
