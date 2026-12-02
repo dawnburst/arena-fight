@@ -21,6 +21,10 @@ export const CFG = {
   // instead of "HP: N/M" text so it reads at a glance mid-fight. A lost pip
   // flashes before going dim. Pip count is dynamic (mods change runtime.maxHp).
   hud: {
+    // Depth of the HUD text/bars; matches the shield/gift icons so a label never
+    // draws under gameplay objects (enemies 4, player 5) while its icon is on top.
+    // Stays below HP pips/boss bar (20+), pause (1400) and touch controls (1500+).
+    depth: 16,
     hpPips: {
       size: 16, // heart icon width/height in px
       gap: 18, // center-to-center spacing between pips

@@ -959,9 +959,15 @@ export default class GameScene extends Phaser.Scene {
     // left edge of the pip row; it shifts right on touch to clear the MENU button.
     this.hpPips = [];
     this.hpPipsX = 10;
-    this.hudScore = this.add.text(10, 28, '', style);
-    this.hudWave = this.add.text(this.arenaW - 10, 8, '', style).setOrigin(1, 0);
-    this.hudCombo = this.add.text(this.arenaW - 10, 28, '', style).setOrigin(1, 0);
+    this.hudScore = this.add.text(10, 28, '', style).setDepth(CFG.hud.depth);
+    this.hudWave = this.add
+      .text(this.arenaW - 10, 8, '', style)
+      .setOrigin(1, 0)
+      .setDepth(CFG.hud.depth);
+    this.hudCombo = this.add
+      .text(this.arenaW - 10, 28, '', style)
+      .setOrigin(1, 0)
+      .setDepth(CFG.hud.depth);
 
     // Wave progress: a small "N left" counter + a thin bar under the Wave/Combo
     // labels (top-right). Positioned in layoutHud(), updated in updateWaveProgress().
@@ -969,19 +975,23 @@ export default class GameScene extends Phaser.Scene {
     this.hudWaveLeft = this.add
       .text(this.arenaW - 10, 48, '', { ...style, fontSize: '12px', color: '#9ccc65' })
       .setOrigin(1, 0)
+      .setDepth(CFG.hud.depth)
       .setVisible(false);
     this.waveBarBg = this.add
       .rectangle(0, 0, wp.barWidth, wp.barHeight, wp.bgColor, wp.bgAlpha)
       .setOrigin(0, 0.5)
+      .setDepth(CFG.hud.depth)
       .setVisible(false);
     this.waveBarFill = this.add
       .rectangle(0, 0, wp.barWidth, wp.barHeight, wp.fillColor)
       .setOrigin(0, 0.5)
+      .setDepth(CFG.hud.depth + 0.1) // above waveBarBg
       .setVisible(false);
 
     this.hudCoins = this.add
       .text(this.arenaW / 2, 8, '', { ...style, color: '#ffd54f' })
-      .setOrigin(0.5, 0);
+      .setOrigin(0.5, 0)
+      .setDepth(CFG.hud.depth);
 
     this.buildPauseMenu(style);
 
@@ -991,7 +1001,8 @@ export default class GameScene extends Phaser.Scene {
         fontSize: '12px',
         color: '#ffd54f',
       })
-      .setOrigin(0.5, 1);
+      .setOrigin(0.5, 1)
+      .setDepth(CFG.hud.depth);
 
     this.hudWeapon = this.add
       .text(10, this.arenaH - 8, '', {
@@ -999,7 +1010,8 @@ export default class GameScene extends Phaser.Scene {
         fontSize: '12px',
         color: '#bbbbbb',
       })
-      .setOrigin(0, 1);
+      .setOrigin(0, 1)
+      .setDepth(CFG.hud.depth);
 
     // Left column under HP/score: keeps top-center clear for the boss HP bar.
     // A drawn shield icon sits left of the countdown text (a real texture reads
@@ -1010,7 +1022,7 @@ export default class GameScene extends Phaser.Scene {
       .setDisplaySize(14, 16)
       .setTint(CFG.shieldBonus.color)
       .setScrollFactor(0)
-      .setDepth(16)
+      .setDepth(CFG.hud.depth)
       .setVisible(false);
 
     this.shieldHud = this.add
@@ -1020,6 +1032,7 @@ export default class GameScene extends Phaser.Scene {
         color: '#ffd54f',
       })
       .setOrigin(0, 0)
+      .setDepth(CFG.hud.depth)
       .setVisible(false);
 
     const GIFT_ICON_SIZE = 28;
@@ -1029,7 +1042,7 @@ export default class GameScene extends Phaser.Scene {
       .setOrigin(0, 0)
       .setDisplaySize(GIFT_ICON_SIZE, GIFT_ICON_SIZE)
       .setScrollFactor(0)
-      .setDepth(16)
+      .setDepth(CFG.hud.depth)
       .setVisible(false);
 
     this.giftHud = this.add
@@ -1039,6 +1052,7 @@ export default class GameScene extends Phaser.Scene {
         color: '#ff80ab',
       })
       .setOrigin(0, 0)
+      .setDepth(CFG.hud.depth)
       .setVisible(false);
 
     // Bottom-left loadout icons: the equipped weapon(s) and mods as small
