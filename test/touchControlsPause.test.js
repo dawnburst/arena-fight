@@ -56,6 +56,15 @@ describe('TouchControls while paused', () => {
     expect(touch.consumeSwitch()).toBe(false);
   });
 
+  it('DASH and SW latched just before pausing do not fire after resume', () => {
+    tap(scene, 1, touch.dashBtn.x, touch.dashBtn.y);
+    tap(scene, 2, touch.switchBtn.x, touch.switchBtn.y);
+    touch.setPaused(true);
+    touch.setPaused(false);
+    expect(touch.consumeDash()).toBe(false);
+    expect(touch.consumeSwitch()).toBe(false);
+  });
+
   it('a stick touch begun during pause does not steer or aim after resume', () => {
     touch.setPaused(true);
     tap(scene, 1, 40, 400);
