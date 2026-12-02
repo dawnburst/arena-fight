@@ -4,7 +4,7 @@ Machine-maintained by the orchestrator (`.claude/skills/autodev-cycle/SKILL.md`)
 Read it first on every wake; it makes the loop restartable.
 
 ```yaml
-nextId: 13
+nextId: 14
 lastIdeation: 2026-12-02  # YYYY-MM-DD of the last triage batch
 lastHealth: 2026-12-01T18:49:00Z  # ISO time of the last health run on main
 lastGreenSha: c791a366c9f060cb8c8344e30a18ded0665f8d54  # last main commit whose health run passed
