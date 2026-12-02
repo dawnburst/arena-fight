@@ -10,7 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
-| AF-0013 | bug | Delayed boss nova burst still damages the player after the boss is dead | approved | 21 | auto | P3 | — |
+| AF-0013 | bug | Delayed boss nova burst still damages the player after the boss is dead | done | 21 | auto | P3 | #107 |
 | AF-0012 | bug | HUD heart-pip flash tween crashes when the pip row is rebuilt mid-tween | done | 22 | auto | P2 | #105 |
 | AF-0011 | ux | Settings footer shows keyboard shortcuts on touch | done | 23 | auto | P3 | #102 |
 | AF-0010 | ux | Touch pause overlay: keyboard-only hint, and taps leak into the resumed game | done | 21 | auto | P3 | #101 |
