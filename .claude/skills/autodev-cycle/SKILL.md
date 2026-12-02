@@ -72,7 +72,9 @@ Remove it from the list. Done when the list holds only open PRs.
 
 ## 5. Triage (§8), when due
 
-Due if `lastIdeation` is ≥ 7 days ago or no item is `approved`. Gate first.
+Due if `lastIdeation` is ≥ 7 days ago, or the backlog is **dry** (no item is
+`approved`) and `lastIdeation` is before today: at most one triage per day.
+Gate first.
 
 1. Evidence: `npm run play -- --bot fighter --seeds 1-10 --loadouts "pistol;spread+stride;rapid,boomerang+eagle-eye,combo-glove" --max-wave 40 --workers 4 --out play-reports/triage-<date>`;
    then boss runs for 3 boss waves `W` rotating weekly through 10…100
@@ -137,7 +139,10 @@ readings per phase; proposals such as the next trust-ladder step when
 ## 8. Schedule the next wake
 
 - More `approved` items and the gate allows → `ScheduleWakeup` 60 s.
-- Otherwise → `CronCreate` a one-shot at the next triage date (lastIdeation + 7 days)
-  running this skill, and `ScheduleWakeup` 3600 s as a heartbeat only if no cron exists.
+- Otherwise → the next triage date is `lastIdeation` + 1 day when the backlog
+  is dry (no `approved` item), else `lastIdeation` + 7 days. `CronList` and
+  `CronDelete` any earlier one-shot running this skill, then `CronCreate` a
+  one-shot at 09:07 local on that date running this skill. `ScheduleWakeup`
+  3600 s as a heartbeat only if no cron exists.
 
 End the turn with one line: what this wake did and when the next one is.
