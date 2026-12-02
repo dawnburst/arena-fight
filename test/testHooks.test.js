@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { getE2ESeed, installE2ERandom, installTestHooks, isE2EEnabled } from '../src/testHooks.js';
+import {
+  getE2ESeed,
+  installE2ERandom,
+  installTestHooks,
+  isE2EEnabled,
+  readMissingTextures,
+} from '../src/testHooks.js';
 
 // A minimal stand-in for the Phaser.Game instance the hook reads from.
 function makeFakeGame() {
@@ -109,5 +115,48 @@ describe('testHooks', () => {
     expect(save.ownedWeapons).toContain('spread');
     expect(save.loadout.weapons).toEqual(['spread', null]);
     expect(save.loadout.mods).toEqual(['stride', null]);
+  });
+
+  it('startRun grants and equips a requested skin', () => {
+    window.history.replaceState({}, '', '/?e2e=1');
+    const game = makeFakeGame();
+    game.scene.getScenes = () => [{ scene: { key: 'MainMenuScene', start: () => {} } }];
+    installTestHooks(game);
+    window.__arena.control.startRun({
+      loadout: { weapons: ['pistol', null], mods: [null, null], skin: 'ninja' },
+    });
+    const save = window.__arena.save;
+    expect(save.ownedSkins).toEqual(expect.arrayContaining(['default', 'ninja']));
+    expect(save.loadout.skin).toBe('ninja');
+  });
+});
+
+describe('readMissingTextures', () => {
+  const sprite = (key, extra = {}) => ({
+    type: 'Sprite',
+    texture: { key },
+    x: 1.4,
+    y: 2.6,
+    ...extra,
+  });
+
+  it('lists visible objects showing the placeholder, including inside containers', () => {
+    const scene = {
+      scene: { key: 'GameScene' },
+      children: {
+        list: [
+          sprite('player-south-idle'),
+          sprite('__MISSING', { name: 'player' }),
+          sprite('__MISSING', { visible: false }),
+          sprite('__MISSING', { alpha: 0 }),
+          { type: 'Container', list: [sprite('__MISSING', { type: 'Image' })] },
+        ],
+      },
+    };
+    const game = { scene: { getScenes: () => [scene] } };
+    expect(readMissingTextures(game)).toEqual([
+      { scene: 'GameScene', type: 'Sprite', name: 'player', x: 1, y: 3 },
+      { scene: 'GameScene', type: 'Image', name: '', x: 1, y: 3 },
+    ]);
   });
 });
