@@ -10,6 +10,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0016 | balance | Boss weak points are nearly unhittable (bullet tested only at first body overlap) | rejected | 15 | — | — | — |
+| AF-0015 | tech | Fighter bot leads orbiting weak points | rejected | 15 | — | — | — |
 | AF-0014 | tech | Harness stuck detector ignores boss shield-pool drain | done | 21 | auto | P2 | #109 |
 | AF-0013 | bug | Delayed boss nova burst still damages the player after the boss is dead | done | 21 | auto | P3 | #107 |
 | AF-0012 | bug | HUD heart-pip flash tween crashes when the pip row is rebuilt mid-tween | done | 22 | auto | P2 | #105 |
