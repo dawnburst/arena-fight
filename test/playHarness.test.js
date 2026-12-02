@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseArgs, parseSeeds } from '../scripts/play/lib/args.mjs';
-import { findLayoutIssues, issueKey } from '../scripts/play/lib/crawler.mjs';
+import { findLayoutIssues, issueKey } from '../scripts/play/lib/issues.mjs';
 import {
   aggregate,
   baselineFrom,

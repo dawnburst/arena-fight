@@ -1,0 +1,42 @@
+// Pure crawl-issue helpers (no Playwright), shared by the crawler and the
+// report, and unit-tested directly.
+
+const OVERLAP_MIN_FRACTION = 0.3; // of the smaller box
+const OFF_CANVAS_TOLERANCE = 2; // px
+
+function intersectArea(a, b) {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 ? w * h : 0;
+}
+
+// Pure layout check, exported for unit tests.
+export function findLayoutIssues(layout, state) {
+  const issues = [];
+  const { width, height, texts } = layout;
+  for (const t of texts) {
+    const tol = OFF_CANVAS_TOLERANCE;
+    if (t.x < -tol || t.y < -tol || t.x + t.w > width + tol || t.y + t.h > height + tol) {
+      issues.push({ state, kind: 'offCanvas', scene: t.scene, a: t.text, box: t });
+    }
+  }
+  for (let i = 0; i < texts.length; i++) {
+    for (let j = i + 1; j < texts.length; j++) {
+      const a = texts[i];
+      const b = texts[j];
+      if (a.scene !== b.scene) continue;
+      if (a.text === b.text) continue; // drop shadows / outlines duplicate the label
+      const area = intersectArea(a, b);
+      const smaller = Math.min(a.w * a.h, b.w * b.h) || 1;
+      if (area / smaller >= OVERLAP_MIN_FRACTION) {
+        issues.push({ state, kind: 'overlap', scene: a.scene, a: a.text, b: b.text });
+      }
+    }
+  }
+  return issues;
+}
+
+// Stable identity for an issue, used to diff against the baseline.
+export function issueKey(i) {
+  return [i.state, i.kind, i.scene, i.a, i.b || ''].join(' | ');
+}
