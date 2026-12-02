@@ -10,7 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
-| AF-0017 | ux | Store, Loadout and Achievements footers show keyboard-only hints on touch | approved | 23 | auto | P3 | — |
+| AF-0017 | ux | Store, Loadout and Achievements footers show keyboard-only hints on touch | done | 23 | auto | P3 | #112 |
 | AF-0016 | balance | Boss weak points are nearly unhittable (bullet tested only at first body overlap) | rejected | 15 | — | — | — |
 | AF-0015 | tech | Fighter bot leads orbiting weak points | rejected | 15 | — | — | — |
 | AF-0014 | tech | Harness stuck detector ignores boss shield-pool drain | done | 21 | auto | P2 | #109 |
