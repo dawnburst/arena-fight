@@ -45,6 +45,8 @@ export default defineConfig({
         'scripts/play/lib/runtime.js', // Injected into the game page; exercised by `npm run play:smoke`
         'scripts/play/lib/session.mjs', // Drives Playwright pages; exercised by `npm run play:smoke`
         'scripts/play/lib/server.mjs', // Spawns Vite build/preview processes
+        'scripts/play/lib/crawler.mjs', // Drives Playwright pages; pure checks live in issues.mjs
+        'scripts/play/lib/sprites.mjs', // Drives Playwright pages; exercised by the crawl
         '**/*.test.js',
       ],
     },
