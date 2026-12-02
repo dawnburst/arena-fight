@@ -27,6 +27,7 @@ export default class TouchControls {
     this.pauseLatched = false;
     this.switchLatched = false;
     this.pressed = new Map(); // pointerId -> button (for press highlight)
+    this.paused = false;
 
     this.gfx = scene.add.graphics().setDepth(DEPTH).setScrollFactor(0).setAlpha(0.55);
     const labelStyle = {
@@ -114,6 +115,9 @@ export default class TouchControls {
     }
     const { x, y } = pointer;
     const btn = this.hitButton(x, y);
+    // While paused only the pause button acts (it resumes); stick, DASH and SW
+    // touches are dropped so nothing latches and fires after resume.
+    if (this.paused && btn !== this.pauseBtn) return;
     if (btn) {
       this.pressed.set(pointer.id, btn);
       if (btn === this.dashBtn) this.dashLatched = true;
@@ -146,6 +150,20 @@ export default class TouchControls {
       this.rightVec = { x: 0, y: 0 };
     }
     this.pressed.delete(pointer.id);
+  }
+
+  // Called by GameScene on pause/resume. Drops held sticks and stale latches so
+  // pause-time (or held-through-pause) touches never steer, dash or swap after
+  // resume. The pause latch is kept: || / MENU must still resume.
+  setPaused(paused) {
+    this.paused = paused;
+    this.leftId = null;
+    this.rightId = null;
+    this.leftVec = { x: 0, y: 0 };
+    this.rightVec = { x: 0, y: 0 };
+    this.dashLatched = false;
+    this.switchLatched = false;
+    this.pressed.clear();
   }
 
   // --- Intent API consumed by GameScene -------------------------------------
