@@ -1,7 +1,7 @@
 // Aggregates harness sessions + crawls into report.json and summary.md, and
 // compares against a baseline (docs/autodev/DESIGN.md §5.5–5.6).
 
-import { issueKey } from './crawler.mjs';
+import { issueKey } from './issues.mjs';
 
 const median = (xs) => {
   if (!xs.length) return 0;
