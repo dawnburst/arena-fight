@@ -5178,6 +5178,25 @@ export default class GameScene extends Phaser.Scene {
     if (this.testEvents.length > 1000) this.testEvents.shift();
   }
 
+  // Player body frames the equipped skin can't show, for the play harness:
+  // `missing` frames render as Phaser's placeholder box; `fallback` frames are
+  // skin art that failed to load, so the default body is drawn instead.
+  missingPlayerFrames() {
+    const missing = [];
+    const fallback = [];
+    const skin = this.equippedSkin;
+    const skinned = skin && skin.id !== DEFAULT_SKIN_ID && skin.assetsReady;
+    for (const direction of PLAYER_DIRECTIONS) {
+      for (const pose of PLAYER_POSES) {
+        const key = this.playerFrameKey(direction, pose);
+        if (!this.textures.exists(key)) missing.push(key);
+        const skinKey = skinned && this.skinFrameKey(skin.id, direction, pose);
+        if (skinKey && !this.textures.exists(skinKey)) fallback.push(skinKey);
+      }
+    }
+    return { missing, fallback };
+  }
+
   // Compact, JSON-safe view of the live run for the play harness. Lists are
   // capped (nearest first) so a crowded late wave stays cheap to serialize.
   snapshotForTests() {
