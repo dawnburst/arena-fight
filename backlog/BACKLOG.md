@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0020 | ux | Game-over badge row runs under the menu buttons at 8+ unlocks | approved | 21 | auto | P3 | — |
 | AF-0019 | tech | Harness: measure the boss weak-point hit rate | done | — | auto | P2 | #118 |
 | AF-0018 | bug | HUD texts and bars sit at depth 0, so the boss and other gameplay objects draw over them | done | 21 | auto | P3 | #114 |
 | AF-0017 | ux | Store, Loadout and Achievements footers show keyboard-only hints on touch | done | 23 | auto | P3 | #112 |
