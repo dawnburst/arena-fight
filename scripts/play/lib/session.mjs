@@ -4,6 +4,7 @@
 
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { pushDamage } from './damageTimeline.mjs';
 import { bossProgressed, bossSnapshot } from './progress.mjs';
 import { installHarnessRuntime } from './runtime.js';
 
@@ -107,6 +108,7 @@ export async function runSession(browser, url, opts) {
     pickups: {},
     bossPhases: [],
     bossHits: {},
+    damageTimeline: [],
     hpLostByWave: {},
     errors: [],
     shots: [],
@@ -172,6 +174,7 @@ export async function runSession(browser, url, opts) {
           case 'damage':
             bump(result.damageBySource, ev.source, ev.amount);
             bump(result.hpLostByWave, last.wave, ev.amount);
+            result.damageTimeline = pushDamage(result.damageTimeline, ev, t0, last.wave);
             break;
           case 'pickup':
             bump(result.pickups, ev.kind);

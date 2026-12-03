@@ -2,6 +2,7 @@
 // compares against a baseline (docs/autodev/DESIGN.md §5.5–5.6).
 
 import { fmtRate, summarizeBossHits } from './bossHits.mjs';
+import { fmtPct, summarizeBossTimeline } from './damageTimeline.mjs';
 import { issueKey } from './issues.mjs';
 
 const median = (xs) => {
@@ -32,10 +33,12 @@ export function aggregate(sessions) {
         damageBySource: {},
         killsByType: {},
         bossHits: [],
+        timelines: [],
       };
     }
     const g = groups[key];
     g.bossHits.push(r.bossHits);
+    g.timelines.push(r.damageTimeline);
     g.runs += 1;
     g.waves.push(r.waveReached);
     g.scores.push(r.score);
@@ -52,6 +55,8 @@ export function aggregate(sessions) {
     g.scoreMedian = median(g.scores);
     g.gameMinutesMedian = Math.round(median(g.gameMs) / 600) / 100;
     g.bossHits = summarizeBossHits(g.bossHits.map((bossHits) => ({ bossHits })));
+    g.bossTimeline = summarizeBossTimeline(g.timelines);
+    delete g.timelines;
   }
   return groups;
 }
@@ -190,6 +195,22 @@ export function summaryMarkdown(report, comparison) {
       }
       const t = g.bossHits.total;
       L.push(`| ${k} | all | ${fmtRate(t.weak, t.body)} | ${fmtRate(t.aimedWeak, t.aimedBody)} |`);
+    }
+  }
+  const tlGroups = Object.entries(report.groups).filter(
+    ([, g]) => g.bossTimeline && g.bossTimeline.hits > 0,
+  );
+  if (tlGroups.length) {
+    L.push('', '### Boss hit timing (player damage from the boss)', '');
+    L.push(
+      '| Group | Boss hits | Gaps | Median gap (ms) | Within 800 ms | contact:boss by state |',
+    );
+    L.push('|---|---|---|---|---|---|');
+    for (const [k, g] of tlGroups) {
+      const t = g.bossTimeline;
+      L.push(
+        `| ${k} | ${t.hits} | ${t.gaps} | ${t.medianGapMs ?? '—'} | ${fmtPct(t.withinPct)} | ${fmtMap(t.contactByState)} |`,
+      );
     }
   }
   if (report.crawls.length) {
