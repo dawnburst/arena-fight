@@ -54,7 +54,7 @@ Decisions taken with the owner (grilling session, 2026-11-30).
 
 | # | Topic | Decision |
 |---|---|---|
-| D1 | Merge authority | **Hybrid.** Claude auto-merges bug fixes, UI/UX fixes and backlog/doc-only changes when all gates pass. Gameplay, balance and new-feature PRs wait for the owner. Auto-merge scope widens only with owner approval (trust ladder, §14 Stage 2). |
+| D1 | Merge authority | **Hybrid.** Claude auto-merges bug fixes, UI/UX fixes, backlog/doc-only changes and small balance tweaks (only existing `src/config.js` numbers, each within ±20 %; trust step 1, owner approved 2026-12-03) when all gates pass. Other gameplay, balance and new-feature PRs wait for the owner. Auto-merge scope widens only with owner approval (trust ladder, §14 Stage 2). |
 | D2 | Owner-gated areas | Only **save schema / migrations** (`src/save.js` `CURRENT_VERSION`, `MIGRATIONS`, default shape) and **dependencies** (`package.json` / lockfile add/upgrade/remove). Everything else is autonomous. |
 | D3 | Observation | Build the **Playwright play harness first** (Stage 0). Every backlog candidate must cite harness evidence (report metric, screenshot, seeded replay, or failing test). |
 | D4 | Vision | **Fast arcade chaos as the core, accessibility as a must-have.** |
@@ -767,7 +767,7 @@ Week-1 checkpoint (in the first digest):
 
 Every **10 auto-merged PRs with zero reverts**, the digest proposes **one** step:
 
-1. Auto-merge small balance tweaks (config-only, ±20 %).
+1. Auto-merge small balance tweaks (config-only, ±20 %). **Accepted 2026-12-03.**
 2. Auto-merge `feel` items that don't change mechanics.
 3. Auto-merge new features behind a settings toggle default-off.
 4. Haiku for routine report triage; raise ideation frequency if budget allows.
