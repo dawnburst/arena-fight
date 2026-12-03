@@ -106,6 +106,7 @@ export async function runSession(browser, url, opts) {
     waveStartMs: {},
     pickups: {},
     bossPhases: [],
+    bossHits: {},
     hpLostByWave: {},
     errors: [],
     shots: [],
@@ -155,6 +156,7 @@ export async function runSession(browser, url, opts) {
       if (!last) continue;
       if (t0 === null) t0 = Math.min(last.t, ...events.map((e) => e.t));
       result.gameMs = last.t - t0;
+      if (last.bossHits) result.bossHits = last.bossHits;
       result.score = Math.max(result.score, last.score || 0);
 
       for (const ev of events) {
