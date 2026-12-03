@@ -16,6 +16,7 @@ import {
   backgroundPath,
   resolveBackground,
 } from '../backgrounds.js';
+import { layoutBadges } from '../badgeLayout.js';
 import { CFG } from '../config.js';
 import { ENEMY_BESTIARY } from '../enemies.js';
 import { touchActive } from '../input/touchMode.js';
@@ -316,11 +317,19 @@ export default class MainMenuScene extends Phaser.Scene {
       color: '#ffe082',
     });
 
-    const size = 48;
+    // Keep the badges inside the left column (clear of the menu buttons) and above
+    // the footer lines: shrink/wrap past 7 badges (unchanged up to 7).
+    const boxTop = y + 40;
+    const layout = layoutBadges(
+      ids.length,
+      this.scale.width - 280 - 8 - x,
+      this.scale.height - 84 - 4 - boxTop,
+    );
+    const size = layout.size;
     ids.forEach((id, i) => {
       const tier = TIER_BY_ID[id];
-      const bx = x + 24 + i * (size + 16);
-      const by = y + 64;
+      const bx = x + layout.positions[i].x;
+      const by = boxTop + layout.positions[i].y;
       const badge = addBadge(this, bx, by, tier, { size, unlocked: false });
       const tsx = badge.scaleX;
       const tsy = badge.scaleY;
