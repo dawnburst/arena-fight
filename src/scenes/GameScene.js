@@ -4079,6 +4079,7 @@ export default class GameScene extends Phaser.Scene {
       source: this.lastDamageSource,
       amount: contactDamage,
       hp: this.player.hp,
+      ...this.damageContext(),
     });
     this.bossHitTaken = true;
     this.breakCombo();
@@ -4164,7 +4165,12 @@ export default class GameScene extends Phaser.Scene {
 
     this.player.hp -= amount;
     this.lastDamageSource = source;
-    this.recordTestEvent('damage', { source, amount, hp: this.player.hp });
+    this.recordTestEvent('damage', {
+      source,
+      amount,
+      hp: this.player.hp,
+      ...this.damageContext(),
+    });
     this.bossHitTaken = true;
     this.breakCombo();
     playSfx(this, 'playerHit');
@@ -5214,6 +5220,28 @@ export default class GameScene extends Phaser.Scene {
     if (!this.testInput?.[key]) return false;
     this.testInput[key] = false;
     return true;
+  }
+
+  // Harness-only: player/boss positions and boss state at the moment of a hit
+  // (backlog AF-0021). Read-only; returns {} outside the play harness.
+  damageContext() {
+    if (!this.testEvents) return {};
+    const out = { px: Math.round(this.player.sprite.x), py: Math.round(this.player.sprite.y) };
+    const boss = this.boss;
+    if (boss?.active) {
+      const now = this.time.now;
+      out.bossX = Math.round(boss.x);
+      out.bossY = Math.round(boss.y);
+      out.bossState =
+        now < boss.chargeEndsAt
+          ? 'charge'
+          : boss.chargeWindupUntil > 0
+            ? 'windup'
+            : now < boss.phaseChangingUntil
+              ? 'phaseChange'
+              : 'drift';
+    }
+    return out;
   }
 
   recordTestEvent(type, data = {}) {
