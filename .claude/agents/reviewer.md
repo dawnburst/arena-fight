@@ -28,6 +28,11 @@ Check, in order, and cite file:line for every finding:
    save schema and dependencies untouched, docs updated for major changes.
 5. **Tests**: the bug's regression test fails without the fix (read it and
    reason about it), and new behaviour is covered.
+6. **Balance tweak class** (items whose merge class is `auto` and type
+   `balance`): the diff changes only numbers in `src/config.js` (plus tests,
+   the smoke baseline and backlog/docs), and each changed number moves by at
+   most 20 % from its old value. Anything else → `fix`, naming the
+   violation, so the orchestrator reclassifies the item to `owner`.
 
 ## Output
 
