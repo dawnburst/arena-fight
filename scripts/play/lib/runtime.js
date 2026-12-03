@@ -172,6 +172,7 @@ export function installHarnessRuntime(cfg) {
       enemyCount: s.enemyCount,
       combo: s.combo,
       coins: s.coinsThisRun,
+      bossHits: s.bossHits,
       boss: s.boss
         ? {
             variant: s.boss.variant,
@@ -184,6 +185,9 @@ export function installHarnessRuntime(cfg) {
         : null,
     };
     if (s.gameOver || !s.player) return;
-    A.control.input(policy(s));
+    const input = policy(s);
+    // Marks shots fired while targeting a weak point (same rule as pickTarget).
+    input.aimWeak = !!(input.fire && s.boss?.shieldUp && s.boss.weakPoints.length);
+    A.control.input(input);
   }, 50);
 }

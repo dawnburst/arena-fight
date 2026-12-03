@@ -1,6 +1,7 @@
 // Aggregates harness sessions + crawls into report.json and summary.md, and
 // compares against a baseline (docs/autodev/DESIGN.md §5.5–5.6).
 
+import { fmtRate, summarizeBossHits } from './bossHits.mjs';
 import { issueKey } from './issues.mjs';
 
 const median = (xs) => {
@@ -30,9 +31,11 @@ export function aggregate(sessions) {
         deathCauses: {},
         damageBySource: {},
         killsByType: {},
+        bossHits: [],
       };
     }
     const g = groups[key];
+    g.bossHits.push(r.bossHits);
     g.runs += 1;
     g.waves.push(r.waveReached);
     g.scores.push(r.score);
@@ -48,6 +51,7 @@ export function aggregate(sessions) {
     g.waveMax = Math.max(...g.waves);
     g.scoreMedian = median(g.scores);
     g.gameMinutesMedian = Math.round(median(g.gameMs) / 600) / 100;
+    g.bossHits = summarizeBossHits(g.bossHits.map((bossHits) => ({ bossHits })));
   }
   return groups;
 }
@@ -171,6 +175,23 @@ export function summaryMarkdown(report, comparison) {
   for (const [k, g] of Object.entries(report.groups)) L.push(`- ${k}: ${fmtMap(g.damageBySource)}`);
   L.push('', '### Kills by type', '');
   for (const [k, g] of Object.entries(report.groups)) L.push(`- ${k}: ${fmtMap(g.killsByType)}`);
+  const hitGroups = Object.entries(report.groups).filter(
+    ([, g]) => g.bossHits && g.bossHits.total.body > 0,
+  );
+  if (hitGroups.length) {
+    L.push('', '### Boss weak-point hits (shield up)', '');
+    L.push('| Group | Wave | Weak / body hits | Aimed weak / aimed body hits |');
+    L.push('|---|---|---|---|');
+    for (const [k, g] of hitGroups) {
+      for (const [w, c] of Object.entries(g.bossHits.byWave)) {
+        L.push(
+          `| ${k} | ${w} | ${fmtRate(c.weak, c.body)} | ${fmtRate(c.aimedWeak, c.aimedBody)} |`,
+        );
+      }
+      const t = g.bossHits.total;
+      L.push(`| ${k} | all | ${fmtRate(t.weak, t.body)} | ${fmtRate(t.aimedWeak, t.aimedBody)} |`);
+    }
+  }
   if (report.crawls.length) {
     L.push('', '## UI crawl', '');
     for (const c of report.crawls) {
