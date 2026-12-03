@@ -187,6 +187,9 @@ export default class GameScene extends Phaser.Scene {
     this.e2e = isE2EEnabled();
     this.testInput = null;
     this.testEvents = this.e2e ? [] : null;
+    // Harness-only boss hit counters per wave (null for real players).
+    this.bossHitStats = this.e2e ? {} : null;
+    this.hitAimedWeak = false;
     // Checkpoint continue: start the climb at an arbitrary wave (default 1).
     // Difficulty/boss cadence key off this.wave, so a mid-game start is scaled.
     this.startWave = Math.max(1, Math.floor(data.startWave) || 1);
@@ -1759,6 +1762,7 @@ export default class GameScene extends Phaser.Scene {
     bullet.isHomingSecond = !!mods.homingSecondShot && offsetDeg > 0;
     bullet.isBoomerang = !!mods.boomerang;
     bullet.recalled = false;
+    if (this.bossHitStats) bullet.aimedWeak = !!this.testInput?.aimWeak;
 
     if (bullet.isBoomerang) {
       bullet.setVisible(false);
@@ -2475,6 +2479,21 @@ export default class GameScene extends Phaser.Scene {
     boss.actionEvent = null;
   }
 
+  // Harness only: counts hits on the shielded boss, split by whether the
+  // bullet was fired while the bot targeted a weak point.
+  recordBossHit(hitWeak) {
+    if (!this.bossHitStats[this.wave]) {
+      this.bossHitStats[this.wave] = { body: 0, weak: 0, aimedBody: 0, aimedWeak: 0 };
+    }
+    const c = this.bossHitStats[this.wave];
+    c.body += 1;
+    if (hitWeak) c.weak += 1;
+    if (this.hitAimedWeak) {
+      c.aimedBody += 1;
+      if (hitWeak) c.aimedWeak += 1;
+    }
+  }
+
   damageBoss(boss, sourceX, sourceY, amount) {
     const wp = CFG.boss.weakPoint;
     let hitWeak = false;
@@ -2484,6 +2503,7 @@ export default class GameScene extends Phaser.Scene {
         break;
       }
     }
+    if (this.bossHitStats && boss.shieldUp) this.recordBossHit(hitWeak);
 
     if (hitWeak) {
       boss.hp -= amount * wp.damageMult;
@@ -3697,7 +3717,9 @@ export default class GameScene extends Phaser.Scene {
     }
     const ex = enemy.x;
     const ey = enemy.y;
+    this.hitAimedWeak = !!bullet.aimedWeak;
     const damage = this.damageEnemy(enemy, bullet.x, bullet.y, 1);
+    this.hitAimedWeak = false;
     if (damage <= 0) return;
     if (!this.demo && !bullet.countedHit) {
       bullet.countedHit = true;
@@ -5296,6 +5318,7 @@ export default class GameScene extends Phaser.Scene {
       paused: this.paused,
       bossWave: this.isBossWave(this.wave),
       combo: this.comboMultiplier,
+      bossHits: this.bossHitStats,
       coinsThisRun: this.coinsThisRun,
       arena: { w: this.arenaW, h: this.arenaH },
       fps: Math.round(this.game.loop.actualFps),
