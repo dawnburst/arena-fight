@@ -3640,7 +3640,6 @@ export default class GameScene extends Phaser.Scene {
     this.physics.add.existing(puddle);
     this.hazards.add(puddle);
     puddle.body.setCircle(CFG.slime.puddleRadius);
-    puddle.body.setOffset(-CFG.slime.puddleRadius, -CFG.slime.puddleRadius);
     puddle.expiresAt = time + CFG.slime.puddleLifetimeMs;
     puddle.damage = CFG.slime.puddleDamage;
     puddle.nextDamageAt = 0;
