@@ -25,6 +25,12 @@ export const CFG = {
     // draws under gameplay objects (enemies 4, player 5) while its icon is on top.
     // Stays below HP pips/boss bar (20+), pause (1400) and touch controls (1500+).
     depth: 16,
+    // Wave / boss warning banner outline + drop shadow so it reads over any arena.
+    waveBanner: {
+      stroke: '#000000',
+      strokeThickness: 5,
+      shadow: { offsetX: 2, offsetY: 3, color: '#000000', blur: 6 },
+    },
     hpPips: {
       size: 16, // heart icon width/height in px
       gap: 18, // center-to-center spacing between pips

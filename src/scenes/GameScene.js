@@ -3658,8 +3658,12 @@ export default class GameScene extends Phaser.Scene {
         fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
         fontSize,
         color,
+        stroke: CFG.hud.waveBanner.stroke,
+        strokeThickness: CFG.hud.waveBanner.strokeThickness,
+        shadow: { ...CFG.hud.waveBanner.shadow, fill: true, stroke: true },
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setDepth(CFG.hud.depth);
     this.tweens.add({
       targets: this.waveBanner,
       alpha: 0,
