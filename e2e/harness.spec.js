@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { installHarnessRuntime } from '../scripts/play/lib/runtime.js';
 
 // Exercises the play-harness surface of the e2e hook (docs/autodev/DESIGN.md §5):
 // seeded runs, the fake clock, bot input, the gameplay snapshot and the event
@@ -98,5 +99,25 @@ test.describe('play harness hook', () => {
     expect(await page.evaluate(() => window.__arena.control.jumpToWave(5))).toBe(true);
     await page.clock.runFor(500);
     expect(await page.evaluate(() => window.__arena.state.wave)).toBe(5);
+  });
+
+  // AF-0032: a rendered harness run must still be in GameScene when the death
+  // shot is taken (the 400 ms game-over delay would otherwise switch to the menu
+  // within the 1000 ms chunk that recorded the death).
+  test('rendered runtime freezes the death frame before the menu switch', async ({ page }) => {
+    test.setTimeout(120_000);
+    await boot(page, 'seed=5');
+    await startRun(page, { startWave: 30 });
+    await page.evaluate(installHarnessRuntime, { bot: 'idle', rendered: true });
+    let dead = false;
+    for (let i = 0; i < 120 && !dead; i++) {
+      await page.clock.runFor(1000);
+      dead = await page.evaluate(() => window.__harness.last?.gameOver === true);
+    }
+    expect(dead).toBe(true);
+    // The moment the death shot is taken, and a chunk later.
+    expect(await page.evaluate(() => window.__arena.activeSceneKeys)).toEqual(['GameScene']);
+    await page.clock.runFor(1000);
+    expect(await page.evaluate(() => window.__arena.activeSceneKeys)).toEqual(['GameScene']);
   });
 });
