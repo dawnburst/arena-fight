@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0023 | balance | Waves 1-9 are swarmer-only and a stationary player takes 0 damage there | rejected | 16 | — | — | — |
 | AF-0022 | tech | Harness: boss hit timing gaps must reset per boss wave | done | 20 | auto | P3 | #126 |
 | AF-0021 | tech | Harness: per-hit damage timeline with boss state | done | 20 | auto | P3 | #124 |
 | AF-0020 | ux | Game-over badge row runs under the menu buttons at 8+ unlocks | done | 21 | auto | P3 | #120 |
