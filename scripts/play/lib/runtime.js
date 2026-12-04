@@ -198,8 +198,24 @@ export function installHarnessRuntime(cfg) {
 
   const policy = bots[cfg.bot] || bots.fighter;
 
+  // Death freeze (AF-0032, rendered runs only). GameScene.endGame switches to
+  // the menu 400 ms after `gameOver`, which usually lands inside the Node-side
+  // 1000 ms chunk that recorded it, so `shot('death')` would capture the menu.
+  // The page has no scene handle, so stop the frame loop instead: after a few
+  // more frames (the death pose needs one to render) requestAnimationFrame
+  // becomes a no-op, the game clock stops advancing and the canvas keeps the
+  // death frame. The run ends right after the shot, so nothing resumes it.
+  let freezeFrames = -1;
+  const freezeOnDeath = () => {
+    if (freezeFrames >= 0) return;
+    freezeFrames = 3;
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (cb) => (freezeFrames-- > 0 ? raf(cb) : 0);
+  };
+
   setInterval(() => {
     const ev = A.control.drainEvents();
+    if (cfg.rendered && ev.some((e) => e.type === 'gameOver')) freezeOnDeath();
     if (ev.length) H.events.push(...ev);
     const s = A.state;
     if (!s) return;
