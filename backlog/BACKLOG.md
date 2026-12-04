@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0022 | tech | Harness: boss hit timing gaps must reset per boss wave | approved | 20 | auto | P3 | — |
 | AF-0021 | tech | Harness: per-hit damage timeline with boss state | done | 20 | auto | P3 | #124 |
 | AF-0020 | ux | Game-over badge row runs under the menu buttons at 8+ unlocks | done | 21 | auto | P3 | #120 |
 | AF-0019 | tech | Harness: measure the boss weak-point hit rate | done | — | auto | P2 | #118 |
