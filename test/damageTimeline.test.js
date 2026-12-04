@@ -48,6 +48,14 @@ describe('damageTimeline', () => {
     expect(s.contactByState).toEqual({ charge: 2, drift: 1, windup: 1 });
   });
 
+  it('does not bridge gaps across boss waves within a session', () => {
+    const w = (atMs, wave) => ({ ...hit(atMs), wave });
+    const s = summarizeBossTimeline([[w(1000, 10), w(1400, 10), w(500000, 20)]]);
+    expect(s.hits).toBe(3);
+    expect(s.gaps).toBe(1);
+    expect(s.medianGapMs).toBe(400);
+  });
+
   it('handles empty input', () => {
     const s = summarizeBossTimeline([[], undefined]);
     expect(s).toMatchObject({ hits: 0, gaps: 0, medianGapMs: null, withinPct: null });
