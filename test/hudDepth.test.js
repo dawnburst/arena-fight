@@ -64,3 +64,27 @@ describe('createHUD depth', () => {
     expect(scene.waveBarFill.depth).toBeLessThan(20);
   });
 });
+
+describe('showWaveBanner styling', () => {
+  it('draws at CFG.hud.depth with the configured stroke and shadow', () => {
+    let style;
+    const obj = makeObj();
+    const scene = {
+      arenaW: 800,
+      waveBanner: null,
+      add: {
+        text: (_x, _y, _t, s) => {
+          style = s;
+          return obj;
+        },
+      },
+      tweens: { add: () => {} },
+    };
+    GameScene.prototype.showWaveBanner.call(scene, 'WAVE 2');
+    expect(obj.depth).toBe(CFG.hud.depth);
+    expect(style.stroke).toBe(CFG.hud.waveBanner.stroke);
+    expect(style.strokeThickness).toBe(CFG.hud.waveBanner.strokeThickness);
+    expect(style.shadow.offsetY).toBe(CFG.hud.waveBanner.shadow.offsetY);
+    expect(style.color).toBe('#ffffff');
+  });
+});
