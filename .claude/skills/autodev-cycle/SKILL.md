@@ -120,8 +120,21 @@ P1, P2, P3; oldest first. Gate first. Set `current`.
    commits. Add a final commit updating the item (status `in-review`, PR link
    after creation, History) and its `BACKLOG.md` row.
 5. **PR**: push, `gh pr create` with the body in `pr-template.md` (this folder).
-6. **Merge**: gate. `auto` class → `gh pr checks <n> --watch`; if the branch
-   is behind, `gh pr update-branch <n>` and watch again; green →
+6. **Merge**: gate. `auto` class → wait for CI to register on the PR's
+   current head, then watch it:
+   ```bash
+   sha=$(gh pr view <n> --json headRefOid -q .headRefOid)
+   for i in $(seq 90); do
+     [ "$(gh api repos/{owner}/{repo}/commits/$sha/check-runs -q .total_count)" != 0 ] && break
+     sleep 10
+   done
+   gh pr checks <n> --watch --interval 15
+   ```
+   GitHub often takes 5-30 s, and sometimes up to 10 min, to queue a run after
+   a push; `gh pr checks` exits with "no checks reported" in that window,
+   which is not a failure. Close/reopen the PR only if nothing registered
+   after the 15 min loop. If the branch is behind,
+   `gh pr update-branch <n>` and wait and watch again; green →
    `gh pr merge <n> --rebase --delete-branch`; item `done`;
    `autoMergedSinceLastRevert += 1`; notify. `owner` class →
    `gh pr edit <n> --add-label needs-owner`, add to `openOwnerPRs`, notify.
