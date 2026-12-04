@@ -321,7 +321,7 @@ Bots act on **game time** reported by the hook, so `--speed` doesn't change deci
   hits, damage, pickups or coins), stuckBoss `{hp, phase, shieldUp}` when stuck,
   anomalies[], damageTimeline[] (the 50 most recent hits `{atMs, source, amount, hp,
   wave, px, py, bossX, bossY, bossState}`; `bossState` is charge/windup/phaseChange/drift;
-  summary.md derives boss-hit gap stats from it).
+  summary.md derives boss-hit gap stats from it, per boss wave: gaps never span sessions or waves).
 - `summary.md` — aggregates, **diff vs baseline**, anomaly list first
   (errors, stuck waves, fps p5 < 45, death-cause spikes, overlaps flagged by the crawler).
 - `shots/` — screenshots at: each menu state, wave 1/5/10 starts, each boss
