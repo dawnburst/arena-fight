@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0026 | ux | Boss-bar name and phase label are unoutlined text on lava | approved | 21 | auto | P3 | — |
 | AF-0025 | ux | Boss warning banner is unstyled red text over lava | done | 22 | auto | P3 | #131 |
 | AF-0024 | ux | Poison puddles are barely visible on the arena floor | done | 21 | auto | P2 | #129 |
 | AF-0023 | balance | Waves 1-9 are swarmer-only and a stationary player takes 0 damage there | rejected | 16 | — | — | — |
