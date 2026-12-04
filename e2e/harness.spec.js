@@ -5,23 +5,44 @@ import { installHarnessRuntime } from '../scripts/play/lib/runtime.js';
 // seeded runs, the fake clock, bot input, the gameplay snapshot and the event
 // buffer. Uses Playwright's clock so game time advances faster than real time.
 
+// AF-0037: asset loading and scene creation take real time, so the setup
+// helpers give up on a real-time deadline, not a count of fake-clock steps. The
+// fake clock still advances in deterministic runFor(50) steps; the short real
+// yield between steps lets the page make loading progress under load.
+const SETUP_DEADLINE_MS = 30_000;
+const SETUP_YIELD_MS = 20;
+
+async function advanceUntil(page, what, done) {
+  const start = Date.now();
+  let steps = 0;
+  while (Date.now() - start < SETUP_DEADLINE_MS) {
+    await page.clock.runFor(50);
+    steps++;
+    if (await page.evaluate(done)) return;
+    await new Promise((r) => setTimeout(r, SETUP_YIELD_MS));
+  }
+  const info = await page
+    .evaluate(() => ({
+      scenes: window.__arena?.activeSceneKeys,
+      errors: window.__arena?.errors,
+    }))
+    .catch((e) => ({ evaluateFailed: String(e) }));
+  throw new Error(
+    `${what} after ${Date.now() - start} ms real time, ${steps} fake steps of 50 ms; ` +
+      `activeSceneKeys=${JSON.stringify(info.scenes)} errors=${JSON.stringify(info.errors)}` +
+      (info.evaluateFailed ? ` (${info.evaluateFailed})` : ''),
+  );
+}
+
 async function boot(page, query) {
   await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
   await page.goto(`?e2e=1&${query}`);
-  for (let i = 0; i < 600; i++) {
-    await page.clock.runFor(50);
-    if (await page.evaluate(() => window.__arena?.activeSceneKeys?.length > 0)) return;
-  }
-  throw new Error('game did not boot');
+  await advanceUntil(page, 'game did not boot', () => window.__arena?.activeSceneKeys?.length > 0);
 }
 
 async function startRun(page, opts) {
   await page.evaluate((o) => window.__arena.control.startRun(o), opts);
-  for (let i = 0; i < 200; i++) {
-    await page.clock.runFor(50);
-    if (await page.evaluate(() => !!window.__arena.state)) return;
-  }
-  throw new Error('run did not start');
+  await advanceUntil(page, 'run did not start', () => !!window.__arena.state);
 }
 
 // In-page bot: aim at and back away from the nearest enemy, always firing.
