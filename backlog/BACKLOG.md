@@ -10,6 +10,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0029 | tech | Harness: boss phase numbers are 0-indexed while the HUD is 1-indexed | rejected | 17 | — | — | — |
+| AF-0028 | tech | Harness: a stuck run at a non-boss wave records nothing about why | rejected | 18 | — | — | — |
 | AF-0027 | ux | Boss phase-change flash blanks the whole screen | rejected | 17 | — | — | — |
 | AF-0026 | ux | Boss-bar name and phase label are unoutlined text on lava | done | 21 | auto | P3 | #133 |
 | AF-0025 | ux | Boss warning banner is unstyled red text over lava | done | 22 | auto | P3 | #131 |
