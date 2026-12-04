@@ -20,31 +20,46 @@ test.describe('gameplay flow', () => {
     // Enemies spawn shortly after the run begins.
     await game.waitForState(() => window.__arena.state?.enemyCount > 0);
 
-    // Hold fire (mouse down) and orbit the aim point around the arena centre so
-    // bullets fan out and connect with approaching enemies. Poll the score
-    // between moves, giving the game time to fire and register kills.
+    // Hold fire (mouse down) and keep the aim on the nearest enemy. Enemy and
+    // player positions in __arena.state are world coordinates (arena.w x
+    // arena.h); the canvas may be scaled, so map them onto its bounding box.
     const box = await game.page.locator('#game canvas').boundingBox();
-    const cx = box.x + box.width / 2;
-    const cy = box.y + box.height / 2;
-    const r = Math.min(box.width, box.height) * 0.35;
+    const toScreen = (s, wx, wy) => ({
+      x: box.x + (wx / s.arena.w) * box.width,
+      y: box.y + (wy / s.arena.h) * box.height,
+    });
 
-    await game.page.mouse.move(cx + r, cy);
+    await game.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await game.page.mouse.down();
 
     let scored = false;
+    let last = null;
     const deadline = Date.now() + 60_000;
-    for (let i = 0; !scored && Date.now() < deadline; i++) {
-      const a = (i / 16) * Math.PI * 2;
-      await game.page.mouse.move(cx + r * Math.cos(a), cy + r * Math.sin(a));
-      await game.page.waitForTimeout(200);
+    while (!scored && Date.now() < deadline) {
       const s = await game.state();
-      if (!s || s.gameOver) break; // run ended; check whatever score we captured
-      scored = s.score > 0;
+      if (!s) break;
+      last = s;
+      if (s.score > 0 || s.gameOver) {
+        scored = s.score > 0;
+        break;
+      }
+      const target = s.enemies?.[0]; // nearest first
+      if (target) {
+        const p = toScreen(s, target.x, target.y);
+        await game.page.mouse.move(p.x, p.y);
+      }
+      await game.page.waitForTimeout(100);
     }
 
     await game.page.mouse.up();
 
-    expect(scored).toBe(true);
+    const summary = last
+      ? `wave=${last.wave} score=${last.score} enemyCount=${last.enemyCount} hp=${last.player?.hp} gameOver=${last.gameOver}`
+      : 'no state';
+    expect(
+      scored,
+      `${last?.gameOver ? 'run ended before any score' : 'no score before deadline'}; last state: ${summary}`,
+    ).toBe(true);
     expect(errors.messages).toEqual([]);
   });
 });
