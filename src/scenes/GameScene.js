@@ -3599,7 +3599,11 @@ export default class GameScene extends Phaser.Scene {
   }
 
   createPoisonPuddle(x, y, time) {
-    const puddle = this.add.circle(x, y, CFG.slime.puddleRadius, 0x7cb342, 0.24).setDepth(2.5);
+    const slime = CFG.slime;
+    const puddle = this.add
+      .circle(x, y, slime.puddleRadius, slime.puddleFillColor, slime.puddleFillAlpha)
+      .setStrokeStyle(slime.puddleStrokeWidth, slime.puddleStrokeColor, slime.puddleStrokeAlpha)
+      .setDepth(2.5);
     this.physics.add.existing(puddle);
     this.hazards.add(puddle);
     puddle.body.setCircle(CFG.slime.puddleRadius);
@@ -3607,13 +3611,6 @@ export default class GameScene extends Phaser.Scene {
     puddle.expiresAt = time + CFG.slime.puddleLifetimeMs;
     puddle.damage = CFG.slime.puddleDamage;
     puddle.nextDamageAt = 0;
-    this.tweens.add({
-      targets: puddle,
-      alpha: { from: 0.24, to: 0.36 },
-      yoyo: true,
-      repeat: -1,
-      duration: 420,
-    });
   }
 
   // Set the run's starting point and kick off the first wave. Shared by the
