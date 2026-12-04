@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0030 | tech | Fighter bot hunts the last enemies instead of sticking on non-boss waves | approved | 18 | auto | P2 | — |
 | AF-0029 | tech | Harness: boss phase numbers are 0-indexed while the HUD is 1-indexed | rejected | 17 | — | — | — |
 | AF-0028 | tech | Harness: a stuck run at a non-boss wave records nothing about why | rejected | 18 | — | — | — |
 | AF-0027 | ux | Boss phase-change flash blanks the whole screen | rejected | 17 | — | — | — |
