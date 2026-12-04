@@ -589,6 +589,7 @@ export const CFG = {
   arena: {
     width: 800,
     height: 600,
+    enemyInset: 40, // range-holding enemies outside the arena rect inset by this are steered back in
   },
   coin: {
     radius: 4,

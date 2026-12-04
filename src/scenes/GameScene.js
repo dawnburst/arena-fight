@@ -3306,7 +3306,9 @@ export default class GameScene extends Phaser.Scene {
       return;
     }
 
-    if (now >= enemy.nextFireAt && len <= CFG.firecaster.maxRange + 80) {
+    const inwardVel = this.enemyInwardVelocity(enemy, enemy.speed);
+    // No windup while outside the arena: its fireball would be culled at birth.
+    if (!inwardVel && now >= enemy.nextFireAt && len <= CFG.firecaster.maxRange + 80) {
       enemy.windupEndsAt = now + CFG.firecaster.windupMs;
       enemy.body.setVelocity(0, 0);
       return;
@@ -3325,7 +3327,8 @@ export default class GameScene extends Phaser.Scene {
       moveY += nx * CFG.firecaster.strafeSpeed * enemy.strafeDir;
       if (Math.random() < 0.004) enemy.strafeDir *= -1;
     }
-    enemy.body.setVelocity(moveX, moveY);
+    if (inwardVel) enemy.body.setVelocity(inwardVel.x, inwardVel.y);
+    else enemy.body.setVelocity(moveX, moveY);
   }
 
   updateBomber(enemy, px, py, now) {
@@ -3518,7 +3521,23 @@ export default class GameScene extends Phaser.Scene {
     if (len > maxRange) enemy.body.setVelocity(nx * speed, ny * speed);
     else if (len < minRange) enemy.body.setVelocity(-nx * speed, -ny * speed);
     else enemy.body.setVelocity(-ny * speed * 0.55, nx * speed * 0.55);
+    const inwardVel = this.enemyInwardVelocity(enemy, speed);
+    if (inwardVel) enemy.body.setVelocity(inwardVel.x, inwardVel.y);
     return { dx, dy, len, nx, ny };
+  }
+
+  // Range-holding enemies can be spawned or retreat past the bullet cull lines, where they are
+  // unhittable and stall the wave. While outside the arena rect inset by CFG.arena.enemyInset,
+  // returns a velocity toward the nearest point inside the inset at `speed`; otherwise null.
+  enemyInwardVelocity(enemy, speed) {
+    const inset = CFG.arena.enemyInset;
+    const tx = Math.min(Math.max(enemy.x, inset), this.arenaW - inset);
+    const ty = Math.min(Math.max(enemy.y, inset), this.arenaH - inset);
+    const dx = tx - enemy.x;
+    const dy = ty - enemy.y;
+    if (dx === 0 && dy === 0) return null;
+    const len = Math.hypot(dx, dy);
+    return { x: (dx / len) * speed, y: (dy / len) * speed };
   }
 
   fireEnemyFireball(enemy, dirX, dirY, time) {
