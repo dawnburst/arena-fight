@@ -11,7 +11,7 @@ lastGreenSha: 0a8308db6f5ebfe6b746fe6dd1ea70fa7fb89301  # last main commit whose
 current: null               # { item, phase, attempt, branch } while an item is in flight
 openOwnerPRs: [100]            # PR numbers waiting for the owner (max 3)
 failures: {}                # item → failed attempts
-autoMergedSinceLastRevert: 17
+autoMergedSinceLastRevert: 18
 lastDigestWeek: 2026-W49  # YYYY-Www
 flakyTests:                 # e2e specs that failed once then passed 3/3 (evidence for triage)
   - e2e/harness.spec.js:52 "bot input drives a seeded run" (failed once 2026-12-01 in the AF-0002 implementer run; confirmed flaky 2026-12-02: --repeat-each 3 passed 3/3)
