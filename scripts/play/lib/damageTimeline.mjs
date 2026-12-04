@@ -37,13 +37,15 @@ function median(xs) {
   return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
 }
 
-// Gaps are taken within each session (never across sessions).
+// Gaps are taken within one boss wave of one session (never across sessions
+// or waves; a revive can carry a session across boss waves).
 export function summarizeBossTimeline(timelines) {
   const gaps = [];
   const contactByState = {};
   let hits = 0;
   for (const tl of timelines) {
     let prev = null;
+    let prevWave;
     for (const h of tl || []) {
       if (!isBossSource(h.source)) continue;
       hits += 1;
@@ -51,8 +53,9 @@ export function summarizeBossTimeline(timelines) {
         const st = h.bossState || 'none';
         contactByState[st] = (contactByState[st] || 0) + 1;
       }
-      if (prev !== null) gaps.push(h.atMs - prev);
+      if (prev !== null && h.wave === prevWave) gaps.push(h.atMs - prev);
       prev = h.atMs;
+      prevWave = h.wave;
     }
   }
   const close = gaps.filter((g) => g <= CLOSE_GAP_MS).length;
