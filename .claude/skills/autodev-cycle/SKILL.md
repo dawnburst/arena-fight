@@ -128,7 +128,12 @@ P1, P2, P3; oldest first. Gate first. Set `current`.
      [ "$(gh api repos/{owner}/{repo}/commits/$sha/check-runs -q .total_count)" != 0 ] && break
      sleep 10
    done
-   gh pr checks <n> --watch --interval 15
+   for i in 1 2 3 4; do
+     out=$(gh pr checks <n> --watch --interval 15 2>&1); rc=$?
+     echo "$out" | grep -q "no checks reported" || break
+     sleep 15
+   done
+   echo "$out"; echo "checks exit=$rc"
    ```
    GitHub often takes 5-30 s, and sometimes up to 10 min, to queue a run after
    a push; `gh pr checks` exits with "no checks reported" in that window,
