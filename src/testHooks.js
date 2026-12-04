@@ -151,6 +151,31 @@ function makeControl(game) {
       gs.setTestInput(input);
       return true;
     },
+    // Narrow test-only controls for the poison puddle hitbox check (AF-0033):
+    // drop a puddle, park the player, and read the real Arcade body geometry
+    // (the snapshot reports the drawn circle, which cannot show a body offset).
+    spawnPoisonPuddle(x, y) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.createPoisonPuddle(x, y, gs.time.now);
+      return true;
+    },
+    placePlayer(x, y) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.player.sprite.setPosition(x, y);
+      gs.player.sprite.body?.reset(x, y);
+      gs.player.invulnerableUntil = 0;
+      return true;
+    },
+    hazardBodies() {
+      const gs = activeGameScene(game);
+      if (!gs?.hazards) return [];
+      return gs.hazards
+        .getChildren()
+        .filter((h) => h.active && h.body)
+        .map((h) => ({ cx: h.body.center.x, cy: h.body.center.y, halfWidth: h.body.halfWidth }));
+    },
     // Returns and clears the gameplay event buffer (kills, damage, waves…).
     drainEvents() {
       const gs = activeGameScene(game);
