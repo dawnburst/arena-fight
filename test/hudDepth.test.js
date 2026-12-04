@@ -65,6 +65,43 @@ describe('createHUD depth', () => {
   });
 });
 
+describe('boss bar label styling', () => {
+  it('outlines the boss name and phase label from CFG.boss.bar.label', () => {
+    const styles = {};
+    const scene = {
+      add: {
+        text: (_x, _y, _t, s) => {
+          styles[s.fontSize] = s;
+          return makeObj();
+        },
+        image: makeObj,
+        rectangle: makeObj,
+      },
+      arenaW: 800,
+      arenaH: 600,
+      touchMode: false,
+      buildPauseMenu: () => {},
+      createLoadoutIcons: () => {},
+      layoutHud: () => {},
+      updateHUD: () => {},
+    };
+    GameScene.prototype.createHUD.call(scene);
+    const label = CFG.boss.bar.label;
+    const name = styles['18px'];
+    const pips = styles['13px'];
+    expect(name.color).toBe('#ff5252');
+    expect(name.stroke).toBe(label.stroke);
+    expect(name.strokeThickness).toBe(label.strokeThickness);
+    expect(name.shadow.offsetY).toBe(label.shadow.offsetY);
+    expect(name.shadow.blur).toBe(label.shadow.blur);
+    expect(pips.color).toBe('#ffd54f');
+    expect(pips.stroke).toBe(label.stroke);
+    expect(pips.strokeThickness).toBe(label.pipStrokeThickness);
+    expect(pips.shadow.offsetY).toBe(label.shadow.offsetY);
+    expect(pips.shadow.blur).toBe(label.shadow.blur);
+  });
+});
+
 describe('showWaveBanner styling', () => {
   it('draws at CFG.hud.depth with the configured stroke and shadow', () => {
     let style;
