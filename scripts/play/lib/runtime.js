@@ -40,6 +40,12 @@ export function installHarnessRuntime(cfg) {
     return t ? Math.atan2(t.y - p.y, t.x - p.x) : null;
   }
 
+  // Hunt state (AF-0030). Mirrors scripts/play/lib/hunt.mjs `shouldHunt`
+  // (this function is serialized into the page, so it cannot import it).
+  const HUNT_MAX_ENEMIES = 2;
+  const HUNT_AFTER_MS = 8000;
+  const hunt = { wave: -1, lastNear: 0, count: 0, active: false };
+
   const bots = {
     // Stands still and shoots the nearest target. Baseline for difficulty.
     idle(s) {
@@ -58,12 +64,38 @@ export function installHarnessRuntime(cfg) {
       let danger = 0;
       let dash = false;
 
+      // Hunt: with a few stragglers that never come close, stop kiting and
+      // close in. The 8 s clock restarts on a wave change, a kill, or any enemy
+      // inside the kite band; once started, the hunt lasts until a kill, a
+      // wave change, or more than 2 enemies.
+      let enemyNear = false;
+      for (const e of s.enemies) {
+        if (Math.hypot(p.x - e.x, p.y - e.y) < 200 + (e.radius || 12)) enemyNear = true;
+      }
+      if (s.wave !== hunt.wave || s.enemyCount < hunt.count || s.enemyCount > HUNT_MAX_ENEMIES) {
+        hunt.active = false;
+        hunt.lastNear = s.t;
+      }
+      if (enemyNear && !hunt.active) hunt.lastNear = s.t;
+      hunt.wave = s.wave;
+      hunt.count = s.enemyCount;
+      if (
+        !hunt.active &&
+        !s.boss &&
+        s.enemyCount >= 1 &&
+        s.enemyCount <= HUNT_MAX_ENEMIES &&
+        s.t - hunt.lastNear >= HUNT_AFTER_MS
+      ) {
+        hunt.active = true;
+      }
+      const hunting = hunt.active && !s.boss && s.enemies.length > 0;
+
       for (const e of s.enemies) {
         const dx = p.x - e.x;
         const dy = p.y - e.y;
         const d = Math.hypot(dx, dy) || 1;
         const reach = 200 + (e.radius || 12);
-        if (d < reach) {
+        if (d < reach && !hunting) {
           const w = (reach - d) / reach;
           fx += (dx / d) * w * w * 3;
           fy += (dy / d) * w * w * 3;
@@ -122,6 +154,15 @@ export function installHarnessRuntime(cfg) {
           fy += (dy / d) * w * 4;
           danger = Math.max(danger, w);
         }
+      }
+
+      if (hunting) {
+        const e = s.enemies[0]; // nearest first
+        const dx = e.x - p.x;
+        const dy = e.y - p.y;
+        const d = Math.hypot(dx, dy) || 1;
+        fx += (dx / d) * 1.5;
+        fy += (dy / d) * 1.5;
       }
 
       const margin = 90;
