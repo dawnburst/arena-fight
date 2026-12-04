@@ -352,6 +352,7 @@ Base swarmer speed: `CFG.enemy.speed + CFG.waves.enemySpeedGrowth × (min(wave, 
 ### 6.7 Enemies: spawning, projectiles & hazards
 
 - `spawnEnemy()` → `pickSpawnEdge()` + `pickEnemyType()`: iterates `ENEMY_TYPE_ORDER` (sniper → teleporter → shielded → summoner → healer → slime → egg → bomber → splitter → tank → firecaster → dasher), skipping types below `appearFromWave` or at `maxAlive`, and rolls each type's `spawnRatio`; falls back to `swarmer`. `createEnemyByType(type, x, y)` dispatches.
+- Range-holders (`updateFirecaster`, and `keepRange` for healer/summoner/sniper/boss decoy) spawn past the edge and retreat freely, so `enemyInwardVelocity()` overrides their steering toward the nearest point inside the arena rect inset by `CFG.arena.enemyInset` (40) while they are outside it; firecasters also skip starting a windup while outside. Inside the inset their steering is unchanged.
 - Enemy shots (`fireEnemyFireball`/`fireEnemyShot`, boss projectiles) live in `this.enemyProjectiles`; puddles/boss fields in `this.hazards`. Both hit the player through `damagePlayer(amount)`.
 - `explodeEnemy()` handles bomber blasts; `phoenixBlast()` clears nearby non-boss enemies on a Phoenix revive.
 
