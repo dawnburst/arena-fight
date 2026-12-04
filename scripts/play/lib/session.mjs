@@ -135,7 +135,10 @@ export async function runSession(browser, url, opts) {
       await page.clock.runFor(50);
       if (await page.evaluate(() => !!window.__arena.state)) break;
     }
-    await page.evaluate(installHarnessRuntime, { bot });
+    await page.evaluate(installHarnessRuntime, {
+      bot,
+      rendered: renderer !== 'headless',
+    });
 
     let lastWave = 0;
     let lastProgressT = 0;
