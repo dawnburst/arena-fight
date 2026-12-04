@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0027 | ux | Boss phase-change flash blanks the whole screen | rejected | 17 | — | — | — |
 | AF-0026 | ux | Boss-bar name and phase label are unoutlined text on lava | done | 21 | auto | P3 | #133 |
 | AF-0025 | ux | Boss warning banner is unstyled red text over lava | done | 22 | auto | P3 | #131 |
 | AF-0024 | ux | Poison puddles are barely visible on the arena floor | done | 21 | auto | P2 | #129 |
