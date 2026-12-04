@@ -214,6 +214,12 @@ export const CFG = {
     puddleRadius: 34,
     puddleDamage: 1,
     puddleLifetimeMs: 4200,
+    // Readability: bright toxic fill plus a static light ring (AF-0024).
+    puddleFillColor: 0xb2ff2e,
+    puddleFillAlpha: 0.45,
+    puddleStrokeWidth: 3,
+    puddleStrokeColor: 0xfff9c4,
+    puddleStrokeAlpha: 0.95,
     appearFromWave: 40,
     spawnRatio: 0.12,
     maxAlive: 4,
