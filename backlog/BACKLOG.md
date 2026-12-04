@@ -10,6 +10,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0038 | tech | Harness: the play summary doesn't flag runs cut off by the max-time cap | rejected | 18 | — | — | — |
+| AF-0037 | tech | e2e harness.spec.js boot()/startRun() time out on fake-clock steps, not real time | approved | 19 | auto | P3 | — |
 | AF-0036 | tech | Fighter hunt should not steer into stationary eggs | rejected | 13 | — | — | — |
 | AF-0035 | tech | Harness: log hunt state and nearest-enemy context on each damage event | rejected | 18 | — | — | — |
 | AF-0034 | tech | Flaky e2e "starts a run, spawns enemies, and scores" (reopens AF-0008) | done | 18 | auto | P3 | #148 |
