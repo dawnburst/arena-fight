@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0025 | ux | Boss warning banner is unstyled red text over lava | approved | 22 | auto | P3 | — |
 | AF-0024 | ux | Poison puddles are barely visible on the arena floor | done | 21 | auto | P2 | #129 |
 | AF-0023 | balance | Waves 1-9 are swarmer-only and a stationary player takes 0 damage there | rejected | 16 | — | — | — |
 | AF-0022 | tech | Harness: boss hit timing gaps must reset per boss wave | done | 20 | auto | P3 | #126 |
