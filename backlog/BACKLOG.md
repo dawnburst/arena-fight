@@ -11,7 +11,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
 | AF-0034 | tech | Flaky e2e "starts a run, spawns enemies, and scores" (reopens AF-0008) | approved | 18 | auto | P3 | — |
-| AF-0033 | bug | Poison puddle damage circle sits 34 px up-left of the drawn puddle | approved | 23 | auto | P2 | — |
+| AF-0033 | bug | Poison puddle damage circle sits 34 px up-left of the drawn puddle | done | 23 | auto | P2 | #146 |
 | AF-0032 | tech | Most harness death screenshots capture the game-over menu, not the death | done | 19 | auto | P3 | #144 |
 | AF-0031 | bug | Range-holding enemies can sit outside the arena, unhittable, and stall the wave | done | 18 | auto | P2 | #141 |
 | AF-0030 | tech | Fighter bot hunts the last enemies instead of sticking on non-boss waves | done | 18 | auto | P2 | #138 |
