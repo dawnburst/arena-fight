@@ -339,7 +339,7 @@ All non-boss stats live in per-type `CFG` blocks (§8); sprite sheets in `ENEMY_
 | `splitter` | 20 | 2 | On death spawns 3 fast `splitter-child` (1 HP). |
 | `bomber` | 25 | 2 | Flashes and explodes near the player or on death (radius 78). |
 | `egg` | 35 | 5 | Stationary; periodically hatches 2 minions. |
-| `slime` | 40 | 2 | Leaves damaging poison puddles (hazards). |
+| `slime` | 40 | 2 | Leaves damaging poison puddles (hazards). Puddle look is config-driven via `CFG.slime.puddleFillColor`, `puddleFillAlpha`, `puddleStrokeWidth`, `puddleStrokeColor`, `puddleStrokeAlpha` (static ring, no tween). |
 | `healer` | 45 | 2 | Keeps distance, heals nearby enemies. |
 | `summoner` | 50 | 2 | Keeps distance, summons minions (capped). |
 | `dasher` | 55 | 1 | Walks at 0.5× speed; 400ms flashing windup, then a 600px/s lunge. |
