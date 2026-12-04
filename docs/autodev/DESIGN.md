@@ -327,7 +327,9 @@ Bots act on **game time** reported by the hook, so `--speed` doesn't change deci
 - `summary.md` — aggregates, **diff vs baseline**, anomaly list first
   (errors, stuck waves, fps p5 < 45, death-cause spikes, overlaps flagged by the crawler).
 - `shots/` — screenshots at: each menu state, wave 1/5/10 starts, each boss
-  phase, every death, every anomaly. Downscaled thumbnails for routine review;
+  phase, every death, every anomaly. The death shot is taken at the moment of
+  death: rendered runs freeze the frame loop on `gameOver` (AF-0032), so it shows
+  the arena rather than the game-over menu. Downscaled thumbnails for routine review;
   full-size only for anomalies.
 
 Overlap detection (crawler): reads Phaser text objects' bounds from the hook
