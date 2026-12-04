@@ -1080,12 +1080,26 @@ export default class GameScene extends Phaser.Scene {
       .setDepth(21)
       .setVisible(false);
     this.bossName = this.add
-      .text(bar.x, bar.nameY, '', { ...style, fontSize: '18px', color: '#ff5252' })
+      .text(bar.x, bar.nameY, '', {
+        ...style,
+        fontSize: '18px',
+        color: '#ff5252',
+        stroke: bar.label.stroke,
+        strokeThickness: bar.label.strokeThickness,
+        shadow: { ...bar.label.shadow, fill: true, stroke: true },
+      })
       .setOrigin(0.5)
       .setDepth(21)
       .setVisible(false);
     this.bossPips = this.add
-      .text(bar.x + bar.width / 2, bar.nameY, '', { ...style, fontSize: '13px', color: '#ffd54f' })
+      .text(bar.x + bar.width / 2, bar.nameY, '', {
+        ...style,
+        fontSize: '13px',
+        color: '#ffd54f',
+        stroke: bar.label.stroke,
+        strokeThickness: bar.label.pipStrokeThickness,
+        shadow: { ...bar.label.shadow, fill: true, stroke: true },
+      })
       .setOrigin(1, 0.5)
       .setDepth(21)
       .setVisible(false);

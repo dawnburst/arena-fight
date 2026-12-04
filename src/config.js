@@ -372,6 +372,14 @@ export const CFG = {
       nameY: 66,
       width: 560,
       height: 16,
+      // Outline + soft drop shadow for the boss name and "PHASE n/3" labels so
+      // they read over the hell-arena lava (fill colours are unchanged).
+      label: {
+        stroke: '#000000',
+        strokeThickness: 6,
+        pipStrokeThickness: 4,
+        shadow: { offsetX: 1, offsetY: 2, color: '#000000', blur: 4 },
+      },
     },
 
     // One archetype per boss wave (index 0 = wave 10 ... index 9 = wave 100 final).
