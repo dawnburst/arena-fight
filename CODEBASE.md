@@ -420,7 +420,7 @@ Storage key `arenaFight.save.v1`; pre-migration backup `arenaFight.save.backup`.
 
 Built in `createHUD()`, positioned in `layoutHud()` (reflows on resize), refreshed by `updateHUD(time)` each frame.
 
-- Top-left: HP heart pips (`renderHpPips`, `CFG.hud.hpPips`; shifted right on touch for the MENU button) and `Score: N`. Below them: shield icon + text, gift (temp mod) icon + countdown.
+- Top-left: HP heart pips (`renderHpPips`, `CFG.hud.hpPips`; shifted right on touch for the MENU button) and `Score: N`. **Touch HUD scale:** `GameScene.hudScale = hudScaleFor(touchMode, scale.displaySize.height)` (`src/viewport.js`) is `clamp(600 / displayedCanvasHeight, 1, CFG.hud.touchScaleMax)` (cap 1.6) on touch and exactly 1 on desktop. It scales only the HP pips (size/gap), shield/gift status lines + shield icon, and the "N left" counter (its bar moves down to stay clear); score/wave/combo/coins/boss bar keep their size. Recomputed in `handleResize` (`updateHudScale`/`applyHudScale`), which also rebuilds the pip row. Below them: shield icon + text, gift (temp mod) icon + countdown.
 - Top-right: `Wave: N`, `Combo: xN`, then the "N left" wave-progress bar (`CFG.hud.waveProgress`).
 - Top-center: `¢ N` (coins this run); boss HP/shield bar + name + phase pips during boss waves (`CFG.boss.bar`).
 - Bottom: dash cooldown text; bottom-left loadout icons (weapons + mods, active weapon highlighted) and weapon name (`[C swap]` when two are equipped).
