@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0040 | ux | Mobile HUD: HP hearts and secondary text render at ~8-10 CSS px on phones | approved | 18 | auto | P3 | — |
 | AF-0039 | tech | Harness: `--shots` takes zero screenshots on late-wave runs, silently | done | 21 | auto | P3 | #159 |
 | AF-0038 | tech | Harness: the play summary doesn't flag runs cut off by the max-time cap | rejected | 18 | — | — | — |
 | AF-0037 | tech | e2e harness.spec.js boot()/startRun() time out on fake-clock steps, not real time | done | 19 | auto | P3 | #150 |
