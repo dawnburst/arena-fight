@@ -13,8 +13,13 @@ import {
   compareToBaseline,
   findAnomalies,
   summaryMarkdown,
+  zeroShotWarning,
 } from '../scripts/play/lib/report.mjs';
-import { parseLoadout, watchAssetFailures } from '../scripts/play/lib/session.mjs';
+import {
+  defaultShotWaves,
+  parseLoadout,
+  watchAssetFailures,
+} from '../scripts/play/lib/session.mjs';
 
 describe('play harness: visual checks', () => {
   it('turns missing-texture objects into one issue per scene/type/name', () => {
@@ -302,5 +307,28 @@ describe('play harness: report', () => {
     const clean = summaryMarkdown({ ...report, anomalies: [] });
     expect(clean).toMatch(/## Anomalies\n\nNone\./);
     expect(clean).not.toMatch(/Baseline/);
+  });
+});
+
+describe('play harness: wave-start shots (AF-0039)', () => {
+  it('keeps 1/5/10 from wave 1 and is start-relative otherwise', () => {
+    expect(defaultShotWaves()).toEqual([1, 5, 10]);
+    expect(defaultShotWaves(1)).toEqual([1, 5, 10]);
+    expect(defaultShotWaves(41)).toEqual([41, 45, 50]);
+  });
+
+  it('warns in summary.md when --shots is set but nothing was captured', () => {
+    const base = {
+      generatedAt: '2026-01-01T00:00:00Z',
+      commit: 'abc123',
+      wallMs: 1000,
+      sessions: [],
+      crawls: [],
+      anomalies: [],
+      groups: [],
+    };
+    expect(summaryMarkdown({ ...base, options: { shots: true } })).toContain(zeroShotWarning());
+    expect(zeroShotWarning()).toMatch(/^WARNING: --shots set but 0 screenshots taken/);
+    expect(summaryMarkdown({ ...base, options: { shots: false } })).not.toMatch(/WARNING/);
   });
 });
