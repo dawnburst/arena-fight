@@ -14,6 +14,12 @@ export default defineConfig({
     open: true,
     host: true,
   },
+  // `preview.open` defaults to `server.open`. Preview is started by the play
+  // harness and the e2e web server, often many times per loop wake, and each
+  // start would open a real browser tab that nothing closes.
+  preview: {
+    open: false,
+  },
   test: {
     environment: 'happy-dom',
     globals: true,
