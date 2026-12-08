@@ -36,6 +36,17 @@ export function mobileGameSize(winW, winH, opts = {}) {
   return { width, height };
 }
 
+// Touch-only HUD scale: the canvas is drawn at displayHeight / 600 on phones, so
+// small HUD elements are boosted by the inverse, clamped to [1, max]. Non-touch,
+// or an unknown/invalid displayed height, yields exactly 1 (desktop unchanged).
+export function hudScaleFor(touch, displayHeight, opts = {}) {
+  if (!touch) return 1;
+  const max = opts.max ?? CFG.hud.touchScaleMax;
+  const base = opts.baseHeight ?? BASE_HEIGHT;
+  if (!Number.isFinite(displayHeight) || displayHeight <= 0) return 1;
+  return Math.min(max, Math.max(1, base / displayHeight));
+}
+
 function windowSize(win) {
   const w = win || (typeof window !== 'undefined' ? window : null);
   return {

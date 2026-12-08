@@ -96,3 +96,30 @@ describe('HP pip rebuild during a loss flash', () => {
     });
   });
 });
+
+describe('HP pips follow hudScale', () => {
+  it('rebuilds the row at the new scale on resize with no leftover pips', () => {
+    const made = [];
+    const { scene } = makeScene({ hp: 3, maxHp: 3 });
+    scene.add.image = () => {
+      const img = makeImage();
+      img.setDisplaySize = (w) => {
+        img.size = w;
+        return img;
+      };
+      made.push(img);
+      return img;
+    };
+    scene.hudScale = 1;
+    scene.renderHpPips();
+    expect(scene.hpPips.map((p) => p.size)).toEqual([16, 16, 16]);
+
+    scene.hudScale = 1.6;
+    scene.renderHpPips();
+    expect(scene.hpPips).toHaveLength(3);
+    expect(scene.hpPips.map((p) => p.size)).toEqual([25.6, 25.6, 25.6]);
+    // Every pip from the 1x row was destroyed; only the 3 new ones remain alive.
+    expect(made.filter((p) => !p.destroyed)).toHaveLength(3);
+    expect(made.filter((p) => p.destroyed)).toHaveLength(3);
+  });
+});
