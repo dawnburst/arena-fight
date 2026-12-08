@@ -13,7 +13,7 @@ import { pathToFileURL } from 'node:url';
 import { chromium } from '@playwright/test';
 import { parseArgs, parseSeeds } from './lib/args.mjs';
 import { crawl } from './lib/crawler.mjs';
-import { aggregate, findAnomalies, summaryMarkdown } from './lib/report.mjs';
+import { aggregate, findAnomalies, summaryMarkdown, zeroShotWarning } from './lib/report.mjs';
 import { buildGame, startPreview } from './lib/server.mjs';
 import { runSession } from './lib/session.mjs';
 
@@ -102,6 +102,9 @@ export async function runPlay(o, { log = console.log } = {}) {
     };
     writeFileSync(join(outDir, 'report.json'), JSON.stringify(report, null, 2));
     writeFileSync(join(outDir, 'summary.md'), summaryMarkdown(report));
+    if (o.shots && !sessions.some((x) => x.shots.length) && !crawls.some((x) => x.shots.length)) {
+      log(zeroShotWarning());
+    }
     log(`report: ${join(outDir, 'summary.md')}`);
     return { report, outDir };
   } finally {

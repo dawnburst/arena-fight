@@ -65,6 +65,13 @@ function bump(map, key, by = 1) {
   map[key] = (map[key] || 0) + by;
 }
 
+// Wave-start screenshot waves. Start-relative so a late --start-wave window
+// still yields frames (AF-0039); startWave 1 keeps the original 1/5/10.
+export function defaultShotWaves(startWave = 1) {
+  const w = Number.isFinite(startWave) && startWave > 1 ? Math.floor(startWave) : 1;
+  return [w, w + 4, w + 9];
+}
+
 export async function runSession(browser, url, opts) {
   const {
     seed = 1,
@@ -76,7 +83,7 @@ export async function runSession(browser, url, opts) {
     maxWave = 30,
     maxGameMs = 15 * 60_000,
     shotsDir = null,
-    shotWaves = [1, 5, 10],
+    shotWaves = defaultShotWaves(startWave),
   } = opts;
   const label = `${bot}|${loadout}|${viewport}|w${startWave}|s${seed}`;
   const wall0 = Date.now();

@@ -150,6 +150,10 @@ const fmtMap = (m) =>
     .map(([k, v]) => `${k} ${v}`)
     .join(', ') || '—';
 
+export function zeroShotWarning() {
+  return 'WARNING: --shots set but 0 screenshots taken (late --start-wave window with no death or boss, or headless renderer?)';
+}
+
 export function summaryMarkdown(report, comparison) {
   const L = [];
   L.push(`# Play report — ${report.generatedAt}`, '');
@@ -226,5 +230,6 @@ export function summaryMarkdown(report, comparison) {
     ...report.crawls.flatMap((c) => c.shots),
   ];
   if (shots.length) L.push('', `Screenshots: ${shots.length} in \`shots/\``);
+  else if (report.options?.shots) L.push('', zeroShotWarning());
   return `${L.join('\n')}\n`;
 }
