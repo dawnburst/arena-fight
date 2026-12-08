@@ -123,3 +123,48 @@ describe('HP pips follow hudScale', () => {
     expect(made.filter((p) => p.destroyed)).toHaveLength(3);
   });
 });
+
+describe('handleResize re-applies the touch HUD scale', () => {
+  function makeResizeScene(displayHeight) {
+    const calls = [];
+    const scene = {
+      touchMode: true,
+      scale: { width: 1300, height: 600, displaySize: { height: displayHeight } },
+      physics: { world: { setBounds: () => {} } },
+      hpPips: [],
+      player: { hp: 3 },
+      runtime: { maxHp: 3 },
+      hudWaveLeft: { setFontSize: (v) => calls.push(['left', v]) },
+      shieldIcon: { setDisplaySize: (w, h) => calls.push(['icon', w, h]) },
+      shieldHud: { setFontSize: (v) => calls.push(['shield', v]) },
+      giftHud: { setFontSize: (v) => calls.push(['gift', v]) },
+      layoutHud: () => calls.push(['layout']),
+      renderHpPips: () => calls.push(['pips']),
+      updateHudScale: GameScene.prototype.updateHudScale,
+      applyHudScale: GameScene.prototype.applyHudScale,
+      handleResize: GameScene.prototype.handleResize,
+    };
+    return { scene, calls };
+  }
+
+  it('rescales status text and re-renders pips when the displayed height changes', () => {
+    const { scene, calls } = makeResizeScene(390);
+    scene.handleResize();
+    expect(scene.hudScale).toBeCloseTo(600 / 390, 6);
+    expect(calls.map((c) => c[0])).toEqual(['left', 'icon', 'shield', 'gift', 'layout', 'pips']);
+
+    calls.length = 0;
+    scene.scale.displaySize.height = 600;
+    scene.handleResize();
+    expect(scene.hudScale).toBe(1);
+    expect(calls.find((c) => c[0] === 'left')[1]).toBe('12px');
+  });
+
+  it('skips the text re-apply when the scale is unchanged', () => {
+    const { scene, calls } = makeResizeScene(390);
+    scene.handleResize();
+    calls.length = 0;
+    scene.handleResize();
+    expect(calls.map((c) => c[0])).toEqual(['layout', 'pips']);
+  });
+});
