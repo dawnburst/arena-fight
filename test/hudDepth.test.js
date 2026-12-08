@@ -44,6 +44,9 @@ describe('createHUD depth', () => {
       buildPauseMenu: () => {},
       createLoadoutIcons: () => {},
       layoutHud: () => {},
+      updateHudScale() {
+        this.hudScale = 1;
+      },
       updateHUD: () => {},
     };
     GameScene.prototype.createHUD.call(scene);
@@ -83,6 +86,9 @@ describe('boss bar label styling', () => {
       buildPauseMenu: () => {},
       createLoadoutIcons: () => {},
       layoutHud: () => {},
+      updateHudScale() {
+        this.hudScale = 1;
+      },
       updateHUD: () => {},
     };
     GameScene.prototype.createHUD.call(scene);
