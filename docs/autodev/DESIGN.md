@@ -326,11 +326,14 @@ Bots act on **game time** reported by the hook, so `--speed` doesn't change deci
   0-indexed: the HUD shows N + 1, so `boss-phase1` is "PHASE 2/3" (AF-0029).
 - `summary.md` — aggregates, **diff vs baseline**, anomaly list first
   (errors, stuck waves, fps p5 < 45, death-cause spikes, overlaps flagged by the crawler).
-- `shots/` — screenshots at: each menu state, wave 1/5/10 starts, each boss
+- `shots/` — screenshots at: each menu state, wave-start frames (waves 1/5/10, or
+  `--start-wave N` with N > 1: N, N+4, N+9; AF-0039), each boss
   phase, every death, every anomaly. The death shot is taken at the moment of
   death: rendered runs freeze the frame loop on `gameOver` (AF-0032), so it shows
   the arena rather than the game-over menu. Downscaled thumbnails for routine review;
-  full-size only for anomalies.
+  full-size only for anomalies. If `--shots` is set but no screenshot is taken
+  (e.g. a survived, boss-free late window shorter than the shot waves), `summary.md`
+  and the console print `WARNING: --shots set but 0 screenshots taken`.
 
 Overlap detection (crawler): reads Phaser text objects' bounds from the hook
 and flags intersecting text or text outside the canvas — cheap, no vision tokens.
