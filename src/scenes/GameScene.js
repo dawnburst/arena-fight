@@ -25,7 +25,7 @@ import { Save } from '../save.js';
 import { DEFAULT_SKIN_ID, getSkin } from '../skins.js';
 import { isE2EEnabled } from '../testHooks.js';
 import { TUTORIAL_SCRIPT, TutorialController } from '../tutorial.js';
-import { toggleFullscreen } from '../viewport.js';
+import { hudScaleFor, toggleFullscreen } from '../viewport.js';
 import { addTouchButton, coverBackground } from './sceneUtils.js';
 
 // Praise shown when a tutorial step is completed.
@@ -962,6 +962,7 @@ export default class GameScene extends Phaser.Scene {
     // left edge of the pip row; it shifts right on touch to clear the MENU button.
     this.hpPips = [];
     this.hpPipsX = 10;
+    this.updateHudScale();
     this.hudScore = this.add.text(10, 28, '', style).setDepth(CFG.hud.depth);
     this.hudWave = this.add
       .text(this.arenaW - 10, 8, '', style)
@@ -976,7 +977,11 @@ export default class GameScene extends Phaser.Scene {
     // labels (top-right). Positioned in layoutHud(), updated in updateWaveProgress().
     const wp = CFG.hud.waveProgress;
     this.hudWaveLeft = this.add
-      .text(this.arenaW - 10, 48, '', { ...style, fontSize: '12px', color: '#9ccc65' })
+      .text(this.arenaW - 10, 48, '', {
+        ...style,
+        fontSize: `${12 * this.hudScale}px`,
+        color: '#9ccc65',
+      })
       .setOrigin(1, 0)
       .setDepth(CFG.hud.depth)
       .setVisible(false);
@@ -1022,7 +1027,7 @@ export default class GameScene extends Phaser.Scene {
     this.shieldIcon = this.add
       .image(10, 48, 'shield-icon')
       .setOrigin(0, 0)
-      .setDisplaySize(14, 16)
+      .setDisplaySize(14 * this.hudScale, 16 * this.hudScale)
       .setTint(CFG.shieldBonus.color)
       .setScrollFactor(0)
       .setDepth(CFG.hud.depth)
@@ -1031,7 +1036,7 @@ export default class GameScene extends Phaser.Scene {
     this.shieldHud = this.add
       .text(30, 48, '', {
         ...style,
-        fontSize: '14px',
+        fontSize: `${14 * this.hudScale}px`,
         color: '#ffd54f',
       })
       .setOrigin(0, 0)
@@ -1051,7 +1056,7 @@ export default class GameScene extends Phaser.Scene {
     this.giftHud = this.add
       .text(44, 66, '', {
         ...style,
-        fontSize: '14px',
+        fontSize: `${14 * this.hudScale}px`,
         color: '#ff80ab',
       })
       .setOrigin(0, 0)
@@ -1245,10 +1250,29 @@ export default class GameScene extends Phaser.Scene {
     const yBase = this.bossBarBg?.visible ? CFG.boss.bar.nameY + 16 : 28;
     // Score shares the HP-pip left edge (shifted right on touch to clear MENU).
     this.hudScore?.setPosition(this.hpPipsX ?? 10, yBase);
+    // The shield row grows with hudScale (touch only); the gift row drops below it.
+    const s = this.hudScale ?? 1;
     this.shieldIcon?.setPosition(10, yBase + 20);
-    this.shieldHud?.setPosition(30, yBase + 20);
-    this.giftIcon?.setPosition(10, yBase + 36);
-    this.giftHud?.setPosition(44, yBase + 38);
+    this.shieldHud?.setPosition(10 + 14 * s + 6, yBase + 20);
+    this.giftIcon?.setPosition(10, yBase + 20 + 16 * s);
+    this.giftHud?.setPosition(44, yBase + 22 + 16 * s);
+  }
+
+  // Touch-only HUD scale from the displayed (CSS) canvas height; 1 on desktop.
+  // Returns true when the value changed.
+  updateHudScale() {
+    const prev = this.hudScale;
+    this.hudScale = hudScaleFor(this.touchMode, this.scale?.displaySize?.height);
+    return this.hudScale !== prev;
+  }
+
+  // Re-applies hudScale to the scalable HUD pieces (status lines, "N left").
+  applyHudScale() {
+    const s = this.hudScale ?? 1;
+    this.hudWaveLeft?.setFontSize(`${12 * s}px`);
+    this.shieldIcon?.setDisplaySize(14 * s, 16 * s);
+    this.shieldHud?.setFontSize(`${14 * s}px`);
+    this.giftHud?.setFontSize(`${14 * s}px`);
   }
 
   // Repositions every center/right/bottom-anchored HUD element from the live
@@ -1262,8 +1286,9 @@ export default class GameScene extends Phaser.Scene {
     this.hudCombo?.setPosition(w - 10, 28);
     this.hudWaveLeft?.setPosition(w - 10, 48);
     const wp = CFG.hud.waveProgress;
-    this.waveBarBg?.setPosition(w - 10 - wp.barWidth, 70);
-    this.waveBarFill?.setPosition(w - 10 - wp.barWidth, 70);
+    const barY = 48 + 22 * (this.hudScale ?? 1); // sits under the (scaled) counter
+    this.waveBarBg?.setPosition(w - 10 - wp.barWidth, barY);
+    this.waveBarFill?.setPosition(w - 10 - wp.barWidth, barY);
     this.hudCoins?.setPosition(w / 2, 8);
     this.layoutPauseMenu();
     this.dashCdText?.setPosition(w / 2, h - 18);
@@ -1302,7 +1327,9 @@ export default class GameScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, this.arenaW, this.arenaH);
     if (this.bgImage) coverBackground(this, this.bgImage.texture.key, this.bgImage);
     if (this.bossBgImage) coverBackground(this, this.bossBgImage.texture.key, this.bossBgImage);
+    if (this.updateHudScale()) this.applyHudScale();
     this.layoutHud();
+    if (this.hpPips && this.player && this.runtime) this.renderHpPips(); // rebuilds pips on scale change
     this.touch?.layout();
   }
 
@@ -5428,9 +5455,13 @@ export default class GameScene extends Phaser.Scene {
   // pip emptied by damage gets a brief scale-and-brighten flash before going dim.
   renderHpPips() {
     const cfg = CFG.hud.hpPips;
+    const s = this.hudScale ?? 1;
+    const size = cfg.size * s;
+    const gap = cfg.gap * s;
     const total = this.runtime.maxHp;
     const current = Math.max(0, this.player.hp);
-    const rebuilt = this.hpPips.length !== total;
+    const rebuilt = this.hpPips.length !== total || this._pipScale !== s;
+    this._pipScale = s;
     if (!rebuilt && current === this._lastShownHp) return;
 
     if (rebuilt) {
@@ -5441,11 +5472,8 @@ export default class GameScene extends Phaser.Scene {
       }
       this.hpPips = [];
       for (let i = 0; i < total; i++) {
-        const px = this.hpPipsX + cfg.size / 2 + i * cfg.gap;
-        const heart = this.add
-          .image(px, cfg.y, 'hp-heart')
-          .setDisplaySize(cfg.size, cfg.size)
-          .setDepth(20);
+        const px = this.hpPipsX + size / 2 + i * gap;
+        const heart = this.add.image(px, cfg.y, 'hp-heart').setDisplaySize(size, size).setDepth(20);
         this.hpPips.push(heart);
       }
       // A rebuild (run start or maxHp change) must not flash existing pips.
@@ -5459,18 +5487,14 @@ export default class GameScene extends Phaser.Scene {
         this.flashLostPip(pip); // this heart was just emptied by damage
       } else if (i < current) {
         this.tweens.killTweensOf(pip);
-        pip
-          .setTexture('hp-heart')
-          .setTint(cfg.fillColor)
-          .setAlpha(1)
-          .setDisplaySize(cfg.size, cfg.size);
+        pip.setTexture('hp-heart').setTint(cfg.fillColor).setAlpha(1).setDisplaySize(size, size);
       } else {
         this.tweens.killTweensOf(pip);
         pip
           .setTexture('hp-heart-empty')
           .setTint(cfg.fillColor)
           .setAlpha(1)
-          .setDisplaySize(cfg.size, cfg.size);
+          .setDisplaySize(size, size);
       }
     }
     this._lastShownHp = current;
@@ -5480,20 +5504,21 @@ export default class GameScene extends Phaser.Scene {
   // settle it into the empty (outline) state.
   flashLostPip(pip) {
     const cfg = CFG.hud.hpPips;
+    const size = cfg.size * (this.hudScale ?? 1);
     this.tweens.killTweensOf(pip);
     pip
       .setTexture('hp-heart')
       .setTint(cfg.flashColor)
       .setAlpha(1)
-      .setDisplaySize(cfg.size * 1.5, cfg.size * 1.5);
+      .setDisplaySize(size * 1.5, size * 1.5);
     this.tweens.add({
       targets: pip,
-      displayWidth: cfg.size,
-      displayHeight: cfg.size,
+      displayWidth: size,
+      displayHeight: size,
       duration: cfg.flashMs,
       ease: 'Quad.out',
       onComplete: () =>
-        pip.setTexture('hp-heart-empty').setTint(cfg.fillColor).setDisplaySize(cfg.size, cfg.size),
+        pip.setTexture('hp-heart-empty').setTint(cfg.fillColor).setDisplaySize(size, size),
     });
   }
 

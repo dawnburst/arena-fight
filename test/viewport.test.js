@@ -73,3 +73,25 @@ describe('resolveInitialScaleConfig', () => {
     expect(cfg.width).toBe(1200);
   });
 });
+
+describe('hudScaleFor', () => {
+  it('is exactly 1 when not in touch mode, whatever the displayed height', async () => {
+    const { hudScaleFor } = await import('../src/viewport.js');
+    expect(hudScaleFor(false, 390)).toBe(1);
+    expect(hudScaleFor(false, 100)).toBe(1);
+  });
+
+  it('scales by 600 / displayHeight on touch, clamped to [1, touchScaleMax]', async () => {
+    const { hudScaleFor } = await import('../src/viewport.js');
+    const { CFG } = await import('../src/config.js');
+    expect(hudScaleFor(true, 390)).toBeCloseTo(600 / 390, 6); // 844x390 phone
+    expect(hudScaleFor(true, 600)).toBe(1);
+    expect(hudScaleFor(true, 900)).toBe(1); // tablet / big screen never shrinks
+    expect(hudScaleFor(true, 200)).toBe(CFG.hud.touchScaleMax); // capped
+  });
+
+  it('falls back to 1 for missing or invalid heights', async () => {
+    const { hudScaleFor } = await import('../src/viewport.js');
+    for (const h of [undefined, null, 0, -5, Number.NaN]) expect(hudScaleFor(true, h)).toBe(1);
+  });
+});

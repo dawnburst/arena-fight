@@ -31,6 +31,11 @@ export const CFG = {
       strokeThickness: 5,
       shadow: { offsetX: 2, offsetY: 3, color: '#000000', blur: 6 },
     },
+    // Touch-only HUD scale cap. GameScene computes
+    // hudScale = clamp(arena height / displayed canvas height, 1, touchScaleMax)
+    // so phone HUD extras (HP pips, shield/gift status lines, "N left") stay
+    // legible at the ~0.65x Scale.FIT draw size. Desktop is always 1.
+    touchScaleMax: 1.6,
     hpPips: {
       size: 16, // heart icon width/height in px
       gap: 18, // center-to-center spacing between pips
