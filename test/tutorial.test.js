@@ -17,6 +17,11 @@ describe('TUTORIAL_SCRIPT', () => {
       expect(step.goal && typeof step.goal.type).toBe('string');
     }
   });
+
+  it('dash step tells touch players how to dash', () => {
+    const dash = TUTORIAL_SCRIPT.find((s) => s.id === 'dash');
+    expect(dash.body).toContain('On touch');
+  });
 });
 
 describe('TutorialController', () => {
