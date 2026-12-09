@@ -254,6 +254,9 @@ export const CFG = {
     edgeMargin: 90, // keeps the tracked target x inside the arena
     shadowMs: 1500, // harmless shadow telegraph shown before the boss materializes
     introMs: 1200, // entrance / first-attack delay
+    // Hard-pixel outline on the player while the dark hell-arena floor is up (AF-0052).
+    // Colour is deliberately distinct from shield 0x80d8ff/0x40c4ff, bullets 0xfff3b0, weak points 0xffeb3b.
+    playerRim: { enabled: true, color: 0xff9af2, thickness: 2 },
     transitionMs: 700, // per-phase telegraph window (boss invulnerable-ish, idle)
     pierceHitCooldownMs: 120, // throttles piercing bullets re-hitting the big body
     clearAddsOnBossDeath: true, // boss death clears remaining summoned minions
