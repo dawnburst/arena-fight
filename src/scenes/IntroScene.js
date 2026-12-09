@@ -5,6 +5,99 @@ import { touchActive } from '../input/touchMode.js';
 import { requestFullscreenIfEnabled } from '../viewport.js';
 import { coverBackground } from './sceneUtils.js';
 
+const LOADING_DELAY_MS = 150;
+const LOADING_BAR_W = 320;
+const LOADING_BAR_H = 14;
+
+// Retro "LOADING..." label + progress bar for the cold-cache preload (intro art
+// plus both music tracks are ~10 MB). Nothing is drawn when the loader has no
+// queued files (warm game cache / scene.restart()), and it only appears after a
+// short delay so a fast load never flashes it. Uses rectangles/text only, so it
+// also works under the headless Phaser boot. Returns a `destroy()` for tests.
+export function attachLoadingIndicator(scene) {
+  const loader = scene.load;
+  if (!loader.list || loader.list.size === 0) return () => {};
+  const w = scene.scale.width;
+  const h = scene.scale.height;
+  const cx = w / 2;
+  const cy = h / 2;
+  let objects = [];
+  let timer = null;
+  let done = false;
+
+  const destroy = () => {
+    done = true;
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
+    loader.off('progress', onProgress);
+    loader.off('fileprogress', onFileProgress);
+    loader.off('load', onFileDone);
+    loader.off('loaderror', onFileDone);
+    loader.off('complete', destroy);
+    for (const o of objects) o.destroy();
+    objects = [];
+  };
+
+  let label;
+  let fill;
+  // Phaser's `progress` only moves when a whole file finishes, and these files
+  // are several MB each, so fold in per-file download fractions as well.
+  const partial = new Map();
+  const total = loader.totalToLoad || loader.list.size;
+  const render = (value) => {
+    const v = Math.max(0, Math.min(1, value));
+    if (!fill) return;
+    fill.setScale(v, 1);
+    label.setText(`LOADING... ${Math.round(v * 100)}%`);
+  };
+  const current = () => {
+    let sum = 0;
+    for (const f of partial.values()) sum += f;
+    return Math.max(loader.progress, loader.progress + sum / Math.max(1, total));
+  };
+  const onProgress = () => render(current());
+  const onFileProgress = (file, fraction) => {
+    partial.set(file.key, fraction);
+    render(current());
+  };
+  const onFileDone = (file) => {
+    partial.delete(file.key);
+  };
+
+  const show = () => {
+    timer = null;
+    if (done) return;
+    const bg = scene.add.rectangle(0, 0, w, h, 0x000000, 1).setOrigin(0).setDepth(1000);
+    label = scene.add
+      .text(cx, cy - 26, 'LOADING... 0%', {
+        fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
+        fontSize: '18px',
+        color: '#ffd54f',
+      })
+      .setOrigin(0.5)
+      .setDepth(1001);
+    const frame = scene.add
+      .rectangle(cx, cy + 6, LOADING_BAR_W + 6, LOADING_BAR_H + 6, 0x000000, 1)
+      .setStrokeStyle(2, 0xd8d8d8)
+      .setDepth(1001);
+    fill = scene.add
+      .rectangle(cx - LOADING_BAR_W / 2, cy + 6, LOADING_BAR_W, LOADING_BAR_H, 0xffd54f, 1)
+      .setOrigin(0, 0.5)
+      .setDepth(1002);
+    objects = [bg, label, frame, fill];
+    render(current());
+  };
+
+  loader.on('progress', onProgress);
+  loader.on('fileprogress', onFileProgress);
+  loader.on('load', onFileDone);
+  loader.on('loaderror', onFileDone);
+  loader.once('complete', destroy);
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, destroy);
+  timer = setTimeout(show, LOADING_DELAY_MS);
+  return destroy;
+}
+
 export default class IntroScene extends Phaser.Scene {
   constructor() {
     super('IntroScene');
@@ -15,6 +108,7 @@ export default class IntroScene extends Phaser.Scene {
       this.load.image('intro-art', assetPath('assets/intro/intro.png'));
     }
     preloadMusic(this);
+    attachLoadingIndicator(this);
   }
 
   create() {
