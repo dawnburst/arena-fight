@@ -10,7 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
-| AF-0058 | bug | Store reset prompt lets mouse clicks through (hidden purchases) | approved | 22 | auto | P3 | — |
+| AF-0058 | bug | Store reset prompt lets mouse clicks through (hidden purchases) | in-review | 22 | auto | P3 | #197 |
 | AF-0057 | ux | Store reset prompt says "wipe wallet + items" but erases the whole save | done | 22 | auto | P3 | #194 |
 | AF-0056 | ux | First visit shows a blank canvas with no loading indicator | done | 21 | auto | P3 | #189 |
 | AF-0055 | bug | A failed music download freezes boot (blank screen forever) | done | 20 | auto | P2 | #188 |
