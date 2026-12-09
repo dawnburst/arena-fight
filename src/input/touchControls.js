@@ -12,7 +12,7 @@ const DEADZONE = STICK_R * 0.2;
 const DEPTH = 1000;
 
 export default class TouchControls {
-  constructor(scene) {
+  constructor(scene, { hasSwitch = true } = {}) {
     this.scene = scene;
 
     // Ensure enough pointers for left stick + right stick + a button at once.
@@ -38,7 +38,11 @@ export default class TouchControls {
     this.dashBtn = { x: 0, y: 0, r: 36, label: 'DASH', key: 'dash' };
     this.switchBtn = { x: 0, y: 0, r: 30, label: 'SW', key: 'switch' };
     this.pauseBtn = { x: 0, y: 0, r: 24, label: '||', key: 'pause' };
-    this.buttons = [this.dashBtn, this.switchBtn, this.pauseBtn];
+    // SW only exists when the run has a second weapon (fixed for the run); with
+    // one weapon it is left out so it is not drawn, labelled or hit-tested.
+    this.buttons = hasSwitch
+      ? [this.dashBtn, this.switchBtn, this.pauseBtn]
+      : [this.dashBtn, this.pauseBtn];
     this.labels = this.buttons.map((btn) =>
       scene.add
         .text(btn.x, btn.y, btn.label, labelStyle)
