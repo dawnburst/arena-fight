@@ -44,6 +44,7 @@ function makeScene({ queued }) {
   load.off = load.removeListener.bind(load);
   load.list = { size: queued };
   load.progress = 0;
+  load.inflight = { entries: [] };
   const events = new EventEmitter();
   const scene = {
     load,
@@ -101,18 +102,40 @@ describe('attachLoadingIndicator', () => {
     expect(load.listenerCount('progress')).toBe(0);
   });
 
-  it('moves within a file using per-file download progress', () => {
-    const { scene, load, made } = makeScene({ queued: 2 });
-    load.totalToLoad = 2;
+  it('follows Phaser event order without overshooting or going backwards', () => {
+    const { scene, load, made } = makeScene({ queued: 3 });
+    load.totalToLoad = 3;
+    const files = [{ key: 'a' }, { key: 'b' }, { key: 'c' }];
+    load.inflight.entries = [...files];
     attachLoadingIndicator(scene);
     vi.advanceTimersByTime(500);
     const fill = made[made.length - 1];
-    load.emit('fileprogress', { key: 'a' }, 0.5);
-    expect(fill.scaleX).toBe(0.25);
-    load.emit('load', { key: 'a' });
-    load.progress = 0.5;
-    load.emit('progress', 0.5);
-    expect(fill.scaleX).toBe(0.5);
+    const seen = [];
+    const check = (truth) => {
+      expect(fill.scaleX).toBeLessThanOrEqual(truth + 1e-9);
+      seen.push(fill.scaleX);
+    };
+    let done = 0;
+    for (const f of files) {
+      for (const frac of [0.25, 0.5, 1]) {
+        load.emit('fileprogress', f, frac);
+        check((done + frac) / 3);
+      }
+      // Phaser: leave inflight, count the file, emit progress, then load.
+      load.inflight.entries = load.inflight.entries.filter((x) => x !== f);
+      done++;
+      load.progress = done / 3;
+      load.emit('progress', load.progress);
+      check(done / 3);
+      load.emit('load', f);
+      const next = files[done];
+      if (next) {
+        load.emit('fileprogress', next, 0.01);
+        check((done + 0.01) / 3);
+      }
+    }
+    for (let i = 1; i < seen.length; i++) expect(seen[i]).toBeGreaterThanOrEqual(seen[i - 1]);
+    expect(seen[3]).toBeCloseTo(1 / 3);
   });
 
   it('cleans up on scene shutdown', () => {
