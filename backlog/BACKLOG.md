@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0069 | ux | Text is soft on high-DPI screens | rejected | 14 | — | — | — |
 | AF-0068 | ux | Monsters detail view: Enter/Space can't open the demo | approved | 21 | auto | P3 | — |
 | AF-0067 | balance | Weapon swap overwrites the remaining fire cooldown (swap-cancel) | rejected | 16 | — | — | — |
 | AF-0066 | ux | SFX volume has no keyboard control; volume keys are never shown | in-review | 19 | owner | P3 | #217 |
