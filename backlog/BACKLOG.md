@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0081 | ux | Boss nova telegraph starts at a fifth of the real danger radius | rejected | 18 | — | — | — |
 | AF-0080 | bug | Pausing breaks a live combo | approved | 21 | auto | P3 | — |
 | AF-0079 | bug | Touch mode can spawn the gift and shield pickups under the thumb controls | approved | 20 | auto | P3 | — |
 | AF-0078 | ux | Show the Splitter split and the Bomber death blast in the Monsters demo | rejected | 16 | — | — | — |
