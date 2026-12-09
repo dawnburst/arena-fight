@@ -18,8 +18,13 @@ vi.mock('phaser', () => ({
 }));
 
 const Phaser = (await import('phaser')).default;
-const { mobileGameSize, resolveInitialScaleConfig, MOBILE_MIN_WIDTH, MOBILE_MAX_WIDTH } =
-  await import('../src/viewport.js');
+const {
+  mobileGameSize,
+  resolveInitialScaleConfig,
+  installViewport,
+  MOBILE_MIN_WIDTH,
+  MOBILE_MAX_WIDTH,
+} = await import('../src/viewport.js');
 
 describe('mobileGameSize', () => {
   it('holds height at 600 and matches the window aspect', () => {
@@ -93,5 +98,87 @@ describe('hudScaleFor', () => {
   it('falls back to 1 for missing or invalid heights', async () => {
     const { hudScaleFor } = await import('../src/viewport.js');
     for (const h of [undefined, null, 0, -5, Number.NaN]) expect(hudScaleFor(true, h)).toBe(1);
+  });
+});
+
+describe('installViewport (touch) parent-bounds refresh', () => {
+  // Stub of the Phaser ScaleManager surface applyMobileSize touches. `calls`
+  // records ordering so we can assert getParentBounds precedes setGameSize.
+  function makeScale(parentChanged) {
+    const calls = [];
+    const scale = {
+      width: 800,
+      height: 600,
+      calls,
+      on: vi.fn(),
+      getParentBounds: vi.fn(() => {
+        calls.push('getParentBounds');
+        return parentChanged.value;
+      }),
+      setGameSize: vi.fn((w, h) => {
+        calls.push('setGameSize');
+        scale.width = w;
+        scale.height = h;
+      }),
+      refresh: vi.fn(() => calls.push('refresh')),
+    };
+    return scale;
+  }
+
+  function resizeTo(w, h) {
+    window.innerWidth = w;
+    window.innerHeight = h;
+    window.dispatchEvent(new Event('resize'));
+  }
+
+  it('reads the parent bounds before setGameSize when the logical size changes', () => {
+    const parentChanged = { value: true };
+    const scale = makeScale(parentChanged);
+    window.innerWidth = 800;
+    window.innerHeight = 600;
+    installViewport({ scale }, { touch: true });
+    scale.calls.length = 0;
+    resizeTo(700, 500); // logical 840x600 -> differs from 800x600
+    expect(scale.calls.indexOf('getParentBounds')).toBeGreaterThanOrEqual(0);
+    expect(scale.calls.indexOf('getParentBounds')).toBeLessThan(scale.calls.indexOf('setGameSize'));
+    expect(scale.setGameSize).toHaveBeenLastCalledWith(840, 600);
+  });
+
+  it('refreshes once when only the parent changed (same logical size)', () => {
+    const parentChanged = { value: true };
+    const scale = makeScale(parentChanged);
+    window.innerWidth = 800;
+    window.innerHeight = 600;
+    installViewport({ scale }, { touch: true });
+    scale.setGameSize.mockClear();
+    scale.refresh.mockClear();
+    resizeTo(400, 300); // same 4:3 aspect -> logical size stays 800x600
+    expect(scale.setGameSize).not.toHaveBeenCalled();
+    expect(scale.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('does neither refresh nor setGameSize when nothing changed', () => {
+    const parentChanged = { value: false };
+    const scale = makeScale(parentChanged);
+    window.innerWidth = 800;
+    window.innerHeight = 600;
+    installViewport({ scale }, { touch: true });
+    scale.setGameSize.mockClear();
+    scale.refresh.mockClear();
+    resizeTo(800, 600);
+    expect(scale.getParentBounds).toHaveBeenCalled();
+    expect(scale.setGameSize).not.toHaveBeenCalled();
+    expect(scale.refresh).not.toHaveBeenCalled();
+  });
+
+  it('does not add a second refresh when setGameSize already ran', () => {
+    const parentChanged = { value: true };
+    const scale = makeScale(parentChanged);
+    window.innerWidth = 800;
+    window.innerHeight = 600;
+    installViewport({ scale }, { touch: true });
+    scale.refresh.mockClear();
+    resizeTo(700, 500);
+    expect(scale.refresh).not.toHaveBeenCalled();
   });
 });
