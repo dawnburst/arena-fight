@@ -84,8 +84,15 @@ export function installViewport(game, { touch } = {}) {
     const applyMobileSize = () => {
       const { width, height } = windowSize();
       const size = mobileGameSize(width, height);
+      // Phaser's own window listener only marks the manager dirty, so
+      // `parentSize` is stale here and setGameSize/updateScale would FIT the
+      // canvas into the previous window. Refresh it first (AF-0048).
+      const parentChanged = scale.getParentBounds();
       if (Math.round(scale.width) !== size.width || Math.round(scale.height) !== size.height) {
         scale.setGameSize(size.width, size.height);
+      } else if (parentChanged) {
+        // Same logical size but a new window: re-FIT the canvas once.
+        scale.refresh();
       }
     };
     if (typeof window !== 'undefined') {
