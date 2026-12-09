@@ -1654,7 +1654,7 @@ export default class GameScene extends Phaser.Scene {
         this.burstShotsRemaining -= 1;
         this.burstNextAt = time + burst.intraDelayMs;
         if (this.burstShotsRemaining === 0) {
-          this.player.nextFireAt = time + burst.cooldownMs;
+          this.player.nextFireAt = time + burst.cooldownMs * this.runtime.fireRateMult;
         }
         return;
       }
