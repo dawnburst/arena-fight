@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0103 | bug | Bullets, enemy shots and coins hit 4-11 px up-left of where they're drawn (stray `setOffset(-r, -r)`) | approved | 22 | owner | P2 | — |
 | AF-0102 | balance | Enemy hitboxes sit off-centre from the art: shots pass through the upper-right of every normal enemy | approved | 20 | owner | P2 | — |
 | AF-0101 | bug | Achievement numbers follow the browser locale; in Arabic locales the progress line reads backwards | approved | 21 | auto | P3 | — |
 | AF-0100 | ux | Right-click during a run fires and lets the browser context menu open | rejected | 16 | — | — | — |
