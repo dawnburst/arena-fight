@@ -10,6 +10,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0054 | ux | No SFX throttle or voice limit; the master output clips | rejected | 15 | — | — | — |
+| AF-0053 | bug | Every coin pickup plays its sound twice | approved | 21 | auto | P2 | — |
 | AF-0052 | ux | Player is hard to see on the dark hell-arena floor (boss waves) | in-review | 18 | owner | P3 | #182 |
 | AF-0051 | bug | Save primitives are not type-checked (wallet, volumes, checkpoint) | rejected | 14 | — | — | — |
 | AF-0050 | bug | Never destroy a save the game cannot read (corrupt or newer-version saves) | needs-owner | 20 | owner | P2 | — |
