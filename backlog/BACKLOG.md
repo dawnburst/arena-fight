@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0092 | ux | README and CODEBASE state wrong facts (fullscreen default, which bosses summon) and stale notes | approved | 20 | auto | P3 | — |
 | AF-0091 | bug | Pause-menu RESTART RUN throws away the run's stats and achievements | approved | 21 | auto | P2 | — |
 | AF-0090 | ux | Monsters bestiary cards describe attacks and counters that do not exist | approved | 21 | auto | P3 | — |
 | AF-0089 | bug | Twin Pulse homing shot stops homing at low frame rates | approved | 21 | auto | P3 | — |
