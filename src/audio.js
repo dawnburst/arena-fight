@@ -129,11 +129,18 @@ export function playSfx(scene, id, volumeMult = 1) {
   });
 }
 
+// True once both soundtracks are in the audio cache. A failed MP3 download leaves
+// a key missing; music then stays silent instead of throwing from sound.add.
+export function musicReady(scene) {
+  return scene.cache.audio.exists(MUSIC_KEY) && scene.cache.audio.exists(BOSS_MUSIC_KEY);
+}
+
 export function syncMusic(scene) {
   const settings = Save.get().settings || {};
   const enabled = settings.musicEnabled !== false;
   const volume = Phaser.Math.Clamp(settings.musicVolume ?? 0.55, 0, 1);
   const manager = getMusicManager(scene);
+  if (!manager) return null;
 
   manager.volume = volume;
   adoptScene(scene, manager);
@@ -185,9 +192,12 @@ function resumeMusic(scene, manager) {
   else startMusic(scene, manager);
 }
 
+// Returns null (and registers nothing) while a track is missing, so a later scene's
+// preloadMusic retry can still create a complete manager.
 function getMusicManager(scene) {
   let manager = scene.registry.get(MUSIC_MANAGER_KEY);
   if (!manager) {
+    if (!musicReady(scene)) return null;
     manager = {
       tracks: [
         scene.sound.add(MUSIC_KEY, { loop: false, volume: 0 }),
@@ -382,7 +392,7 @@ function crossfadeToNext(scene, manager, fadeMs = CROSSFADE_MS) {
 // the boss track in. Safe to call once per boss fight; respects the music setting.
 export function enterBossMusic(scene) {
   const manager = getMusicManager(scene);
-  if (manager.bossMode) return;
+  if (!manager || manager.bossMode) return;
   manager.bossMode = true;
 
   // Stop the normal loop scheduler so it can't re-raise the ducked tracks.
@@ -420,7 +430,7 @@ export function enterBossMusic(scene) {
 // jumpToWave, player death, scene shutdown).
 export function exitBossMusic(scene) {
   const manager = getMusicManager(scene);
-  if (!manager.bossMode) return;
+  if (!manager?.bossMode) return;
   manager.bossMode = false;
 
   scene.tweens.killTweensOf(manager.bossTrack);
