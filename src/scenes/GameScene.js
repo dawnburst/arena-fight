@@ -21,6 +21,7 @@ import { CFG } from '../config.js';
 import { BOSS_SPRITES, ENEMY_SPRITES, RUNE_PROWLER_SPRITES } from '../enemies.js';
 import TouchControls from '../input/touchControls.js';
 import { touchActive } from '../input/touchMode.js';
+import { createPlayerRim } from '../playerRim.js';
 import { Save } from '../save.js';
 import { DEFAULT_SKIN_ID, getSkin } from '../skins.js';
 import { isE2EEnabled } from '../testHooks.js';
@@ -209,6 +210,7 @@ export default class GameScene extends Phaser.Scene {
     this.bgImage = coverBackground(this, this.selectedBackgroundKey).setDepth(-20);
     this.bossBgImage = null;
     this.bossBackgroundActive = false;
+    this.playerRim = null;
     const weaponIds = save.loadout?.weapons || [save.loadout?.weapon || 'pistol', null];
     this.weapons = [
       getWeapon(weaponIds[0] || 'pistol'),
@@ -2120,6 +2122,7 @@ export default class GameScene extends Phaser.Scene {
   // re-entrant: entering while already active simply keeps the overlay shown.
   enterBossBackground() {
     this.bossBackgroundActive = true;
+    this.showPlayerRim();
     const key = backgroundKey(BOSS_BACKGROUND.id);
     if (!this.bossBgImage) {
       this.bossBgImage = coverBackground(this, key).setDepth(-19).setAlpha(0);
@@ -2135,12 +2138,25 @@ export default class GameScene extends Phaser.Scene {
     });
   }
 
+  // Hard-pixel outline that keeps the dark player body findable on the dark hell
+  // floor (AF-0052). Tied to bossBackgroundActive; config-driven via CFG.boss.playerRim.
+  showPlayerRim() {
+    if (this.playerRim || !this.player?.sprite) return;
+    this.playerRim = createPlayerRim(this, this.player.sprite, CFG.boss.playerRim);
+  }
+
+  hidePlayerRim() {
+    this.playerRim?.destroy();
+    this.playerRim = null;
+  }
+
   // Reverts to the player's selected background when the boss ends (death,
   // jumpToWave, player death mid-boss, or scene shutdown). Idempotent: safe to
   // call when no boss background is active. `immediate` skips the fade for
   // teardown paths where the scene is going away.
   exitBossBackground(immediate = false) {
     this.bossBackgroundActive = false;
+    this.hidePlayerRim();
     if (!this.bossBgImage) return;
     this.tweens.killTweensOf(this.bossBgImage);
     if (immediate) {

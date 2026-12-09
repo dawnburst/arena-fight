@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  getE2ERendererType,
   getE2ESeed,
   installE2ERandom,
   installTestHooks,
@@ -158,5 +159,19 @@ describe('readMissingTextures', () => {
       { scene: 'GameScene', type: 'Sprite', name: 'player', x: 1, y: 3 },
       { scene: 'GameScene', type: 'Image', name: '', x: 1, y: 3 },
     ]);
+  });
+});
+
+describe('getE2ERendererType', () => {
+  const P = { HEADLESS: 'h', CANVAS: 'c' };
+  it('selects headless/canvas only in e2e mode', () => {
+    window.history.replaceState({}, '', '/?renderer=canvas');
+    expect(getE2ERendererType(P)).toBeNull();
+    window.history.replaceState({}, '', '/?e2e=1&renderer=canvas');
+    expect(getE2ERendererType(P)).toBe('c');
+    window.history.replaceState({}, '', '/?e2e=1&renderer=headless');
+    expect(getE2ERendererType(P)).toBe('h');
+    window.history.replaceState({}, '', '/?e2e=1');
+    expect(getE2ERendererType(P)).toBeNull();
   });
 });

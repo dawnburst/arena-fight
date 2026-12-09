@@ -35,9 +35,13 @@ export function getE2ESeed() {
 
 // `?e2e=1&renderer=headless`: run Phaser without drawing (logic + physics only)
 // so the play harness can simulate stats-only runs much faster than real time.
+// `renderer=canvas` forces the Canvas renderer (to verify WebGL-free fallbacks).
 export function getE2ERendererType(Phaser) {
   if (!isE2EEnabled()) return null;
-  return queryParam('renderer') === 'headless' ? Phaser.HEADLESS : null;
+  const renderer = queryParam('renderer');
+  if (renderer === 'headless') return Phaser.HEADLESS;
+  if (renderer === 'canvas') return Phaser.CANVAS;
+  return null;
 }
 
 // Must run before Phaser boots so every random roll in the run is seeded.
