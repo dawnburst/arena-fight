@@ -251,7 +251,7 @@ export function installTestHooks(game) {
   const errors = captureErrors();
   // Counts Phaser RESIZE events (AF-0048: one window resize must emit <= 1).
   let resizeCount = 0;
-  game.scale.on('resize', () => {
+  game.scale?.on?.('resize', () => {
     resizeCount += 1;
   });
   window.__arena = {
