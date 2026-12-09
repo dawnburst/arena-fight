@@ -73,8 +73,10 @@ rebuttal of the adversary's strongest argument. Otherwise **reject** with a
 reason, or mark **needs-owner** (save schema / dependencies, or a vision
 question this file does not settle).
 
-**Merge class:** `auto` for bug fixes, UI/UX fixes, text/layout and docs/backlog;
-`owner` for mechanics, balance/tuning, new features and removals. Unsure → `owner`.
+**Merge class:** `auto` for bug fixes, UI/UX fixes, text/layout, docs/backlog,
+and small balance tweaks (only existing `src/config.js` numbers, each within
+±20%; DESIGN.md D1). `owner` for mechanics, other balance/tuning (including
+`src/catalog.js` stats), new features and removals. Unsure → `owner`.
 
 ## Calibration examples (from the first harness runs, 2026-11-30)
 
