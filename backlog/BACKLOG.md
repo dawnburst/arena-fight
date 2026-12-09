@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0052 | ux | Player is hard to see on the dark hell-arena floor (boss waves) | approved | 18 | owner | P3 | — |
 | AF-0051 | bug | Save primitives are not type-checked (wallet, volumes, checkpoint) | rejected | 14 | — | — | — |
 | AF-0050 | bug | Never destroy a save the game cannot read (corrupt or newer-version saves) | needs-owner | 20 | owner | P2 | — |
 | AF-0049 | ux | Auto-open the pause menu when the window loses focus or the tab is hidden | rejected | 15 | — | — | — |
