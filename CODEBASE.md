@@ -140,7 +140,7 @@ Phaser after the canvas has been focused by that first click.
 
 On touch devices (phones/tablets) the game auto-switches to on-screen **twin-stick**
 controls: left stick moves, right stick aims and auto-fires, plus dash, pause, and
-weapon-switch buttons. The game is landscape-only there — a "rotate your device"
+a weapon-switch (SW) button that shows only with a two-weapon loadout. The game is landscape-only there — a "rotate your device"
 overlay shows and the game loop sleeps while held in portrait. Desktop/web is
 unchanged. Touch mode is auto-detected (`pointer: coarse`) and overridable in
 `SettingsScene` (Auto / On / Off, persisted as `Save.settings.touchControls`).
