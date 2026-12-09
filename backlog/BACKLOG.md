@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0106 | bug | Without WebGL the Canvas renderer drops every tint cue (windup flashes, hit flash, dasher colour) | rejected | 15 | — | — | — |
 | AF-0105 | ux | Boss charge telegraph line is below 3:1 contrast on the hell arena | rejected | 19 | — | — | — |
 | AF-0104 | balance | Lucky Charm (legendary, 15,000) earns less than Pocket Wallet (common, 900) | approved | 19 | owner | P3 | — |
 | AF-0103 | bug | Bullets, enemy shots and coins hit 4-11 px up-left of where they're drawn (stray `setOffset(-r, -r)`) | approved | 22 | owner | P2 | — |
