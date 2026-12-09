@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0089 | bug | Twin Pulse homing shot stops homing at low frame rates | approved | 21 | auto | P3 | — |
 | AF-0088 | ux | Eagle Eye text promises +25% lifetime that Shotgun, Beam and Sniper never get | approved | 20 | auto | P3 | — |
 | AF-0087 | ux | Boomerang Store text promises a click recall that touch does not have | rejected | 17 | — | — | — |
 | AF-0086 | bug | The Boomerang can vanish mid-air before it returns | approved | 19 | owner | P3 | — |
