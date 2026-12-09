@@ -11,7 +11,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
 | AF-0056 | ux | First visit shows a blank canvas with no loading indicator | approved | 21 | auto | P3 | — |
-| AF-0055 | bug | A failed music download freezes boot (blank screen forever) | approved | 20 | auto | P2 | — |
+| AF-0055 | bug | A failed music download freezes boot (blank screen forever) | in-review | 20 | auto | P2 | #188 |
 | AF-0054 | ux | No SFX throttle or voice limit; the master output clips | rejected | 15 | — | — | — |
 | AF-0053 | bug | Every coin pickup plays its sound twice | done | 21 | auto | P2 | #185 |
 | AF-0052 | ux | Player is hard to see on the dark hell-arena floor (boss waves) | in-review | 18 | owner | P3 | #182 |
