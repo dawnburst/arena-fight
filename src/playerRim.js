@@ -19,6 +19,8 @@ const OFFSETS = [
   [1, 1],
 ];
 
+const POST_UPDATE = 'postupdate'; // Phaser.Scenes.Events.POST_UPDATE
+
 export function playerRimEnabled(cfg) {
   return !!cfg && cfg.enabled !== false && cfg.thickness > 0;
 }
@@ -27,13 +29,16 @@ function hex6(color) {
   return (color & 0xffffff).toString(16).padStart(6, '0');
 }
 
+// The silhouette cache is bounded (<= 48 frames per skin, 64x64 each) and
+// intentionally never freed: it is reused across boss waves and runs.
 // Returns the texture key of a flat-`color` silhouette of `texKey`, creating and
 // caching it on first use. Falls back to the source key if it cannot be built
 // (the rim then simply hides behind the sprite instead of throwing).
 export function silhouetteKey(scene, texKey, frameName, color) {
   const key = `rim-${hex6(color)}-${texKey}`;
   const textures = scene.textures;
-  if (!textures || textures.exists(key)) return textures?.exists(key) ? key : texKey;
+  if (!textures) return texKey;
+  if (textures.exists(key)) return key;
   try {
     const frame = textures.getFrame(texKey, frameName);
     const src = frame?.source?.image;
@@ -67,7 +72,7 @@ export function createPlayerRim(scene, sprite, cfg) {
   const rim = {
     copies,
     // Mirrors frame, flip, scale, alpha, visibility and position of the player.
-    sync() {
+    sync: () => {
       const key = silhouetteKey(scene, sprite.texture.key, sprite.frame?.name, cfg.color);
       for (const { copy, dx, dy } of copies) {
         if (copy.texture?.key !== key) copy.setTexture(key);
@@ -78,11 +83,16 @@ export function createPlayerRim(scene, sprite, cfg) {
         copy.setVisible(sprite.visible);
       }
     },
-    destroy() {
-      for (const { copy } of copies) copy.destroy();
-      copies.length = 0;
-    },
   };
+  // Arcade moves the sprite in its own POST_UPDATE (after the scene update), so
+  // sync after that or the rim trails the player by a frame while moving/dashing.
+  // Registered after the physics plugin's listener, so it runs later.
+  rim.destroy = () => {
+    scene.events?.off(POST_UPDATE, rim.sync);
+    for (const { copy } of copies) copy.destroy();
+    copies.length = 0;
+  };
+  scene.events?.on(POST_UPDATE, rim.sync);
   rim.sync();
   return rim;
 }

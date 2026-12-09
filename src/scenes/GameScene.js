@@ -1554,7 +1554,6 @@ export default class GameScene extends Phaser.Scene {
     else if (moving) pose = Math.floor(time / 140) % 2 === 0 ? 'walk1' : 'walk2';
 
     this.player.sprite.setTexture(this.playerFrameKey(this.player.facing, pose));
-    this.playerRim?.sync();
 
     const shooting = time < this.player.shootUntil;
     this.player.barrel.setScale(PLAYER_WEAPON_SCALE * (shooting ? 1.08 : 1));
