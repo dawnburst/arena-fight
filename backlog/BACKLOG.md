@@ -10,7 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
-| AF-0045 | ux | Mobile: the SW (switch weapon) touch button shows with a one-weapon loadout | approved | 20 | auto | P3 | — |
+| AF-0045 | ux | Mobile: the SW (switch weapon) touch button shows with a one-weapon loadout | in-review | 20 | auto | P3 | #169 |
 | AF-0044 | tech | Harness: the fighter bot never switches weapons, so slot-2 weapons are never exercised | rejected | 16 | — | — | — |
 | AF-0043 | bug | Quick Draw and Glass Cannon do nothing for Burst | in-review | 21 | auto | P2 | #168 |
 | AF-0042 | bug | No victory feedback on killing The Annihilator; "FINAL BOSS" shown again from wave 110 | rejected | 14 | — | — | — |
