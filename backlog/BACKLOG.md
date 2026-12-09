@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0066 | ux | SFX volume has no keyboard control; volume keys are never shown | approved | 19 | owner | P3 | — |
 | AF-0065 | ux | Touch MENU tap during a tutorial panel also dismisses the panel | rejected | 16 | — | — | — |
 | AF-0064 | bug | Loadout edits are lost on BACK (and on a mobile rotation) | done | 22 | auto | P2 | #214 |
 | AF-0063 | ux | Tutorial gives no hint that Esc / P / the touch "||" button leaves it | rejected | 17 | — | — | — |
