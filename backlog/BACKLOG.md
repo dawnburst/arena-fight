@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0072 | bug | Pause SETTINGS opened by keyboard lands on "‹ BACK" | approved | 20 | auto | P3 | — |
 | AF-0071 | bug | Pause-time correction for enemy, boss, projectile and run-time deadlines | rejected | — | — | — | — |
 | AF-0070 | bug | Pausing drains the shield and gift buffs | approved | 22 | auto | P2 | — |
 | AF-0069 | ux | Text is soft on high-DPI screens | rejected | 14 | — | — | — |
