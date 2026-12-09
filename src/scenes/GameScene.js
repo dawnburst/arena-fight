@@ -16,6 +16,7 @@ import {
   backgroundPath,
   resolveBackground,
 } from '../backgrounds.js';
+import { pickGravityWellCenter } from '../bossGeometry.js';
 import { buildRuntimeStats, getWeapon, MODS, WEAPONS } from '../catalog.js';
 import { CFG } from '../config.js';
 import { BOSS_SPRITES, ENEMY_SPRITES, RUNE_PROWLER_SPRITES } from '../enemies.js';
@@ -2816,9 +2817,14 @@ export default class GameScene extends Phaser.Scene {
     const px = this.player.sprite.x;
     const py = this.player.sprite.y;
     const margin = p.radius * 0.5;
-    const angle = Math.random() * Math.PI * 2;
-    const cx = Phaser.Math.Clamp(px + Math.cos(angle) * p.spawnDist, margin, this.arenaW - margin);
-    const cy = Phaser.Math.Clamp(py + Math.sin(angle) * p.spawnDist, margin, this.arenaH - margin);
+    const { x: cx, y: cy } = pickGravityWellCenter({
+      px,
+      py,
+      arenaW: this.arenaW,
+      arenaH: this.arenaH,
+      spawnDist: p.spawnDist,
+      margin,
+    });
     // Telegraph: gray, harmless ring + core that cannot hit the player yet.
     const ring = this.add
       .circle(cx, cy, p.radius, 0x9e9e9e, 0.1)
