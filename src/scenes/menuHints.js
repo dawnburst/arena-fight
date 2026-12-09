@@ -9,7 +9,7 @@ export function storeHint(touch) {
 export function loadoutHint(touch) {
   return touch
     ? 'tap ◀/▶ to change  •  use SW in-game to swap weapons'
-    : '↑/↓ slot  •  ←/→ cycle  •  enter start run  •  B back  •  swap weapons in-game with C';
+    : '↑/↓ slot  •  ←/→ cycle  •  enter start run  •  B back (saved)  •  swap weapons in-game with C';
 }
 
 export function achievementsHint(touch) {
