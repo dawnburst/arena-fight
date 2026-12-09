@@ -45,7 +45,7 @@ export const TUTORIAL_SCRIPT = [
   {
     id: 'combo',
     title: 'COMBO',
-    body: 'Chaining kills without getting hit raises your combo (top-right).\nA higher combo multiplies both score and coins.',
+    body: 'Chaining kills without getting hit raises your combo (top-right).\nA higher combo boosts score and coins.',
     task: 'Destroy all 3 targets',
     success: 'Combo x3! Keep your chains alive for big rewards.',
     goal: { type: 'combo', amount: 3 },

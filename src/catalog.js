@@ -85,7 +85,7 @@ export const WEAPONS = [
     name: 'Beam',
     tier: 'epic',
     price: 8500,
-    description: 'Continuous fast stream. (Phase 1: very fast fire rate.)',
+    description: 'Continuous fast stream.',
     fire: { rateMs: 60, angles: [0], bulletMods: { speedMult: 1.4, lifetimeMsOverride: 600 } },
   },
   {
@@ -93,7 +93,7 @@ export const WEAPONS = [
     name: 'Plasma Cannon',
     tier: 'legendary',
     price: 16000,
-    description: 'Slow, explodes on hit (60px AOE).',
+    description: 'Slow projectile, explodes on hit (60px AOE).',
     fire: {
       rateMs: 385,
       angles: [0],
@@ -117,7 +117,7 @@ export const MODS = [
     name: 'Quick Draw',
     tier: 'common',
     price: 600,
-    description: '-10% fire rate.',
+    description: '+11% fire rate.',
     apply: (ctx) => {
       ctx.fireRateMult *= 0.9;
     },
@@ -209,7 +209,7 @@ export const MODS = [
     name: 'Lucky Charm',
     tier: 'legendary',
     price: 15000,
-    description: '10% chance for double coin drops, and gifts appear 10% more often.',
+    description: '10% chance for double coin drops, and gifts appear 11% more often.',
     apply: (ctx) => {
       ctx.luckyChance = 0.1;
       ctx.giftRateMult *= 0.9; // shorter gift spawn delay => more frequent gifts
