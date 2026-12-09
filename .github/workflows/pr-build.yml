@@ -26,6 +26,7 @@ jobs:
             src:
               - 'src/**'
               - 'test/**'
+              - 'e2e/**'
               - 'scripts/**'
               - 'public/**'
               - 'index.html'
