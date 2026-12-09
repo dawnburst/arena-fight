@@ -242,6 +242,7 @@ export default class StoreScene extends Phaser.Scene {
   }
 
   setTab(tab) {
+    if (this.confirmReset) return; // reset prompt swallows input
     if (this.tab === tab) return;
     playSfx(this, 'uiMove');
     this.tab = tab;
@@ -266,6 +267,7 @@ export default class StoreScene extends Phaser.Scene {
   // purchase. Deferred a tick because refresh() destroys and rebuilds the row
   // objects, including the one whose pointer event is firing.
   selectRow(index, buy) {
+    if (this.confirmReset) return; // reset prompt swallows input
     if (this.pendingBuy) return; // a confirm dialog is open
     this.time.delayedCall(0, () => {
       const idx = Phaser.Math.Clamp(index, 0, this.entries.length - 1);
@@ -296,6 +298,9 @@ export default class StoreScene extends Phaser.Scene {
   setResetPrompt(visible) {
     this.confirmReset = visible;
     this.confirmBackdrop.setVisible(visible);
+    // Swallow pointer input over the list while shown (no click-to-cancel).
+    if (visible) this.confirmBackdrop.setInteractive();
+    else this.confirmBackdrop.disableInteractive();
     this.confirmText.setVisible(visible);
   }
 
