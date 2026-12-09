@@ -10,7 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
-| AF-0059 | bug | Hexweaver gravity well can spawn on top of a player near an arena edge | approved | 20 | auto | P3 | — |
+| AF-0059 | bug | Hexweaver gravity well can spawn on top of a player near an arena edge | in-review | 20 | auto | P3 | #200 |
 | AF-0058 | bug | Store reset prompt lets mouse clicks through (hidden purchases) | done | 22 | auto | P3 | #197 |
 | AF-0057 | ux | Store reset prompt says "wipe wallet + items" but erases the whole save | done | 22 | auto | P3 | #194 |
 | AF-0056 | ux | First visit shows a blank canvas with no loading indicator | done | 21 | auto | P3 | #189 |
