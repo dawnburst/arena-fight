@@ -24,6 +24,29 @@ describe('volumeKeyAction', () => {
     }
   });
 
+  it('lets the typed character win over the physical code', () => {
+    expect(volumeKeyAction({ key: '+', code: 'BracketRight' })).toEqual({
+      target: 'music',
+      delta: 0.05,
+    });
+    expect(volumeKeyAction({ key: '=', code: 'BracketRight' })).toEqual({
+      target: 'music',
+      delta: 0.05,
+    });
+    expect(volumeKeyAction({ key: '-', code: 'BracketLeft' })).toEqual({
+      target: 'music',
+      delta: -0.05,
+    });
+    expect(volumeKeyAction({ key: ']', code: 'Backslash' })).toEqual({
+      target: 'sfx',
+      delta: 0.05,
+    });
+    expect(volumeKeyAction({ key: 'ü', code: 'BracketLeft' })).toEqual({
+      target: 'sfx',
+      delta: -0.05,
+    });
+  });
+
   it('ignores unrelated keys', () => {
     for (const e of [{ key: 'a' }, { key: 'Enter' }, { key: ' ', code: 'Space' }, {}, null]) {
       expect(volumeKeyAction(e)).toBeNull();
