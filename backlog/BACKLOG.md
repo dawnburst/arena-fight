@@ -10,7 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
-| AF-0062 | bug | Buying the last weapon does not unlock Arsenal until a later run ends | in-review | 20 | auto | P3 | #210 |
+| AF-0062 | bug | Buying the last weapon does not unlock Arsenal until a later run ends | done | 20 | auto | P3 | #210 |
 | AF-0061 | ux | Game-over "You'll continue from Wave N" line is cramped | rejected | 17 | — | — | — |
 | AF-0060 | ux | Tutorial DASH step has no touch instruction | done | 22 | auto | P3 | #206 |
 | AF-0059 | bug | Hexweaver gravity well can spawn on top of a player near an arena edge | done | 20 | auto | P3 | #200 |
