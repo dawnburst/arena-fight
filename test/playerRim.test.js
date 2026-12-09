@@ -75,6 +75,7 @@ function fakeScene() {
   const created = [];
   const canvases = {};
   const calls = [];
+  const listeners = {};
   const ctx = {
     clearRect: () => {},
     drawImage: (...a) => calls.push(['drawImage', ...a]),
@@ -88,6 +89,15 @@ function fakeScene() {
   };
   return {
     created,
+    listeners,
+    events: {
+      on: (e, f) => {
+        listeners[e] = [...(listeners[e] || []), f];
+      },
+      off: (e, f) => {
+        listeners[e] = (listeners[e] || []).filter((g) => g !== f);
+      },
+    },
     canvases,
     calls,
     textures: {
@@ -159,6 +169,19 @@ describe('createPlayerRim', () => {
       expect(c.flipX).toBe(true);
       expect(c.alpha).toBe(0.3);
     }
+  });
+
+  it('syncs on postupdate (after physics moves the body) and unhooks on destroy', () => {
+    const scene = fakeScene();
+    const player = fakeSprite();
+    const rim = createPlayerRim(scene, player, { enabled: true, color: 1, thickness: 2 });
+    expect(scene.listeners.postupdate).toHaveLength(1);
+    // scene update ran, then physics postUpdate moved the sprite, then POST_UPDATE fires
+    player.x = 340;
+    for (const f of scene.listeners.postupdate) f();
+    for (const c of scene.created) expect(Math.abs(c.x - 340)).toBeLessThanOrEqual(2);
+    rim.destroy();
+    expect(scene.listeners.postupdate).toHaveLength(0);
   });
 
   it('is null (nothing drawn) when disabled or zero thickness', () => {
