@@ -10,6 +10,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0087 | ux | Boomerang Store text promises a click recall that touch does not have | rejected | 17 | — | — | — |
+| AF-0086 | bug | The Boomerang can vanish mid-air before it returns | approved | 19 | owner | P3 | — |
 | AF-0085 | bug | Plasma splash vs the shielded enemy depends on world direction | approved | 18 | owner | P3 | — |
 | AF-0084 | bug | A 30 s gift Glass Cannon permanently costs a heart | approved | 21 | owner | P3 | — |
 | AF-0083 | bug | Teleporter blink can land on the player near walls and corners | approved | 21 | auto | P2 | — |
