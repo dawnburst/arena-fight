@@ -244,7 +244,7 @@ Mods are passive effects. The player equips up to 2 from `ownedMods`.
 
 | ID | Name | Tier | Effect | Price |
 |---|---|---|---|---|
-| `quick-draw` | Quick Draw | Common | -10% fire rate | 80 |
+| `quick-draw` | Quick Draw | Common | +11% fire rate | 80 |
 | `pocket-wallet` | Pocket Wallet | Common | +20% coin drops | 120 |
 | `stride` | Stride | Common | +10% move speed | 100 |
 | `steel-plate` | Steel Plate | Uncommon | +1 max HP | 260 |
@@ -335,7 +335,7 @@ Buttons are clickable AND keyboard-shortcut: S, L, R.
 │            400ms · 3 bullets at ±25° / 0°    │
 │                                              │
 │   Mod 1:   < Quick Draw >                    │
-│            -10% fire rate                    │
+│            +11% fire rate                    │
 │                                              │
 │   Mod 2:   < (empty) >                       │
 │                                              │
@@ -409,7 +409,7 @@ Each mod has:
   name: 'Quick Draw',
   tier: 'common',
   price: 80,
-  description: '-10% fire rate',
+  description: '+11% fire rate',
   apply: (ctx) => { ctx.fireRateMult *= 0.9; }
 }
 ```
