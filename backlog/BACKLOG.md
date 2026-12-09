@@ -10,9 +10,9 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
-| AF-0045 | ux | Mobile: the SW (switch weapon) touch button shows with a one-weapon loadout | in-review | 20 | auto | P3 | #169 |
+| AF-0045 | ux | Mobile: the SW (switch weapon) touch button shows with a one-weapon loadout | done | 20 | auto | P3 | #169 |
 | AF-0044 | tech | Harness: the fighter bot never switches weapons, so slot-2 weapons are never exercised | rejected | 16 | — | — | — |
-| AF-0043 | bug | Quick Draw and Glass Cannon do nothing for Burst | in-review | 21 | auto | P2 | #168 |
+| AF-0043 | bug | Quick Draw and Glass Cannon do nothing for Burst | done | 21 | auto | P2 | #168 |
 | AF-0042 | bug | No victory feedback on killing The Annihilator; "FINAL BOSS" shown again from wave 110 | rejected | 14 | — | — | — |
 | AF-0041 | ux | Normal-wave player bullets are low-contrast dark-grey dots on the grass | rejected | 17 | — | — | — |
 | AF-0040 | ux | Mobile HUD: HP hearts and secondary text render at ~8-10 CSS px on phones | done | 18 | auto | P3 | #162 |
