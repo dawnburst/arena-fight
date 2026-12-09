@@ -37,7 +37,7 @@ export const TUTORIAL_SCRIPT = [
   {
     id: 'dash',
     title: 'DASH',
-    body: 'Press Space to dash a short distance.\nYou are briefly invulnerable while dashing — use it to dodge.',
+    body: 'Press Space to dash a short distance.\nOn touch, tap the DASH button.\nYou are briefly invulnerable while dashing — use it to dodge.',
     task: 'Perform a dash',
     success: 'Dash unlocked!',
     goal: { type: 'dash', amount: 1 },
