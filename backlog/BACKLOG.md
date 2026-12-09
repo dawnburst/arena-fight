@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0076 | ux | Keyboard movement in touch mode on a tablet with a keyboard | rejected | 17 | — | — | — |
 | AF-0075 | ux | Menu-only display fix for stats behind the checkpoint | rejected | 17 | — | — | — |
 | AF-0074 | bug | GameScene-only flush-once of the run record on page hide | rejected | 14 | — | — | — |
 | AF-0073 | bug | An unclean exit mid-run loses the run's stats and achievements | needs-owner | 18 | owner | P2 | — |
