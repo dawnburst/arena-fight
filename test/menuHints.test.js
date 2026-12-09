@@ -14,7 +14,7 @@ describe('menuHints', () => {
       '↑/↓ select  •  enter to buy  •  tab/←→ switch  •  B back  •  R reset',
     );
     expect(loadoutHint(false)).toBe(
-      '↑/↓ slot  •  ←/→ cycle  •  enter start run  •  B back  •  swap weapons in-game with C',
+      '↑/↓ slot  •  ←/→ cycle  •  enter start run  •  B back (saved)  •  swap weapons in-game with C',
     );
     expect(achievementsHint(false)).toBe(
       '←/→/↑/↓ select  •  enter details  •  tab switch  •  B back',

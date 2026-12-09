@@ -290,6 +290,9 @@ export default class LoadoutScene extends Phaser.Scene {
       const idx = Math.max(0, choices.indexOf(cur));
       this.modIds[slot] = choices[(idx + dir + choices.length) % choices.length];
     }
+    // Save on every change so BACK and a resize restart (which reloads from the
+    // save) keep the picks. setLoadout still refuses an unowned skin.
+    Save.setLoadout(this.weaponIds, this.modIds, this.skinId);
     this.refresh();
   }
 
