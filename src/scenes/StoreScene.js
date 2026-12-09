@@ -109,14 +109,28 @@ export default class StoreScene extends Phaser.Scene {
       color: '#666',
     });
 
+    // Full-canvas dark backdrop so no row/price text shows through or beside the
+    // prompt on any tab.
+    this.confirmBackdrop = this.add
+      .rectangle(
+        this.scale.width / 2,
+        this.scale.height / 2,
+        this.scale.width,
+        this.scale.height,
+        0x000000,
+        1,
+      )
+      .setDepth(1300)
+      .setVisible(false);
     this.confirmText = this.add
       .text(
         this.scale.width / 2,
         this.scale.height / 2,
-        'RESET SAVE — wipe wallet + items?\n  Y confirm  ·  N cancel',
-        { ...style, fontSize: '20px', color: '#ff5252', align: 'center' },
+        'RESET ALL PROGRESS?\nErases everything, including settings.\nCannot be undone.\nY confirm  ·  N cancel',
+        { ...style, fontSize: '18px', color: '#ff5252', align: 'center', lineSpacing: 4 },
       )
       .setOrigin(0.5)
+      .setDepth(1310)
       .setVisible(false);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.shutdown, this);
@@ -279,6 +293,12 @@ export default class StoreScene extends Phaser.Scene {
     this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this);
   }
 
+  setResetPrompt(visible) {
+    this.confirmReset = visible;
+    this.confirmBackdrop.setVisible(visible);
+    this.confirmText.setVisible(visible);
+  }
+
   onKey(event) {
     if (this.pendingBuy) {
       if (event.key === 'y' || event.key === 'Y' || event.key === 'Enter') this.confirmBuy();
@@ -289,12 +309,10 @@ export default class StoreScene extends Phaser.Scene {
     if (this.confirmReset) {
       if (event.key === 'y' || event.key === 'Y') {
         Save.reset();
-        this.confirmReset = false;
-        this.confirmText.setVisible(false);
+        this.setResetPrompt(false);
         this.refresh();
       } else if (event.key === 'n' || event.key === 'N' || event.key === 'Escape') {
-        this.confirmReset = false;
-        this.confirmText.setVisible(false);
+        this.setResetPrompt(false);
       }
       return;
     }
@@ -303,8 +321,7 @@ export default class StoreScene extends Phaser.Scene {
       return;
     }
     if (event.key === 'r' || event.key === 'R') {
-      this.confirmReset = true;
-      this.confirmText.setVisible(true);
+      this.setResetPrompt(true);
       return;
     }
     if (event.key === 'Tab' || event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
