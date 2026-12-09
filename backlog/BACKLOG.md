@@ -10,8 +10,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
-| AF-0047 | bug | Pocket Wallet gives no extra coins at combo x1 and x2 | in-review | 21 | auto | P2 | #172 |
-| AF-0046 | ux | Store and tutorial texts misdescribe behaviour (Quick Draw, Lucky Charm, Beam, Plasma, combo tutorial) | approved | 21 | auto | P3 | — |
+| AF-0047 | bug | Pocket Wallet gives no extra coins at combo x1 and x2 | done | 21 | auto | P2 | #172 |
+| AF-0046 | ux | Store and tutorial texts misdescribe behaviour (Quick Draw, Lucky Charm, Beam, Plasma, combo tutorial) | done | 21 | auto | P3 | #173 |
 | AF-0045 | ux | Mobile: the SW (switch weapon) touch button shows with a one-weapon loadout | done | 20 | auto | P3 | #169 |
 | AF-0044 | tech | Harness: the fighter bot never switches weapons, so slot-2 weapons are never exercised | rejected | 16 | — | — | — |
 | AF-0043 | bug | Quick Draw and Glass Cannon do nothing for Burst | done | 21 | auto | P2 | #168 |
