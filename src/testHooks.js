@@ -249,7 +249,27 @@ export function readMissingTextures(game) {
 export function installTestHooks(game) {
   if (!isE2EEnabled()) return;
   const errors = captureErrors();
+  // Counts Phaser RESIZE events (AF-0048: one window resize must emit <= 1).
+  let resizeCount = 0;
+  game.scale.on('resize', () => {
+    resizeCount += 1;
+  });
   window.__arena = {
+    get resizeCount() {
+      return resizeCount;
+    },
+    // Size info for the responsive-canvas checks: logical game size, the canvas
+    // as laid out (CSS px), the displayed height Phaser reports, and the live
+    // GameScene HUD scale (null outside a run).
+    viewportInfo() {
+      const rect = game.canvas.getBoundingClientRect();
+      return {
+        game: { width: game.scale.width, height: game.scale.height },
+        rect: { width: rect.width, height: rect.height },
+        displayHeight: game.scale.displaySize.height,
+        hudScale: activeGameScene(game)?.hudScale ?? null,
+      };
+    },
     get ready() {
       return true;
     },
