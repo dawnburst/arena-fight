@@ -209,6 +209,23 @@ export function evaluateAchievements(ctx, unlockedIds = []) {
   return newly;
 }
 
+// Evaluation used by the Store after a weapon purchase: there is no run, so
+// only checks that read persisted state (e.g. Arsenal) can pass; run-only
+// checks need `ctx.run` and return false.
+export function evaluateStoreUnlocks(save) {
+  return evaluateAchievements({ stats: save?.stats || {}, save }, save?.achievements || []);
+}
+
+// One short line for the Store hint bar: first unlock by name, plus a count
+// when several land at once.
+export function storeUnlockMessage(ids) {
+  const tiers = (ids || []).map((id) => TIER_BY_ID[id]).filter(Boolean);
+  if (!tiers.length) return '';
+  const points = tiers.reduce((sum, t) => sum + t.points, 0);
+  const name = tiers.length === 1 ? tiers[0].name : `${tiers[0].name} +${tiers.length - 1} more`;
+  return `Achievement unlocked — ${name} +${points} pts`;
+}
+
 // Current numeric progress toward a single tier's target (clamped). Used by the
 // gallery detail popup's progress bar.
 export function tierProgress(ctx, tier) {
