@@ -232,7 +232,7 @@ IntroScene ──tap/Enter──▶ MainMenuScene ◀─────────
 Notes:
 - On death, `GameScene.endGame()` calls `finalizeRun()` (records the run + achievements) immediately, then after 400ms `scene.start('MainMenuScene', { gameOver: true, score, wave, coinsEarned, walletSaved, summary, newAchievements })`.
 - `MainMenuScene` keeps that payload as `gameOverData` and forwards it (plus `returnScene`, `startWave`) to Store/Loadout/Achievements so returning re-renders the game-over view. Nothing is persisted on re-entry, so there is no double-credit risk.
-- `LoadoutScene` writes the loadout to save on `Enter` then starts `GameScene` with `{ tutorial: false, startWave }`.
+- `LoadoutScene` saves the loadout on every change (`cycle()` → `Save.setLoadout`), so `B`/`Esc`/BACK and resize restarts keep the picks; `Enter` then starts `GameScene` with `{ tutorial: false, startWave }`.
 - `GameScene.create(data)` reads the loadout (`computeRuntime`) and `data.startWave` / `data.tutorial` / `data.demo`.
 
 ### 5.3 Per-frame data flow in `GameScene.update(time, delta)`
@@ -403,7 +403,7 @@ The HUD's top-right "N left" bar tracks wave progress (hidden on boss waves).
 `LoadoutScene`:
 - Five slots: `WEAPON 1`, `WEAPON 2`, `EQUIPMENT 1`, `EQUIPMENT 2`, `SKIN`. `↑/↓` slot, `←/→` cycle (touch: tap slot + ◀/▶).
 - Weapon choices from `ownedWeapons`; mod choices `[null, ...ownedMods minus the other slot's mod]`; skin choices from `ownedSkins` (price-ordered).
-- `Enter` → `Save.setLoadout(weapons, mods, skin)` then `GameScene` with `{ tutorial: false, startWave }`. `B`/`Esc` → `data.returnScene`.
+- Every successful `cycle()` calls `Save.setLoadout(weapons, mods, skin)` (saved on change; an unowned skin is never saved). `Enter` → `GameScene` with `{ tutorial: false, startWave }`. `B`/`Esc` → `data.returnScene` without discarding edits (footer: "B back (saved)").
 
 ### 6.14 Save module
 
