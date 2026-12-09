@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0079 | bug | Touch mode can spawn the gift and shield pickups under the thumb controls | approved | 20 | auto | P3 | — |
 | AF-0078 | ux | Show the Splitter split and the Bomber death blast in the Monsters demo | rejected | 16 | — | — | — |
 | AF-0077 | bug | Monsters demo: the Bomber never respawns after self-detonating | approved | 22 | auto | P3 | — |
 | AF-0076 | ux | Keyboard movement in touch mode on a tablet with a keyboard | rejected | 17 | — | — | — |
