@@ -4080,10 +4080,10 @@ export default class GameScene extends Phaser.Scene {
   onPlayerCoin(_playerSprite, coin) {
     const value = coin.value || 1;
     coin.destroy();
-    playSfx(this, 'coin');
     // Tutorial coins are illustrative: count them for the step but don't touch
     // the real wallet or run total.
     if (this.tutorial) {
+      playSfx(this, 'coin');
       this.tutorialCoins = (this.tutorialCoins || 0) + value;
       return;
     }
