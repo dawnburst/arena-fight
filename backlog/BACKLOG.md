@@ -11,7 +11,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
 | AF-0065 | ux | Touch MENU tap during a tutorial panel also dismisses the panel | rejected | 16 | — | — | — |
-| AF-0064 | bug | Loadout edits are lost on BACK (and on a mobile rotation) | approved | 22 | auto | P2 | — |
+| AF-0064 | bug | Loadout edits are lost on BACK (and on a mobile rotation) | in-review | 22 | auto | P2 | #214 |
 | AF-0063 | ux | Tutorial gives no hint that Esc / P / the touch "||" button leaves it | rejected | 17 | — | — | — |
 | AF-0062 | bug | Buying the last weapon does not unlock Arsenal until a later run ends | done | 20 | auto | P3 | #210 |
 | AF-0061 | ux | Game-over "You'll continue from Wave N" line is cramped | rejected | 17 | — | — | — |
