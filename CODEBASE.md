@@ -385,7 +385,7 @@ The HUD's top-right "N left" bar tracks wave progress (hidden on boss waves).
 ### 6.11 Game over flow
 
 - `endGame()`: `gameOver = true`, cancel slow-mo, `exitBossMusic` + `exitBossBackground`, cancel boss action, `lose` SFX + death pose, pause physics, despawn pickups, end shield, `finalizeRun()`.
-- `finalizeRun()`: `buildRunSummary()` (wave, score, coins, duration, kills by type, bosses, longest combo, shots fired/hit, boss no-hit) → `Save.recordRun(...)` (stats only) → `evaluateAchievements` → `Save.unlockAchievements(new)`.
+- `finalizeRun()`: `buildRunSummary()` (wave, score, coins, duration, kills by type, bosses, longest combo, shots fired/hit, boss no-hit) → `Save.recordRun(...)` (stats only) → `evaluateAchievements` → `Save.unlockAchievements(new)`. The one persisted-state achievement (Arsenal) is also evaluated in `StoreScene` right after a weapon purchase (`evaluateStoreUnlocks`, no run ctx, so run-only ids cannot fire); the Store flashes the unlock in its hint line for 2.5 s.
 - After 400ms → `MainMenuScene` with `{ gameOver: true, score, wave, coinsEarned, walletSaved, summary, newAchievements }`. `MainMenuScene.createGameOverDetails` renders the results, the checkpoint line ("You'll continue from Wave N"), and the grey→colour badge reveal; its first button reads RETRY (or CONTINUE/NEW GAME when a checkpoint exists).
 - Leaving mid-run via the pause menu's QUIT (`exitToMainMenu`) also records the run (skipped in tutorial/demo).
 
@@ -587,7 +587,7 @@ Storage key: `arenaFight.save.v1`. Example value:
 
 Defaults on first launch: `wallet 0`, `ownedWeapons ['pistol']`, `ownedMods []`, `ownedSkins ['default']`, `loadout { weapon: 'pistol', weapons: ['pistol', null], mods: [null, null], skin: 'default' }`, the settings shown above, all stats 0, `achievements []`, `progress.checkpointWave 0`, `tutorialSeen false`.
 
-- `stats.*` and `achievements` (unlocked ids; tiered ids are `<id>-N`, definitions in `src/achievements.js`) are folded in by `Save.recordRun()` / `Save.unlockAchievements()` at run end. The game-over panel reads the per-run `summary`/`newAchievements` from the payload (accumulated in `GameScene.runStats`).
+- `stats.*` and `achievements` (unlocked ids; tiered ids are `<id>-N`, definitions in `src/achievements.js`) are folded in by `Save.recordRun()` / `Save.unlockAchievements()` at run end (`Save.unlockAchievements()` is also called by `StoreScene` after a weapon purchase completes Arsenal). The game-over panel reads the per-run `summary`/`newAchievements` from the payload (accumulated in `GameScene.runStats`).
 - `tutorialSeen` — set when the tutorial starts (§6.20).
 - `progress.checkpointWave` — highest boss wave cleared (0 = none); CONTINUE starts at `checkpointWave + 1`. Set only on a confirmed boss kill; monotonic, boss-wave-validated, capped at `CFG.boss.finalWave`.
 - `ownedSkins` / `loadout.skin` — cosmetic skins (`'default'` always owned).
