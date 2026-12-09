@@ -33,7 +33,7 @@ export function attachLoadingIndicator(scene) {
     loader.off('fileprogress', onFileProgress);
     loader.off('load', onFileDone);
     loader.off('loaderror', onFileDone);
-    loader.off('complete', destroy);
+    scene.events.off(Phaser.Scenes.Events.SHUTDOWN, destroy);
     for (const o of objects) o.destroy();
     objects = [];
   };
@@ -44,16 +44,21 @@ export function attachLoadingIndicator(scene) {
   // are several MB each, so fold in per-file download fractions as well.
   const partial = new Map();
   const total = loader.totalToLoad || loader.list.size;
+  let high = 0;
   const render = (value) => {
-    const v = Math.max(0, Math.min(1, value));
+    // Monotonic: the bar never moves backwards.
+    high = Math.max(high, Math.min(1, value));
+    const v = high;
     if (!fill) return;
     fill.setScale(v, 1);
     label.setText(`LOADING... ${Math.round(v * 100)}%`);
   };
   const current = () => {
+    // Only files still downloading contribute a fraction: Phaser emits
+    // `progress` (finished file already counted) before the per-file `load`.
     let sum = 0;
-    for (const f of partial.values()) sum += f;
-    return Math.max(loader.progress, loader.progress + sum / Math.max(1, total));
+    for (const f of loader.inflight?.entries || []) sum += partial.get(f.key) || 0;
+    return loader.progress + sum / Math.max(1, total);
   };
   const onProgress = () => render(current());
   const onFileProgress = (file, fraction) => {
