@@ -193,6 +193,7 @@ export default class GameScene extends Phaser.Scene {
     // Checkpoint continue: start the climb at an arbitrary wave (default 1).
     // Difficulty/boss cadence key off this.wave, so a mid-game start is scaled.
     this.startWave = Math.max(1, Math.floor(data.startWave) || 1);
+    this.coinCarry = 0;
     syncMusic(this);
     // Live arena dimensions: 800x600 on desktop, wider (height fixed at 600) on
     // mobile. Spawn/clamp/HUD code reads these so it self-adjusts after a resize.
@@ -4028,7 +4029,11 @@ export default class GameScene extends Phaser.Scene {
     // economy stays balanced while the multiplier can still climb to x50 for score.
     const comboBonus = Math.min(this.comboMultiplier, CFG.combo.effectScaleCap) - 1;
     const base = CFG.store.coinDropPerKillBase + comboBonus;
-    let amount = Math.max(1, Math.round(base * this.runtime.coinDropMult));
+    // Deterministic fractional carry so coinDropMult pays its full average
+    // (Math.round ate +20% at combo x1-x2). The carry is per-run, never saved.
+    const raw = base * this.runtime.coinDropMult + this.coinCarry;
+    let amount = Math.max(1, Math.floor(raw));
+    this.coinCarry = raw - amount;
     if (this.runtime.luckyChance > 0 && Math.random() < this.runtime.luckyChance) {
       amount *= 2;
     }
