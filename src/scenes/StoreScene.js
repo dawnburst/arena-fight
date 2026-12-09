@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { evaluateStoreUnlocks, storeUnlockMessage } from '../achievements.js';
 import { assetPath } from '../assetPath.js';
 import { playSfx, preloadSfx } from '../audio.js';
 import { MODS, TIER_COLORS, TIERS, WEAPONS } from '../catalog.js';
@@ -291,6 +292,7 @@ export default class StoreScene extends Phaser.Scene {
   }
 
   shutdown() {
+    this.hintTimer = null;
     this.input.keyboard.off('keydown', this.onKey, this);
     this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this);
   }
@@ -370,7 +372,23 @@ export default class StoreScene extends Phaser.Scene {
     if (this.tab === 'weapons') Save.buyWeapon(entry.id, entry.price);
     else Save.buyMod(entry.id, entry.price);
     playSfx(this, 'purchase');
+    if (this.tab === 'weapons') this.unlockAfterWeaponBuy();
     this.refresh();
+  }
+
+  // Collection achievements (Arsenal) read persisted save state, so evaluate
+  // right after a weapon buy instead of waiting for a later run to end.
+  unlockAfterWeaponBuy() {
+    const fresh = evaluateStoreUnlocks(Save.get());
+    if (!fresh.length) return;
+    Save.unlockAchievements(fresh);
+    this.hintText.setText(storeUnlockMessage(fresh));
+    this.hintTimer?.remove(false);
+    // Scene clock: dies with the scene, so nothing fires after shutdown.
+    this.hintTimer = this.time.delayedCall(2500, () => {
+      this.hintTimer = null;
+      this.hintText?.setText(storeHint(isTouchMode()));
+    });
   }
 
   // Skins: an owned-but-unequipped skin equips on click/tap; an unowned skin is
