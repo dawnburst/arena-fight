@@ -10,6 +10,7 @@ import { Save } from '../save.js';
 import { toggleFullscreen } from '../viewport.js';
 import { addTouchButton, coverBackground, isTouchMode } from './sceneUtils.js';
 import { settingsHint } from './settingsHint.js';
+import { volumeKeyAction } from './settingsKeys.js';
 
 export default class SettingsScene extends Phaser.Scene {
   constructor() {
@@ -181,14 +182,14 @@ export default class SettingsScene extends Phaser.Scene {
       this.toggleFullscreenSetting();
       return;
     }
-    if (event.key === '+' || event.key === '=') {
+    const volumeAction = volumeKeyAction(event);
+    if (volumeAction) {
       event.preventDefault?.();
-      this.setMusicVolume((Save.get().settings?.musicVolume ?? 0.55) + 0.05);
-      return;
-    }
-    if (event.key === '-' || event.key === '_') {
-      event.preventDefault?.();
-      this.setMusicVolume((Save.get().settings?.musicVolume ?? 0.55) - 0.05);
+      if (volumeAction.target === 'sfx') {
+        this.setSfxVolume((Save.get().settings?.sfxVolume ?? 0.75) + volumeAction.delta);
+      } else {
+        this.setMusicVolume((Save.get().settings?.musicVolume ?? 0.55) + volumeAction.delta);
+      }
     }
   }
 
@@ -250,6 +251,13 @@ export default class SettingsScene extends Phaser.Scene {
         color: '#ffffff',
       })
       .setOrigin(1, 0);
+
+    if (!isTouchMode()) {
+      // Key hints right of the slider; the 100% knob reaches x = 622, so start at 632.
+      const keyHintStyle = { ...style, fontSize: '14px', color: '#9ccc9c' };
+      this.add.text(sliderX + sliderWidth + 20, checkY + 5, '+/-', keyHintStyle);
+      this.add.text(sliderX + sliderWidth + 20, sfxCheckY + 5, '[/]', keyHintStyle);
+    }
 
     this.musicToggleZone = this.add
       .zone(x + 24, titleY - 4, 150, 34)
