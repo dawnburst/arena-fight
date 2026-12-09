@@ -331,7 +331,7 @@ export default class GameScene extends Phaser.Scene {
     // Touch controls: built only on touch devices. When null, every input path
     // below falls back to keyboard/mouse exactly as before.
     this.touchMode = touchActive();
-    this.touch = this.touchMode ? new TouchControls(this) : null;
+    this.touch = this.touchMode ? new TouchControls(this, { hasSwitch: !!this.weapons[1] }) : null;
 
     // Desktop (mouse) only: swap to the sniper-target reticle while in the arena.
     // crosshair is the fallback if the image fails to load. Reset on shutdown so
