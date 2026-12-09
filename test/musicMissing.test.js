@@ -4,6 +4,9 @@ import {
   enterBossMusic,
   exitBossMusic,
   MUSIC_KEY,
+  playSfx,
+  preloadMusic,
+  preloadSfx,
   syncMusic,
 } from '../src/audio.js';
 
@@ -78,5 +81,53 @@ describe('music with missing audio keys (AF-0055)', () => {
     expect(s.store.get(KEY).bossMode).toBe(true);
     exitBossMusic(s);
     expect(s.store.get(KEY).bossMode).toBe(false);
+  });
+});
+
+describe('music manager with all audio present', () => {
+  function unlockedScene() {
+    const s = makeScene(new Set([MUSIC_KEY, BOSS_MUSIC_KEY]));
+    s.sound.locked = false;
+    s.sound.play = vi.fn();
+    s.tweens.add = vi.fn(() => ({}));
+    s.load = { audio: vi.fn() };
+    return s;
+  }
+
+  it('starts the normal track and cross-fades to the boss track and back', () => {
+    const s = unlockedScene();
+    syncMusic(s);
+    const manager = s.store.get(KEY);
+    manager.tracks[0].play = vi.fn(() => {
+      manager.tracks[0].isPlaying = true;
+    });
+    syncMusic(s);
+    expect(manager.tracks[0].play).toHaveBeenCalled();
+
+    manager.bossTrack.play = vi.fn(() => {
+      manager.bossTrack.isPlaying = true;
+    });
+    enterBossMusic(s);
+    expect(manager.bossMode).toBe(true);
+    expect(manager.bossTrack.play).toHaveBeenCalled();
+    expect(s.tweens.add).toHaveBeenCalled();
+    syncMusic(s);
+
+    exitBossMusic(s);
+    expect(manager.bossMode).toBe(false);
+  });
+
+  it('preloads only missing music and sfx, and plays cached sfx', () => {
+    const s = unlockedScene();
+    s.cache.audio.exists = () => false;
+    preloadMusic(s);
+    preloadSfx(s);
+    expect(s.load.audio).toHaveBeenCalledWith(MUSIC_KEY, expect.any(String));
+    expect(s.load.audio).toHaveBeenCalledWith(BOSS_MUSIC_KEY, expect.any(String));
+    s.cache.audio.exists = () => true;
+    playSfx(s, 'coin');
+    expect(s.sound.play).toHaveBeenCalledWith('sfx-coin', expect.any(Object));
+    playSfx(s, 'nope');
+    expect(s.sound.play).toHaveBeenCalledTimes(1);
   });
 });
