@@ -10,6 +10,8 @@ const { Save } = await import('../src/save.js');
 
 const part = () => ({
   visible: false,
+  setInteractive: vi.fn(),
+  disableInteractive: vi.fn(),
   setVisible(v) {
     this.visible = v;
     return this;
@@ -22,6 +24,10 @@ function makeScene() {
   scene.confirmText = part();
   scene.confirmReset = false;
   scene.refresh = vi.fn();
+  scene.tryBuy = vi.fn();
+  scene.time = { delayedCall: vi.fn() };
+  scene.tab = 'weapons';
+  scene.selectedIndex = 0;
   return scene;
 }
 
@@ -54,5 +60,36 @@ describe('Store reset prompt', () => {
     expect(Save.reset).toHaveBeenCalledTimes(1);
     expect(shown(scene)).toEqual([false, false]);
     expect(scene.refresh).toHaveBeenCalled();
+  });
+
+  it.each([true, false])('selectRow(i, %s) is inert while the prompt is open', (buy) => {
+    key(scene, 'r');
+    scene.selectRow(2, buy);
+    expect(scene.time.delayedCall).not.toHaveBeenCalled();
+    expect(scene.tryBuy).not.toHaveBeenCalled();
+    expect(scene.selectedIndex).toBe(0);
+  });
+
+  it('setTab is ignored while the prompt is open', () => {
+    key(scene, 'r');
+    scene.setTab('mods');
+    expect(scene.tab).toBe('weapons');
+    expect(scene.refresh).not.toHaveBeenCalled();
+  });
+
+  it('selectRow schedules again once the prompt is closed', () => {
+    key(scene, 'r');
+    key(scene, 'n');
+    scene.selectRow(1, true);
+    expect(scene.time.delayedCall).toHaveBeenCalledTimes(1);
+  });
+
+  it('backdrop swallows pointer input only while shown', () => {
+    const b = scene.confirmBackdrop;
+    key(scene, 'r');
+    expect(b.setInteractive).toHaveBeenCalled();
+    expect(b.disableInteractive).not.toHaveBeenCalled();
+    key(scene, 'n');
+    expect(b.disableInteractive).toHaveBeenCalled();
   });
 });
