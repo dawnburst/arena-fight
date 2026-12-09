@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0049 | ux | Auto-open the pause menu when the window loses focus or the tab is hidden | rejected | 15 | — | — | — |
 | AF-0048 | bug | Touch canvas keeps the previous viewport's FIT size after a window resize | done | 23 | auto | P2 | #176 |
 | AF-0047 | bug | Pocket Wallet gives no extra coins at combo x1 and x2 | done | 21 | auto | P2 | #172 |
 | AF-0046 | ux | Store and tutorial texts misdescribe behaviour (Quick Draw, Lucky Charm, Beam, Plasma, combo tutorial) | done | 21 | auto | P3 | #173 |
