@@ -85,8 +85,9 @@ mode is detected automatically and can be forced on or off in Settings.
 
 The game is **responsive on mobile**: it keeps a fixed world height (600) and
 widens the arena to match your device's landscape aspect, so the play field fills
-the screen edge-to-edge with no black bars. **Fullscreen** is on by default and
-auto-enters on your first tap; press `F` (or the Settings row) to toggle it.
+the screen edge-to-edge with no black bars. **Fullscreen** is on by default on
+mobile and auto-enters on your first tap (desktop starts windowed); press `F`
+(or the Settings row) to toggle it.
 On touch screens the HP hearts, shield/gift status lines and the enemies-left
 counter scale up (up to 1.6×) so they stay readable on short phone screens.
 Desktop windowed play stays exactly 800×600 and unchanged.
