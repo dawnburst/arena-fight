@@ -105,8 +105,8 @@ describe('save', () => {
     expect(Save.get().settings.sfxVolume).toBe(0.1);
   });
 
-  it('fullscreen defaults to false and setFullscreen updates it', () => {
-    expect(Save.get().settings.fullscreen).toBe(false);
+  it('fullscreen defaults to null (device default) and setFullscreen updates it', () => {
+    expect(Save.get().settings.fullscreen).toBeNull();
     Save.setFullscreen(true);
     expect(Save.get().settings.fullscreen).toBe(true);
   });
@@ -202,7 +202,7 @@ describe('save', () => {
     localStorage.setItem('arenaFight.save.v1', JSON.stringify({ version: 999, wallet: 500 }));
     Save._clearCache();
     const state = Save.get();
-    expect(state.version).toBe(5);
+    expect(state.version).toBe(6);
     expect(state.wallet).toBe(0);
     expect(warnSpy).toHaveBeenCalled();
     warnSpy.mockRestore();
@@ -301,7 +301,7 @@ describe('save', () => {
       );
       Save._clearCache();
       const state = Save.get();
-      expect(state.version).toBe(5);
+      expect(state.version).toBe(6);
       expect(state.wallet).toBe(320);
       expect(state.ownedWeapons).toEqual(['pistol', 'shotgun']);
       expect(state.ownedMods).toEqual(['quick-draw']);
@@ -317,7 +317,7 @@ describe('save', () => {
       Save._clearCache();
       Save.get();
       const persisted = JSON.parse(localStorage.getItem('arenaFight.save.v1'));
-      expect(persisted.version).toBe(5);
+      expect(persisted.version).toBe(6);
       expect(persisted.wallet).toBe(99);
       expect(persisted.loadout.weapons).toEqual(['shotgun', null]);
     });
@@ -337,7 +337,7 @@ describe('save', () => {
       );
       Save._clearCache();
       const state = Save.get();
-      expect(state.version).toBe(5);
+      expect(state.version).toBe(6);
       expect(state.wallet).toBe(42);
       expect(state.loadout.weapons).toEqual(['burst', null]);
     });
@@ -352,7 +352,7 @@ describe('save', () => {
       // Provided key kept, sibling defaults backfilled.
       expect(state.settings.musicVolume).toBe(0.2);
       expect(state.settings.sfxVolume).toBe(0.75);
-      expect(state.settings.fullscreen).toBe(false);
+      expect(state.settings.fullscreen).toBeNull();
       expect(state.stats.runsPlayed).toBe(0);
     });
 
@@ -361,7 +361,7 @@ describe('save', () => {
       localStorage.setItem('arenaFight.save.v1', JSON.stringify([1, 2, 3]));
       Save._clearCache();
       const state = Save.get();
-      expect(state.version).toBe(5);
+      expect(state.version).toBe(6);
       expect(state.wallet).toBe(0);
       expect(warnSpy).toHaveBeenCalled();
       warnSpy.mockRestore();
@@ -378,7 +378,7 @@ describe('save', () => {
       );
       Save._clearCache();
       const state = Save.get();
-      expect(state.version).toBe(5);
+      expect(state.version).toBe(6);
       expect(state.wallet).toBe(50);
       expect(state.progress.checkpointWave).toBe(0);
     });
@@ -396,7 +396,7 @@ describe('save', () => {
       );
       Save._clearCache();
       const state = Save.get();
-      expect(state.version).toBe(5);
+      expect(state.version).toBe(6);
       const owned = new Set(state.achievements);
       // Preserved boolean id.
       expect(owned.has('first-blood')).toBe(true);
@@ -429,9 +429,44 @@ describe('save', () => {
       );
       Save._clearCache();
       const state = Save.get();
-      expect(state.version).toBe(5);
+      expect(state.version).toBe(6);
       expect(state.ownedSkins).toEqual(['default']);
       expect(state.loadout.skin).toBe('default');
+    });
+
+    it('v5 -> v6 turns the old stored fullscreen default (false) into the device default', () => {
+      localStorage.setItem(
+        'arenaFight.save.v1',
+        JSON.stringify({
+          version: 5,
+          wallet: 7,
+          settings: { fullscreen: false, musicVolume: 0.3 },
+        }),
+      );
+      Save._clearCache();
+      const state = Save.get();
+      expect(state.version).toBe(6);
+      expect(state.settings.fullscreen).toBeNull();
+      expect(state.settings.musicVolume).toBe(0.3);
+      expect(state.wallet).toBe(7);
+    });
+
+    it('v5 -> v6 keeps an explicit fullscreen on', () => {
+      localStorage.setItem(
+        'arenaFight.save.v1',
+        JSON.stringify({ version: 5, settings: { fullscreen: true } }),
+      );
+      Save._clearCache();
+      expect(Save.get().settings.fullscreen).toBe(true);
+    });
+
+    it('a v6 save keeps an explicit fullscreen off', () => {
+      localStorage.setItem(
+        'arenaFight.save.v1',
+        JSON.stringify({ version: 6, settings: { fullscreen: false } }),
+      );
+      Save._clearCache();
+      expect(Save.get().settings.fullscreen).toBe(false);
     });
   });
 
