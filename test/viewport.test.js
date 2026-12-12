@@ -19,6 +19,7 @@ vi.mock('phaser', () => ({
 
 const Phaser = (await import('phaser')).default;
 const {
+  fullscreenPreferred,
   mobileGameSize,
   resolveInitialScaleConfig,
   installViewport,
@@ -76,6 +77,20 @@ describe('resolveInitialScaleConfig', () => {
     expect(cfg.autoCenter).toBe(Phaser.Scale.CENTER_BOTH);
     expect(cfg.height).toBe(600);
     expect(cfg.width).toBe(1200);
+  });
+});
+
+describe('fullscreenPreferred', () => {
+  it('defaults on for touch/mobile and off for desktop when unset', () => {
+    expect(fullscreenPreferred(null, true)).toBe(true);
+    expect(fullscreenPreferred(undefined, true)).toBe(true);
+    expect(fullscreenPreferred(null, false)).toBe(false);
+    expect(fullscreenPreferred(undefined, false)).toBe(false);
+  });
+
+  it('an explicit choice wins on any device', () => {
+    expect(fullscreenPreferred(false, true)).toBe(false);
+    expect(fullscreenPreferred(true, false)).toBe(true);
   });
 });
 
