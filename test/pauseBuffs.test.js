@@ -40,6 +40,9 @@ function makeScene() {
     cheatInput: view(),
     cheatHint: view(),
     cancelSlowMo: () => {},
+    input: { setDefaultCursor: () => {} },
+    leaving: false,
+    tutorial: true,
     setPauseMenuVisible: vi.fn(),
     refreshCheatInput: () => {},
   };
@@ -48,6 +51,8 @@ function makeScene() {
     'openCheat',
     'closeCheat',
     'restartRun',
+    'leaveRun',
+    'finalizeRun',
     'beginFreeze',
     'endFreeze',
   ]) {
