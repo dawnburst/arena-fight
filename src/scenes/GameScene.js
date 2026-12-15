@@ -20,7 +20,7 @@ import { pickGravityWellCenter } from '../bossGeometry.js';
 import { buildRuntimeStats, getWeapon, MODS, WEAPONS } from '../catalog.js';
 import { CFG } from '../config.js';
 import { BOSS_SPRITES, ENEMY_SPRITES, RUNE_PROWLER_SPRITES } from '../enemies.js';
-import TouchControls from '../input/touchControls.js';
+import TouchControls, { PICKUP_CLEARANCE } from '../input/touchControls.js';
 import { touchActive } from '../input/touchMode.js';
 import { Save } from '../save.js';
 import { DEFAULT_SKIN_ID, getSkin } from '../skins.js';
@@ -4813,13 +4813,23 @@ export default class GameScene extends Phaser.Scene {
     this.time.delayedCall(delay, () => this.spawnShieldBonus());
   }
 
+  // Random pickup spawn point. Desktop: exactly one x then one y Between call.
+  // Touch: rerolls (capped) away from the on-screen controls / MENU button.
+  rollPickupSpot(pad, radius) {
+    const roll = () => ({
+      x: Phaser.Math.Between(pad, this.arenaW - pad),
+      y: Phaser.Math.Between(pad, this.arenaH - pad),
+    });
+    const first = roll();
+    return this.touch ? this.touch.clearSpot(first, roll, radius + PICKUP_CLEARANCE) : first;
+  }
+
   spawnShieldBonus() {
     if (this.gameOver) return;
     if (this.shieldPickup) return;
 
     const pad = CFG.shieldBonus.edgePadding;
-    const x = Phaser.Math.Between(pad, this.arenaW - pad);
-    const y = Phaser.Math.Between(pad, this.arenaH - pad);
+    const { x, y } = this.rollPickupSpot(pad, CFG.shieldBonus.outerRadius);
 
     const points = this.buildStarPoints(
       CFG.shieldBonus.outerRadius,
@@ -4999,8 +5009,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.giftPickup) return;
 
     const pad = CFG.gift.edgePadding;
-    const x = Phaser.Math.Between(pad, this.arenaW - pad);
-    const y = Phaser.Math.Between(pad, this.arenaH - pad);
+    const { x, y } = this.rollPickupSpot(pad, CFG.gift.radius);
     const size = CFG.gift.radius * 2;
 
     const box = this.add.rectangle(x, y, size, size, CFG.gift.color);
