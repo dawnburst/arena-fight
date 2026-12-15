@@ -236,6 +236,7 @@ export default class GameScene extends Phaser.Scene {
     this.waveTotalEnemies = 0;
     this.paused = false;
     this.gameOver = false;
+    this.leaving = false;
 
     // Bullet-time (slow-motion) state; see triggerSlowMo()/endSlowMo().
     this.slowMoActive = false;
@@ -4503,11 +4504,7 @@ export default class GameScene extends Phaser.Scene {
   // reused across scene.start(), so their paused flags must be cleared first —
   // otherwise the fresh run boots paused and wave-spawn timers never fire.
   restartRun() {
-    this.freezeStartedAt = null;
-    this.paused = false;
-    this.physics.resume();
-    this.time.paused = false;
-    this.scene.start('GameScene');
+    this.leaveRun('GameScene');
   }
 
   // Builds the in-game pause menu (Resume / Restart / Settings / Quit) plus an
@@ -4783,7 +4780,16 @@ export default class GameScene extends Phaser.Scene {
   }
 
   exitToMainMenu() {
-    if (this.gameOver) return;
+    this.leaveRun('MainMenuScene');
+  }
+
+  // Shared, once-only exit for RESTART RUN and QUIT TO MENU (pause buttons can
+  // fire twice in a frame via pointer + keyboard). Records the run like death
+  // does (stats + achievements); the coins are already in the wallet. A
+  // tutorial or demo is not a real run and writes nothing.
+  leaveRun(nextSceneKey) {
+    if (this.leaving || this.gameOver) return;
+    this.leaving = true;
     this.cancelSlowMo();
     this.input.setDefaultCursor('default');
     this.freezeStartedAt = null;
@@ -4791,15 +4797,8 @@ export default class GameScene extends Phaser.Scene {
     this.cheatPromptActive = false;
     this.physics.resume();
     this.time.paused = false;
-    // A tutorial is not a real run: don't record stats or touch the wallet.
-    if (this.tutorial) {
-      this.scene.start('MainMenuScene');
-      return;
-    }
-    // Record the run on exit just like death does (stats + achievements). The
-    // plain menu is shown without a summary panel since this is a manual exit.
-    this.finalizeRun();
-    this.scene.start('MainMenuScene');
+    if (!this.tutorial && !this.demo) this.finalizeRun();
+    this.scene.start(nextSceneKey);
   }
 
   scheduleNextShieldBonus() {
