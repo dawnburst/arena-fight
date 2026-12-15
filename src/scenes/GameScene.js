@@ -27,7 +27,7 @@ import { DEFAULT_SKIN_ID, getSkin } from '../skins.js';
 import { isE2EEnabled } from '../testHooks.js';
 import { TUTORIAL_SCRIPT, TutorialController } from '../tutorial.js';
 import { hudScaleFor, toggleFullscreen } from '../viewport.js';
-import { addTouchButton, coverBackground } from './sceneUtils.js';
+import { addTouchButton, attachLoadingIndicator, coverBackground } from './sceneUtils.js';
 
 // Praise shown when a tutorial step is completed.
 const TUTORIAL_PRAISE = ['Good job!', 'Great!', 'Nice!', 'Well done!', 'Awesome!', 'Perfect!'];
@@ -173,6 +173,7 @@ export default class GameScene extends Phaser.Scene {
     }
     preloadMusic(this);
     preloadSfx(this);
+    attachLoadingIndicator(this);
   }
 
   create(data = {}) {
