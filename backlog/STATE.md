@@ -4,12 +4,12 @@ Machine-maintained by the orchestrator (`.claude/skills/autodev-cycle/SKILL.md`)
 Read it first on every wake; it makes the loop restartable.
 
 ```yaml
-nextId: 107
+nextId: 108
 lastIdeation: 2026-12-09  # YYYY-MM-DD of the last triage batch
 lastHealth: 2026-12-15T06:39:00Z  # ISO time of the last health run on main
 lastGreenSha: f8d52e94a390533efb438abcc76d5536a611b7d9  # last main commit whose health run passed
 current: null               # { item, phase, attempt, branch } while an item is in flight
-openOwnerPRs: [100, 182, 217]            # PR numbers waiting for the owner (max 3)
+openOwnerPRs: [100, 182, 217]            # PR numbers waiting for the owner (at 3, only auto items are built)
 failures: {}                # item → failed attempts
 autoMergedSinceLastRevert: 39
 lastDigestWeek: 2026-W50  # YYYY-Www
