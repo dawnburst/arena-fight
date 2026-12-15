@@ -28,6 +28,7 @@ import { pickGravityWellCenter } from '../bossGeometry.js';
 import { buildRuntimeStats, getWeapon, MODS, WEAPONS } from '../catalog.js';
 import { CFG } from '../config.js';
 import { BOSS_SPRITES, ENEMY_SPRITES, RUNE_PROWLER_SPRITES } from '../enemies.js';
+import { ENEMY_BODY_CENTER } from '../enemyBodyCenter.js';
 import TouchControls, { PICKUP_CLEARANCE } from '../input/touchControls.js';
 import { touchActive } from '../input/touchMode.js';
 import { createPlayerRim } from '../playerRim.js';
@@ -59,7 +60,6 @@ const PLAYER_WEAPON_SCALE = 0.34;
 const PLAYER_WEAPON_OFFSET = 8;
 const PLAYER_BULLET_OFFSET = 28;
 const PLAYER_HITBOX = { width: 18, height: 26, offsetX: 23, offsetY: 28 };
-const ENEMY_MONSTER_FRAME = { width: 64, height: 64 };
 const ENEMY_MONSTER_SCALE = 0.58;
 const DASHER_MONSTER_SCALE = 0.64;
 const FIRECASTER_SCALE = 0.58;
@@ -1961,10 +1961,9 @@ export default class GameScene extends Phaser.Scene {
     this.enemies.add(enemy);
     const bodyRadius = cfg.radius * ENEMY_HITBOX_MULT;
     enemy.body.setCircle(bodyRadius);
-    enemy.body.setOffset(
-      ENEMY_MONSTER_FRAME.width / 2 - bodyRadius,
-      ENEMY_MONSTER_FRAME.height / 2 - bodyRadius + 6,
-    );
+    // Art centroid per sprite; fall back to the old frame point for unknown art.
+    const bodyCenter = ENEMY_BODY_CENTER[spriteId] ?? { x: 32, y: 38 };
+    enemy.body.setOffset(bodyCenter.x - bodyRadius, bodyCenter.y - bodyRadius);
     enemy.setScale(scale);
     enemy.setDepth(4);
     if (tint) enemy.setTint(tint);
