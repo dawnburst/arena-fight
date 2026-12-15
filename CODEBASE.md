@@ -470,7 +470,7 @@ A fully scripted, step-by-step tutorial that reuses `GameScene` via `{ tutorial:
 - **Invulnerable & isolated:** `onPlayerHitEnemy`/`damagePlayer` no-op; targets die only to bullets; coins/gift/shield are illustrative (no wallet credit, no shield payout); waves, kill coins and pickup scheduling early-return. `Esc` → `exitToMainMenu` (skips `recordRun`).
 - **Entry point:** only `MainMenuScene`'s **TUTORIAL** (shortcut `T`); no auto-launch.
 
-**Demo sandbox** (related): `MonstersScene` → `GameScene { demo: true, demoEnemyId, returnScene }` spawns one enemy type that respawns on kill (`startDemo`, `scheduleDemoRespawn`); no waves, scoring, coins or damage; `P`/`Esc` returns.
+**Demo sandbox** (related): `MonstersScene` → `GameScene { demo: true, demoEnemyId, returnScene }` spawns one enemy type that respawns on kill or Bomber self-detonation (`startDemo`, `scheduleDemoRespawn`); no waves, scoring, coins or damage; `P`/`Esc` returns.
 
 Persistence: `Save.tutorialSeen` (§9).
 
