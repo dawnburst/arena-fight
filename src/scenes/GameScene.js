@@ -279,6 +279,7 @@ export default class GameScene extends Phaser.Scene {
     this.cheatPromptActive = false;
     this.cheatBuffer = '';
     this.preCheatPaused = false;
+    this.freezeStartedAt = null;
     this.activeSpawnEvent = null;
     this.nextWaveDelayedCall = null;
     // Reset with the other spawn guards: the scene instance is reused across
@@ -4446,20 +4447,39 @@ export default class GameScene extends Phaser.Scene {
     this.paused = !this.paused;
     this.touch?.setPaused(this.paused);
     if (this.paused) {
+      this.beginFreeze();
       this.physics.pause();
       this.time.paused = true;
       this.setPauseMenuVisible(true);
     } else {
       this.physics.resume();
       this.time.paused = false;
+      this.endFreeze();
       this.setPauseMenuVisible(false);
     }
+  }
+
+  // Phaser's Clock keeps advancing `time.now` while paused, so the absolute
+  // shield and gift deadlines would drain during a pause or the cheat prompt.
+  // The first freeze records its start; the matching unfreeze shifts both
+  // deadlines by the whole frozen span (AF-0070).
+  beginFreeze() {
+    if (this.freezeStartedAt === null) this.freezeStartedAt = this.time.now;
+  }
+
+  endFreeze() {
+    if (this.freezeStartedAt === null) return;
+    const d = Math.max(0, this.time.now - this.freezeStartedAt);
+    this.freezeStartedAt = null;
+    if (this.shieldActive) this.shieldEndsAt += d;
+    if (this.tempMod) this.tempModEndsAt += d;
   }
 
   // Restart the run from the pause menu. The physics world and time Clock are
   // reused across scene.start(), so their paused flags must be cleared first —
   // otherwise the fresh run boots paused and wave-spawn timers never fire.
   restartRun() {
+    this.freezeStartedAt = null;
     this.paused = false;
     this.physics.resume();
     this.time.paused = false;
@@ -4742,6 +4762,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.gameOver) return;
     this.cancelSlowMo();
     this.input.setDefaultCursor('default');
+    this.freezeStartedAt = null;
     this.paused = false;
     this.cheatPromptActive = false;
     this.physics.resume();
@@ -5179,6 +5200,7 @@ export default class GameScene extends Phaser.Scene {
     this.cheatBuffer = '';
     this.preCheatPaused = this.paused;
     if (!this.paused) {
+      this.beginFreeze();
       this.physics.pause();
       this.time.paused = true;
     }
@@ -5202,6 +5224,7 @@ export default class GameScene extends Phaser.Scene {
     } else {
       this.physics.resume();
       this.time.paused = false;
+      this.endFreeze();
     }
   }
 
