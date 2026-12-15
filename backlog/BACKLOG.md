@@ -18,7 +18,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0102 | balance | Enemy hitboxes sit off-centre from the art: shots pass through the upper-right of every normal enemy | approved | 20 | owner | P2 | — |
 | AF-0101 | bug | Achievement numbers follow the browser locale; in Arabic locales the progress line reads backwards | approved | 21 | auto | P3 | — |
 | AF-0100 | ux | Right-click during a run fires and lets the browser context menu open | rejected | 16 | — | — | — |
-| AF-0099 | bug | Desktop window smaller than 800x600 cuts off the HUD (top) or left edge, unreachable by scrolling | approved | 21 | auto | P1 | — |
+| AF-0099 | bug | Desktop window smaller than 800x600 cuts off the HUD (top) or left edge, unreachable by scrolling | done | 21 | auto | P1 | #335 |
 | AF-0098 | ux | Blocked or full browser storage: progress silently not kept, yet game over says "Wallet saved" | rejected | 17 | — | — | — |
 | AF-0097 | ux | On AZERTY keyboards the WASD-position keys (Z Q) don't move the player up or left | approved | 18 | auto | P3 | — |
 | AF-0096 | bug | A second game tab silently erases progress saved in another tab | approved | 19 | owner | P2 | — |
