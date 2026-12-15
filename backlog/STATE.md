@@ -6,8 +6,8 @@ Read it first on every wake; it makes the loop restartable.
 ```yaml
 nextId: 107
 lastIdeation: 2026-12-09  # YYYY-MM-DD of the last triage batch
-lastHealth: 2026-12-14T06:37:00Z  # ISO time of the last health run on main
-lastGreenSha: 0bf8fb505acd01f257b79a6de497a1d52f7a17eb  # last main commit whose health run passed
+lastHealth: 2026-12-15T06:39:00Z  # ISO time of the last health run on main
+lastGreenSha: f8d52e94a390533efb438abcc76d5536a611b7d9  # last main commit whose health run passed
 current: null               # { item, phase, attempt, branch } while an item is in flight
 openOwnerPRs: [100, 182, 217]            # PR numbers waiting for the owner (max 3)
 failures: {}                # item → failed attempts
