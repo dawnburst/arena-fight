@@ -429,7 +429,7 @@ Built in `createHUD()`, positioned in `layoutHud()` (reflows on resize), refresh
 ### 6.16 Pause
 
 - `togglePause()` toggles `this.paused`, `physics.pause()/resume()`, `time.paused`, and the pause menu (`setPauseMenuVisible`). `update()` and `onPointerDown()` ignore input while paused. All timers freeze.
-- **Pause menu** (`buildPauseMenu()`, `layoutPauseMenu()`): dimmed backdrop (depth `CFG.pause.depth` 1400) with **RESUME**, **RESTART RUN** (`restartRun()` → fresh `GameScene`), **SETTINGS** (inline MUSIC / SOUND toggles + ‹ BACK), **QUIT TO MENU** (`exitToMainMenu()`). Keyboard (arrows/`W`/`S` + `Enter`/`Space`), mouse, and touch. `P`/`Esc` resume (or back out of the settings sub-panel). Tuning in `CFG.pause`.
+- **Pause menu** (`buildPauseMenu()`, `layoutPauseMenu()`): dimmed backdrop (depth `CFG.pause.depth` 1400) with **RESUME**, **RESTART RUN** (`restartRun()` → `leaveRun('GameScene')`, a fresh `GameScene` at the same start wave), **SETTINGS** (inline MUSIC / SOUND toggles + ‹ BACK), **QUIT TO MENU** (`exitToMainMenu()` → `leaveRun('MainMenuScene')`). Both exits go through the once-only `leaveRun()` (guarded by `leaving`/`gameOver`), which records the run via `finalizeRun()` (stats + achievements; none for tutorial/demo). Achievements unlocked this way are persisted but skip the game-over reveal. Keyboard (arrows/`W`/`S` + `Enter`/`Space`), mouse, and touch. `P`/`Esc` resume (or back out of the settings sub-panel). Tuning in `CFG.pause`.
 - The cheat console hides the overlay while open and restores it if the game was already paused (`preCheatPaused`).
 
 ### 6.17 Dev-only cheat console: jump to wave / add coins (backtick)
