@@ -74,7 +74,7 @@ Decisions taken with the owner (grilling session, 2026-11-30).
 | D18 | Rollout | **Straight to autonomous** after Stage 0 (no dry-run / supervised stage). |
 | D19 | Permissions | **Scoped allowlist** in `.claude/settings.json`; no `--dangerously-skip-permissions`. |
 | D20 | GitHub | **Protect `main`**: PR-only, required check `build-and-test` (from `.github/workflows/pr-build.yml`), no force pushes. |
-| D21 | Owner-review queue | *(default, accepted unless the owner changes it)* *(changed by the owner 2026-12-15)* An owner-merge PR does **not** block the loop; up to **3** may be open at once. At 3, the loop keeps implementing and merging `auto`-class items and skips `owner`-class items until one owner PR is merged/closed. |
+| D21 | Owner-review queue | *(default, accepted unless the owner changes it)* *(changed by the owner 2026-12-15)* An owner-merge PR does **not** block the loop; up to **10** may be open at once. At 10, the loop keeps implementing and merging `auto`-class items and skips `owner`-class items until one owner PR is merged/closed. |
 | D22 | Git auth | `git push` over HTTPS authenticates through the `gh` keyring login (`gh auth setup-git`, configured by the owner 2026-11-30). No tokens stored. |
 
 Commit conventions (from `~/.claude/CLAUDE.md` and project `CLAUDE.md`):
@@ -544,7 +544,7 @@ Skip items blocked by gated areas or by an open owner-review PR they depend on.
    - `auto` class: wait for `build-and-test` green → `gh pr merge --rebase`
      (keeps the logical commits) → delete branch.
    - `owner` class: label `needs-owner`, notify, item stays `in-review`; the loop
-     continues with the next item (D21: at 3 open owner PRs only `auto`-class
+     continues with the next item (D21: at 10 open owner PRs only `auto`-class
      items are picked).
 6. **Record**: item → `done` (or `in-review`), PR link in index, update
    `STATE.md`; backlog bookkeeping commit goes into the next backlog PR or a
@@ -762,7 +762,7 @@ is owner-merged** (it builds the machinery itself). Docs-maintenance rule from
 
 Runs per §10. Owner responsibilities:
 
-- Review/merge owner-class PRs (keep ≤ 3 open so the loop doesn't stall).
+- Review/merge owner-class PRs (keep ≤ 10 open so owner-class work doesn't stall).
 - Resolve `needs-owner` items.
 - Read the weekly digest; steer via `VISION.md` edits or by rejecting items.
 - `touch backlog/PAUSE` to stop at any time.
