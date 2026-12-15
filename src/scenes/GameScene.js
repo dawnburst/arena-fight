@@ -1828,7 +1828,6 @@ export default class GameScene extends Phaser.Scene {
     this.physics.add.existing(bullet);
     this.bullets.add(bullet);
     bullet.body.setCircle(radius);
-    bullet.body.setOffset(-radius, -radius);
     bullet.body.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
     bullet.expiresAt = time + lifetime;
     bullet.bulletMods = mods;
@@ -3687,7 +3686,6 @@ export default class GameScene extends Phaser.Scene {
     this.physics.add.existing(fireball);
     this.enemyProjectiles.add(fireball);
     fireball.body.setCircle(radius);
-    fireball.body.setOffset(-radius, -radius);
     fireball.body.setVelocity(dirX * speed, dirY * speed);
     fireball.expiresAt = time + lifetimeMs;
     fireball.damage = damage;
@@ -4144,7 +4142,6 @@ export default class GameScene extends Phaser.Scene {
       this.physics.add.existing(coin);
       this.coins.add(coin);
       coin.body.setCircle(CFG.coin.radius);
-      coin.body.setOffset(-CFG.coin.radius, -CFG.coin.radius);
       coin.body.setVelocity(Math.cos(angle) * sp, Math.sin(angle) * sp);
       coin.value = 1;
       coin.expiresAt = this.time.now + CFG.coin.lifetimeMs;
@@ -4160,7 +4157,6 @@ export default class GameScene extends Phaser.Scene {
     this.physics.add.existing(coin);
     this.coins.add(coin);
     coin.body.setCircle(r);
-    coin.body.setOffset(-r, -r);
     coin.value = value;
     this.tweens.add({
       targets: coin,
