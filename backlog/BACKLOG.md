@@ -49,7 +49,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0071 | bug | Pause-time correction for enemy, boss, projectile and run-time deadlines | rejected | — | — | — | — |
 | AF-0070 | bug | Pausing drains the shield and gift buffs | done | 22 | auto | P2 | #337 |
 | AF-0069 | ux | Text is soft on high-DPI screens | rejected | 14 | — | — | — |
-| AF-0068 | ux | Monsters detail view: Enter/Space can't open the demo | approved | 21 | auto | P3 | — |
+| AF-0068 | ux | Monsters detail view: Enter/Space can't open the demo | done | 21 | auto | P3 | #347 |
 | AF-0067 | balance | Weapon swap overwrites the remaining fire cooldown (swap-cancel) | rejected | 16 | — | — | — |
 | AF-0066 | ux | SFX volume has no keyboard control; volume keys are never shown | in-review | 19 | owner | P3 | #217 |
 | AF-0065 | ux | Touch MENU tap during a tutorial panel also dismisses the panel | rejected | 16 | — | — | — |
