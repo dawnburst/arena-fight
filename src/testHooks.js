@@ -180,6 +180,81 @@ function makeControl(game) {
         .filter((h) => h.active && h.body)
         .map((h) => ({ cx: h.body.center.x, cy: h.body.center.y, halfWidth: h.body.halfWidth }));
     },
+    // Test-only projectile/coin probes for the body-vs-drawn-centre check
+    // (AF-0103). Everything is parked (zero velocity) so bodies can be compared
+    // with the drawn shapes after real physics steps.
+    spawnProbeShot(x, y, radius) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.fireEnemyShot(
+        { x, y, type: 'probe' },
+        0,
+        0,
+        gs.time.now,
+        radius,
+        0xff0000,
+        0xffffff,
+        0,
+        60000,
+        1,
+      );
+      return true;
+    },
+    clearProbeShots() {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.enemyProjectiles.clear(true, true);
+      return true;
+    },
+    spawnProbeCoin(kind, x, y) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      if (kind === 'big') gs.spawnBigCoin(x, y, 5);
+      else {
+        gs.spawnCoins(x, y, 1);
+        gs.coins.getChildren().at(-1).body.setVelocity(0, 0);
+      }
+      return true;
+    },
+    fireProbeBullet() {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.fireBullet(gs.time.now);
+      return true;
+    },
+    // Real Arcade body centre next to the drawn centre, per probe kind.
+    probeBodies() {
+      const gs = activeGameScene(game);
+      if (!gs) return [];
+      const read = (kind, group) =>
+        group
+          .getChildren()
+          .filter((o) => o.active && o.body)
+          .map((o) => ({
+            kind,
+            drawnX: o.x,
+            drawnY: o.y,
+            cx: o.body.center.x,
+            cy: o.body.center.y,
+            radius: o.body.halfWidth,
+          }));
+      return [
+        ...read('bullet', gs.bullets),
+        ...read('shot', gs.enemyProjectiles),
+        ...read('coin', gs.coins),
+      ];
+    },
+    refillPlayerHp() {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.player.hp = gs.player.maxHp;
+      return true;
+    },
+    playerBodyCenter() {
+      const gs = activeGameScene(game);
+      const body = gs?.player.sprite.body;
+      return body ? { x: body.center.x, y: body.center.y } : null;
+    },
     // Returns and clears the gameplay event buffer (kills, damage, waves…).
     drainEvents() {
       const gs = activeGameScene(game);
