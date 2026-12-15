@@ -40,7 +40,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0080 | bug | Pausing breaks a live combo | approved | 21 | auto | P3 | — |
 | AF-0079 | bug | Touch mode can spawn the gift and shield pickups under the thumb controls | approved | 20 | auto | P3 | — |
 | AF-0078 | ux | Show the Splitter split and the Bomber death blast in the Monsters demo | rejected | 16 | — | — | — |
-| AF-0077 | bug | Monsters demo: the Bomber never respawns after self-detonating | approved | 22 | auto | P3 | — |
+| AF-0077 | bug | Monsters demo: the Bomber never respawns after self-detonating | done | 22 | auto | P3 | #349 |
 | AF-0076 | ux | Keyboard movement in touch mode on a tablet with a keyboard | rejected | 17 | — | — | — |
 | AF-0075 | ux | Menu-only display fix for stats behind the checkpoint | rejected | 17 | — | — | — |
 | AF-0074 | bug | GameScene-only flush-once of the run record on page hide | rejected | 14 | — | — | — |
