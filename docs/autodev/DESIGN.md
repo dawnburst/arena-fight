@@ -361,6 +361,15 @@ directions plus a dash, for the ideator to inspect (wrong facing, clipped art).
 - Intentional gameplay changes update the baseline **in the same PR**, in its own
   commit (`test(play): update smoke baseline for <ID>`), with the reason.
 
+### 5.7 Pause check
+
+`node scripts/play/pauseCheck.mjs [--seeds 21-24] [--port 4312] [--no-build]`
+(AF-0070). Plays the fighter bot under the fake clock until a gift buff and a
+shield are active, taps the real P key, lets 10 s pass, resumes, and fails if
+the remaining time moved by more than 300 ms (or the gift does not expire after
+its remaining time). Run it when touching pause, the cheat prompt or the
+shield/gift deadlines. It is not part of `play:smoke` (the bot never pauses).
+
 ---
 
 ## 6. Usage gate
