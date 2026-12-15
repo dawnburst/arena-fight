@@ -23,7 +23,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0097 | ux | On AZERTY keyboards the WASD-position keys (Z Q) don't move the player up or left | approved | 18 | auto | P3 | — |
 | AF-0096 | bug | A second game tab silently erases progress saved in another tab | approved | 19 | owner | P2 | — |
 | AF-0095 | perf | Defer boss music out of the title-screen preload | rejected | 15 | — | — | — |
-| AF-0094 | perf | First run waits for all ten bosses' art (14.7 MB) before wave 1 can start | approved | 18 | owner | P2 | — |
+| AF-0094 | perf | First run waits for all ten bosses' art (14.7 MB) before wave 1 can start | in-review | 18 | owner | P2 | #341 |
 | AF-0093 | ux | No loading feedback after the title tap or PLAY on a first visit | done | 21 | auto | P2 | #340 |
 | AF-0092 | ux | README and CODEBASE state wrong facts (fullscreen default, which bosses summon) and stale notes | approved | 20 | auto | P3 | — |
 | AF-0091 | bug | Pause-menu RESTART RUN throws away the run's stats and achievements | done | 21 | auto | P2 | #339 |
