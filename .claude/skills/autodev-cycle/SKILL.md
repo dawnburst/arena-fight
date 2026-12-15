@@ -108,7 +108,7 @@ Done when every candidate has a recorded verdict and the backlog PR is merged.
 ## 6. Implement one item (§9)
 
 Pick the next `approved` item: P1 bugs, then P1, P2, P3; oldest first. While
-`openOwnerPRs` has 3 PRs, pick among `auto`-class items only (D21); skip the
+`openOwnerPRs` has 10 PRs, pick among `auto`-class items only (D21); skip the
 step when none is left. Gate first. Set `current`.
 
 1. **Implement**: dispatch **implementer** with the item path; it works in its
