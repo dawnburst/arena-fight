@@ -137,7 +137,8 @@ Spend your coins in the **Store**, which has three tabs:
 
 In the **Loadout** screen you pick up to two weapons, up to two pieces of
 equipment, and your **skin** for the next run. Owned items and your equipped skin
-persist between runs.
+persist between runs. On desktop, `↑/↓` or `W/S` pick the slot and `←/→` or `A/D`
+cycle the item.
 
 In the arena, the weapon held by your character now matches the active weapon.
 Swapping weapons changes the visible held sprite immediately; any weapon missing
