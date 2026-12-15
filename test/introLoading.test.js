@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { attachLoadingIndicator } from '../src/scenes/IntroScene.js';
+import { attachLoadingIndicator } from '../src/scenes/sceneUtils.js';
 
 // Importing real Phaser needs a canvas (absent under happy-dom).
 vi.mock('phaser', () => {
