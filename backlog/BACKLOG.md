@@ -26,7 +26,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0094 | perf | First run waits for all ten bosses' art (14.7 MB) before wave 1 can start | approved | 18 | owner | P2 | — |
 | AF-0093 | ux | No loading feedback after the title tap or PLAY on a first visit | approved | 21 | auto | P2 | — |
 | AF-0092 | ux | README and CODEBASE state wrong facts (fullscreen default, which bosses summon) and stale notes | approved | 20 | auto | P3 | — |
-| AF-0091 | bug | Pause-menu RESTART RUN throws away the run's stats and achievements | approved | 21 | auto | P2 | — |
+| AF-0091 | bug | Pause-menu RESTART RUN throws away the run's stats and achievements | done | 21 | auto | P2 | #339 |
 | AF-0090 | ux | Monsters bestiary cards describe attacks and counters that do not exist | approved | 21 | auto | P3 | — |
 | AF-0089 | bug | Twin Pulse homing shot stops homing at low frame rates | approved | 21 | auto | P3 | — |
 | AF-0088 | ux | Eagle Eye text promises +25% lifetime that Shotgun, Beam and Sniper never get | approved | 20 | auto | P3 | — |
