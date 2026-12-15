@@ -3381,6 +3381,7 @@ export default class GameScene extends Phaser.Scene {
       if (now >= enemy.explodingAt) {
         this.explodeEnemy(enemy.x, enemy.y, CFG.bomber.explosionRadius, true, enemy);
         enemy.destroy();
+        if (this.demo) this.scheduleDemoRespawn();
         this.maybeStartNextWave();
       }
     }
