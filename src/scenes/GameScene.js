@@ -3458,13 +3458,37 @@ export default class GameScene extends Phaser.Scene {
       const flashOn = Math.floor((enemy.windupEndsAt - now) / 80) % 2 === 0;
       enemy.setTint(flashOn ? 0xe040fb : 0x7c4dff);
       if (now >= enemy.windupEndsAt) {
-        const angle = Math.random() * Math.PI * 2;
-        const dist = Phaser.Math.Between(
-          CFG.teleporter.blinkMinDistance,
-          CFG.teleporter.blinkMaxDistance,
-        );
-        enemy.x = Phaser.Math.Clamp(px + Math.cos(angle) * dist, 32, this.arenaW - 32);
-        enemy.y = Phaser.Math.Clamp(py + Math.sin(angle) * dist, 32, this.arenaH - 32);
+        const minD = CFG.teleporter.blinkMinDistance;
+        const clampX = (x) => Phaser.Math.Clamp(x, 32, this.arenaW - 32);
+        const clampY = (y) => Phaser.Math.Clamp(y, 32, this.arenaH - 32);
+        // The clamp can pull a destination back onto the player near walls, so
+        // re-roll until the clamped spot still respects the minimum distance.
+        let destX = null;
+        let destY = null;
+        for (let i = 0; i < 8; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const dist = Phaser.Math.Between(minD, CFG.teleporter.blinkMaxDistance);
+          const cx = clampX(px + Math.cos(angle) * dist);
+          const cy = clampY(py + Math.sin(angle) * dist);
+          if (Math.hypot(cx - px, cy - py) >= minD) {
+            destX = cx;
+            destY = cy;
+            break;
+          }
+        }
+        if (destX === null) {
+          // Fallback: step from the player toward the arena centre.
+          // At the exact centre there is no direction, so step along +x.
+          const tx = this.arenaW / 2 - px;
+          const ty = this.arenaH / 2 - py;
+          const tl = Math.hypot(tx, ty);
+          const ux = tl ? tx / tl : 1;
+          const uy = tl ? ty / tl : 0;
+          destX = clampX(px + ux * minD);
+          destY = clampY(py + uy * minD);
+        }
+        enemy.x = destX;
+        enemy.y = destY;
         enemy.clearTint();
         enemy.windupEndsAt = 0;
         enemy.blinkAt = now + CFG.teleporter.blinkCooldownMs;
