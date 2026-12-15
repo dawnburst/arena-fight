@@ -11,6 +11,14 @@ const DEADZONE = STICK_R * 0.2;
 
 const DEPTH = 1000;
 
+// Top-left MENU button rect (matches GameScene's addTouchButton call) and the
+// reroll cap used to keep pickups out from under the thumbs.
+const MENU_RECT = { x: 8, y: 6, w: 80, h: 38 };
+const MAX_CLEAR_REROLLS = 8;
+const PICKUP_CLEARANCE = 6;
+
+export { PICKUP_CLEARANCE };
+
 export default class TouchControls {
   constructor(scene, { hasSwitch = true } = {}) {
     this.scene = scene;
@@ -88,6 +96,34 @@ export default class TouchControls {
       });
     }
     this.draw();
+  }
+
+  // True when (x, y) lies within (radius + margin) of either stick ring or any
+  // button, or inside the top-left MENU rect grown by margin. Reads the live
+  // anchors, so it stays correct after layout().
+  isOccluded(x, y, margin = 0) {
+    for (const base of [this.leftBase, this.rightBase]) {
+      if (Math.hypot(x - base.x, y - base.y) <= STICK_R + margin) return true;
+    }
+    for (const btn of this.buttons) {
+      if (Math.hypot(x - btn.x, y - btn.y) <= btn.r + margin) return true;
+    }
+    return (
+      x >= MENU_RECT.x - margin &&
+      x <= MENU_RECT.x + MENU_RECT.w + margin &&
+      y >= MENU_RECT.y - margin &&
+      y <= MENU_RECT.y + MENU_RECT.h + margin
+    );
+  }
+
+  // Returns `first` if clear, else rerolls via roll() (-> {x, y}) up to
+  // MAX_CLEAR_REROLLS times; if every reroll is occluded the last point is kept.
+  clearSpot(first, roll, margin) {
+    let p = first;
+    for (let i = 0; i < MAX_CLEAR_REROLLS && this.isOccluded(p.x, p.y, margin); i++) {
+      p = roll();
+    }
+    return p;
   }
 
   hitButton(x, y) {
