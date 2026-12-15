@@ -4755,6 +4755,7 @@ export default class GameScene extends Phaser.Scene {
 
   openPauseSettings() {
     this.pauseView = 'settings';
+    this.pauseIndex = 0;
     this.refreshPauseMenu();
   }
 
