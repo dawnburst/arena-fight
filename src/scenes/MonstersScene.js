@@ -298,6 +298,11 @@ export default class MonstersScene extends Phaser.Scene {
 
     if (this.mode === 'detail') {
       if (k === 'b' || event.key === 'Escape') this.back();
+      else if (
+        !event.repeat &&
+        (event.key === 'Enter' || event.key === ' ' || event.code === 'Space')
+      )
+        this.openDemo();
       return;
     }
 
@@ -366,8 +371,13 @@ export default class MonstersScene extends Phaser.Scene {
     const boss = isBossId(entry.id);
     this.subtitle.setText(boss ? 'boss details' : 'monster details');
     const backTo = this.detailReturn === 'bossGallery' ? 'bosses' : 'monsters';
+    const backHint = `B / Esc back to ${backTo}`;
     this.hint.setText(
-      isTouchMode() ? `tap BACK to return to ${backTo}` : `B / Esc back to ${backTo}`,
+      isTouchMode()
+        ? `tap BACK to return to ${backTo}`
+        : boss
+          ? backHint
+          : `Enter demo  •  ${backHint}`,
     );
 
     this.detailBg.clear();
