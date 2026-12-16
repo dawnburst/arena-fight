@@ -59,6 +59,8 @@ const PLAYER_BODY_SCALE = 0.78;
 const PLAYER_WEAPON_SCALE = 0.34;
 const PLAYER_WEAPON_OFFSET = 8;
 const PLAYER_BULLET_OFFSET = 28;
+// Hard cap on a boomerang's flight (ms after the throw) if it is never caught.
+const BOOMERANG_MAX_LIFETIME_MS = 2500;
 const PLAYER_HITBOX = { width: 18, height: 26, offsetX: 23, offsetY: 28 };
 const ENEMY_MONSTER_SCALE = 0.58;
 const DASHER_MONSTER_SCALE = 0.64;
@@ -1855,8 +1857,11 @@ export default class GameScene extends Phaser.Scene {
     this.bullets.getChildren().forEach((bullet) => {
       // Boomerangs must be allowed to travel past the screen edge and fly back,
       // so they only despawn on lifetime expiry, never on leaving the bounds.
+      // A returning boomerang outlives the ordinary lifetime so its return pass
+      // is not lost; BOOMERANG_MAX_LIFETIME_MS is the hard cap if never caught.
       if (bullet.isBoomerang) {
-        if (time >= bullet.expiresAt) {
+        const hardCap = time >= bullet.bulletBornAt + BOOMERANG_MAX_LIFETIME_MS;
+        if (hardCap || (time >= bullet.expiresAt && !bullet.bulletReturned)) {
           bullet.destroy();
         }
         return;
