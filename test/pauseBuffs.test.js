@@ -124,3 +124,58 @@ describe('pause keeps shield and gift time', () => {
     expect(s.time.paused).toBe(false);
   });
 });
+
+describe('pause keeps a live combo', () => {
+  const withCombo = (s) => {
+    s.comboMultiplier = 5;
+    s.lastKillAt = s.time.now - 1000;
+    return s;
+  };
+
+  it('shifts lastKillAt by the paused span on resume', () => {
+    const s = withCombo(makeScene());
+    s.togglePause();
+    s.time.now += 10000;
+    s.togglePause();
+    expect(s.lastKillAt).toBe(0 + 10000);
+  });
+
+  it('shifts once across pause -> cheat open/close -> resume', () => {
+    const s = withCombo(makeScene());
+    s.togglePause();
+    s.time.now += 3000;
+    s.openCheat();
+    s.time.now += 4000;
+    s.closeCheat();
+    expect(s.lastKillAt).toBe(0);
+    s.time.now += 3000;
+    s.togglePause();
+    expect(s.lastKillAt).toBe(10000);
+  });
+
+  it('keeps the combo window across a cheat prompt from live play', () => {
+    const s = withCombo(makeScene());
+    s.openCheat();
+    s.time.now += 6000;
+    s.closeCheat();
+    expect(s.lastKillAt).toBe(6000);
+  });
+});
+
+describe('combo window after a shifted resume', () => {
+  it('breaks at comboResetMs - e after resume, not before', () => {
+    const s = makeScene();
+    s.runtime = { comboResetMs: 2500 };
+    s.breakCombo = vi.fn();
+    s.comboMultiplier = 5;
+    s.lastKillAt = s.time.now - 1000; // e = 1000 ms into the window
+    s.togglePause();
+    s.time.now += 30000;
+    s.togglePause();
+    const resumeAt = s.time.now;
+    P.maybeDecayCombo.call(s, resumeAt + 1500 - 1);
+    expect(s.breakCombo).not.toHaveBeenCalled();
+    P.maybeDecayCombo.call(s, resumeAt + 1500 + 1);
+    expect(s.breakCombo).toHaveBeenCalledTimes(1);
+  });
+});
