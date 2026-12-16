@@ -1,3 +1,4 @@
+import { ENEMY_BODY_CENTER } from './enemyBodyCenter.js';
 import { Save } from './save.js';
 import { installSeededRandom } from './testing/seededRandom.js';
 
@@ -221,6 +222,29 @@ function makeControl(game) {
       if (!gs) return false;
       gs.fireBullet(gs.time.now);
       return true;
+    },
+    // Spawns one swarmer for the enemy body-vs-art check (AF-0102).
+    spawnProbeEnemy(x, y) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.createSwarmer(x, y);
+      return true;
+    },
+    // Art centroid (world) vs real body centre of every swarmer, with facing.
+    probeEnemyBodies() {
+      const gs = activeGameScene(game);
+      if (!gs) return [];
+      const c = ENEMY_BODY_CENTER.monster;
+      return gs.enemies
+        .getChildren()
+        .filter((o) => o.active && o.body && o.type === 'swarmer')
+        .map((o) => ({
+          flipX: o.flipX,
+          bodyX: o.body.center.x,
+          bodyY: o.body.center.y,
+          artX: o.x + ((o.flipX ? 64 - c.x : c.x) - 32) * o.scaleX,
+          artY: o.y + (c.y - 32) * o.scaleY,
+        }));
     },
     // Real Arcade body centre next to the drawn centre, per probe kind.
     probeBodies() {
