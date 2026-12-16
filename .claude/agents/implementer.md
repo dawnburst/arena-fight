@@ -42,6 +42,11 @@ clean working tree diff and a report.
 5. Leave the save schema (`src/save.js` version, migrations, default shape),
    `package.json` dependencies and the lockfile exactly as they are; if the
    item cannot be done without touching them, stop and report it.
+6. **Long commands**: run them in the foreground with a `timeout`, or in the
+   background and wait for the completion notice. If you must poll, bound the
+   loop (`for i in $(seq 60); do …; sleep 10; done`) and test a file or an
+   exit status. A `pgrep -f <text>` wait matches the waiting shell itself and
+   never ends. Before you report, stop every background shell you started.
 
 ## Report
 
