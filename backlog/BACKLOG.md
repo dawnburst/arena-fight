@@ -11,7 +11,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
 | AF-0114 | bug | First art job: back-view frames for the skins that face the camera when moving up | approved | — | auto | P1 | — |
-| AF-0113 | tech | Art-job tooling: send a job to Codex, wait, check the images, read Codex usage | approved | — | auto | P1 | — |
+| AF-0113 | tech | Art-job tooling: send a job to Codex, wait, check the images, read Codex usage | done | — | auto | P1 | #400 |
 | AF-0112 | balance | Player hit rectangle sits low on the character (covers legs, misses the head) | done | — | owner | P2 | #384 |
 | AF-0111 | tech | Crawler overlap check ignores touch buttons (reports 0 issues with text under BACK) | done | 20 | auto | P3 | #371 |
 | AF-0110 | ux | Mobile Store and Monsters text renders at ~7-9 CSS px (desktop 11-14 px fonts) | done | 19 | auto | P3 | #370 |
