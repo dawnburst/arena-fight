@@ -28,7 +28,7 @@ import { pickGravityWellCenter } from '../bossGeometry.js';
 import { buildRuntimeStats, getWeapon, MODS, WEAPONS } from '../catalog.js';
 import { CFG } from '../config.js';
 import { BOSS_SPRITES, ENEMY_SPRITES, RUNE_PROWLER_SPRITES } from '../enemies.js';
-import { ENEMY_BODY_CENTER } from '../enemyBodyCenter.js';
+import { ENEMY_BODY_CENTER, enemyBodyOffsetX } from '../enemyBodyCenter.js';
 import TouchControls, { PICKUP_CLEARANCE } from '../input/touchControls.js';
 import { touchActive } from '../input/touchMode.js';
 import { createPlayerRim } from '../playerRim.js';
@@ -1964,12 +1964,26 @@ export default class GameScene extends Phaser.Scene {
     enemy.body.setCircle(bodyRadius);
     // Art centroid per sprite; fall back to the old frame point for unknown art.
     const bodyCenter = ENEMY_BODY_CENTER[spriteId] ?? { x: 32, y: 38 };
-    enemy.body.setOffset(bodyCenter.x - bodyRadius, bodyCenter.y - bodyRadius);
+    enemy.body.setOffset(
+      enemyBodyOffsetX(bodyCenter.x, bodyRadius, false),
+      bodyCenter.y - bodyRadius,
+    );
+    enemy.bodyCenterX = bodyCenter.x;
+    enemy.bodyRadius = bodyRadius;
     enemy.setScale(scale);
     enemy.setDepth(4);
     if (tint) enemy.setTint(tint);
     enemy.play(spriteDef.key);
     return enemy;
+  }
+
+  // Faces an enemy and keeps its circle body on the (mirrored) art centroid.
+  // The body is only touched when the facing actually changes.
+  faceEnemy(enemy, flipped) {
+    if (enemy.flipX === flipped) return;
+    enemy.setFlipX(flipped);
+    if (enemy.bodyCenterX === undefined) return;
+    enemy.body.offset.x = enemyBodyOffsetX(enemy.bodyCenterX, enemy.bodyRadius, flipped);
   }
 
   createDasher(x, y) {
@@ -3306,7 +3320,7 @@ export default class GameScene extends Phaser.Scene {
         this.updateDecoy(enemy, px, py, now);
         return;
       }
-      enemy.setFlipX(px < enemy.x);
+      this.faceEnemy(enemy, px < enemy.x);
       if (enemy.type === 'dasher') {
         this.updateDasher(enemy, px, py, now);
       } else if (enemy.type === 'firecaster') {
