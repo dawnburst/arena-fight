@@ -17,3 +17,10 @@ export const ENEMY_BODY_CENTER = {
   egg: { x: 39.88, y: 30.5 },
   slime: { x: 39.88, y: 30.5 },
 };
+
+// Arcade bodies do not mirror with flipX, so a flipped sprite needs the body
+// offset mirrored about the 64 px frame: the art centroid moves to 64 - x.
+export const ENEMY_FRAME_SIZE = 64;
+export function enemyBodyOffsetX(centerX, radius, flipped) {
+  return (flipped ? ENEMY_FRAME_SIZE - centerX : centerX) - radius;
+}
