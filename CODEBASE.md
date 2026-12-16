@@ -599,6 +599,8 @@ Migrations (`MIGRATIONS`, keyed by source version): `v1 → v2` two-slot `weapon
 
 Resilience: corrupt JSON, a too-new `version`, or a missing migration → defaults with a `console.warn` (raw bytes backed up to `arenaFight.save.backup` before migrating). All known fields are deep-merged against defaults.
 
+Compatibility rule: the format is frozen at version 6 and grows only by adding optional fields (see `CLAUDE.md`, enforced by `test/saveCompat.test.js`), so an older open tab can read and rewrite a newer save without loss.
+
 Cross-tab: `Save` refreshes its cache on `storage` events for the save key, adopting only a valid current-version save (never migrating, backing up or resetting), so a stale second tab no longer overwrites the first tab's progress.
 
 ---
