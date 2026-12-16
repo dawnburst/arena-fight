@@ -10,6 +10,12 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0120 | bug | Ninja north-hit frame drawn ~11 px off-centre (player-hitbox probe worst frame) | rejected | 12 | auto | P3 | — |
+| AF-0119 | tech | art:check default soft-edge limit (5 %) rejects the shipped skin art (8-11 %) | needs-owner | 18 | owner | P3 | — |
+| AF-0118 | tech | PNG decoder used by art:check has no tests for filters 1-4 | approved | 19 | auto | P3 | — |
+| AF-0117 | tech | codex-gate has no child.stdin error handler (possible EPIPE stack trace) | rejected | 16 | auto | P3 | — |
+| AF-0116 | ux | Pause menu keyboard navigation ignores Z (the AZERTY up key) | approved | 19 | auto | P3 | — |
+| AF-0115 | bug | Achievements tabs under the touch BACK button on a ~600-wide touch canvas | rejected | — | auto | P3 | — |
 | AF-0114 | bug | First art job: back-view frames for the skins that face the camera when moving up | approved | — | auto | P1 | — |
 | AF-0113 | tech | Art-job tooling: send a job to Codex, wait, check the images, read Codex usage | done | — | auto | P1 | #400 |
 | AF-0112 | balance | Player hit rectangle sits low on the character (covers legs, misses the head) | done | — | owner | P2 | #384 |
