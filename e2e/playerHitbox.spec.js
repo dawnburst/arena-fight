@@ -21,18 +21,22 @@ test.describe('player hitbox', () => {
     await game.waitForState(() => window.__arena.state?.player);
     await game.page.evaluate(() => window.__arena.control.placePlayer(400, 300));
     await game.page.waitForTimeout(100);
-    // Mean over the 8 directions of the idle pose (what the player sees at rest).
+    // Mean over the 8 directions x the gameplay poses (death is the game-over frame).
     const rows = [];
     for (const dir of DIRECTIONS) {
-      rows.push(await game.page.evaluate((d) => window.__arena.playerBodyProbe(d, 'idle'), dir));
+      for (const pose of ['idle', 'walk1', 'walk2', 'dash', 'hit']) {
+        rows.push(
+          await game.page.evaluate(([d, p]) => window.__arena.playerBodyProbe(d, p), [dir, pose]),
+        );
+      }
     }
     const mean = (k) => rows.reduce((s, r) => s + r[k], 0) / rows.length;
     expect(Math.abs(mean('bodyX') - mean('drawnX'))).toBeLessThanOrEqual(1);
     expect(Math.abs(mean('bodyY') - mean('drawnY'))).toBeLessThanOrEqual(1);
-    // No single idle direction is more than 2 px off.
+    // No single frame strays far (worst measured after the fix: 2.9 px, a dash lean).
     for (const r of rows) {
-      expect(Math.abs(r.bodyX - r.drawnX)).toBeLessThanOrEqual(2);
-      expect(Math.abs(r.bodyY - r.drawnY)).toBeLessThanOrEqual(2);
+      expect(Math.abs(r.bodyX - r.drawnX)).toBeLessThanOrEqual(3.5);
+      expect(Math.abs(r.bodyY - r.drawnY)).toBeLessThanOrEqual(3.5);
     }
   });
 });
