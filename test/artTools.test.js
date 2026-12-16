@@ -9,7 +9,7 @@ import { mainCheckoutRoot, parseOutputs, resolveJobDir } from '../scripts/art/jo
 import { decodePng } from '../scripts/art/png.mjs';
 import { evaluateRateLimits, readRateLimits } from '../scripts/autodev/codex-gate.mjs';
 
-// --- tiny PNG encoder for fixtures (8-bit, filter 0) ---
+// --- tiny PNG encoder for fixtures (8-bit; PNG filter type 0-4, per row) ---
 const CRC = (() => {
   const t = [];
   for (let n = 0; n < 256; n++) {
@@ -32,14 +32,42 @@ function chunk(type, body) {
   out.writeUInt32BE(crc32(out.subarray(4, 8 + body.length)), 8 + body.length);
   return out;
 }
-// pixel(x, y) -> [r,g,b,a]; rgba=false writes colour type 2 (no alpha)
-function png(w, h, pixel, rgba = true) {
+function paethPredict(a, b, c) {
+  const p = a + b - c;
+  const pa = Math.abs(p - a);
+  const pb = Math.abs(p - b);
+  const pc = Math.abs(p - c);
+  if (pa <= pb && pa <= pc) return a;
+  return pb <= pc ? b : c;
+}
+// pixel(x, y) -> [r,g,b,a]; rgba=false writes colour type 2 (no alpha).
+// filter: PNG filter type 0-4 for every row, or a function (y) => type.
+function png(w, h, pixel, rgba = true, filter = 0) {
   const ch = rgba ? 4 : 3;
-  const raw = Buffer.alloc((w * ch + 1) * h);
+  const stride = w * ch;
+  const pix = Buffer.alloc(stride * h);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const p = pixel(x, y);
-      for (let c = 0; c < ch; c++) raw[y * (w * ch + 1) + 1 + x * ch + c] = p[c];
+      for (let c = 0; c < ch; c++) pix[y * stride + x * ch + c] = p[c];
+    }
+  }
+  const raw = Buffer.alloc((stride + 1) * h);
+  for (let y = 0; y < h; y++) {
+    const type = typeof filter === 'function' ? filter(y) : filter;
+    raw[y * (stride + 1)] = type;
+    for (let i = 0; i < stride; i++) {
+      const at = (row, col) => (row < 0 || col < 0 ? 0 : pix[row * stride + col]);
+      const cur = pix[y * stride + i];
+      const left = at(y, i - ch);
+      const up = at(y - 1, i);
+      const upLeft = at(y - 1, i - ch);
+      let pred = 0;
+      if (type === 1) pred = left;
+      else if (type === 2) pred = up;
+      else if (type === 3) pred = (left + up) >> 1;
+      else if (type === 4) pred = paethPredict(left, up, upLeft);
+      raw[y * (stride + 1) + 1 + i] = (cur - pred) & 255;
     }
   }
   const ihdr = Buffer.alloc(13);
@@ -346,5 +374,37 @@ describe('codex gate child process', () => {
     ).rejects.toThrow();
     const hang = server('setInterval(() => {}, 1000)');
     await expect(readRateLimits({ ...hang, timeoutMs: 200 })).rejects.toThrow(/within 200 ms/);
+  });
+});
+
+describe('decodePng filters', () => {
+  const W = 7;
+  const H = 6;
+  // varied colour and alpha (0, 255, mid values) so every filter does real work
+  const alphas = [0, 255, 1, 128, 254, 77, 200];
+  const pix = (x, y) => [
+    (x * 37 + y * 11) & 255,
+    (x * 5 + y * 71 + 9) & 255,
+    (x * y * 13 + 200) & 255,
+    alphas[(x * 3 + y * 5) % alphas.length],
+  ];
+  const expected = Uint8Array.from({ length: W * H }, (_, i) => pix(i % W, Math.floor(i / W))[3]);
+  const names = { 1: 'Sub', 2: 'Up', 3: 'Average', 4: 'Paeth' };
+
+  for (const type of [1, 2, 3, 4]) {
+    it(`decodes filter ${type} (${names[type]}) alpha byte for byte`, () => {
+      const r = decodePng(png(W, H, pix, true, type));
+      expect(r.width).toBe(W);
+      expect(r.height).toBe(H);
+      expect(r.hasAlpha).toBe(true);
+      expect(Array.from(r.alpha)).toEqual(Array.from(expected));
+    });
+  }
+
+  it('decodes a different filter on every row', () => {
+    const r = decodePng(png(W, H, pix, true, (y) => y % 5));
+    expect(r.width).toBe(W);
+    expect(r.height).toBe(H);
+    expect(Array.from(r.alpha)).toEqual(Array.from(expected));
   });
 });
