@@ -4410,7 +4410,10 @@ export default class GameScene extends Phaser.Scene {
   payWaveClearBonus() {
     if (this.wave < 1) return;
     const bonus = CFG.store.waveClearBase + CFG.store.waveClearPerWave * this.wave;
-    const amount = Math.max(1, Math.round(bonus * this.runtime.coinDropMult));
+    let amount = Math.max(1, Math.round(bonus * this.runtime.coinDropMult));
+    if (this.runtime.luckyChance > 0 && Math.random() < this.runtime.luckyChance) {
+      amount *= 2;
+    }
     this.coinsThisRun += amount;
     Save.addToWallet(amount);
     this.showFloatingText(
