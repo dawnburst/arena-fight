@@ -18,7 +18,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0107 | ux | Loadout: W/A/S/D move and cycle like the arrow keys | done | — | auto | P1 | #336 |
 | AF-0106 | bug | Without WebGL the Canvas renderer drops every tint cue (windup flashes, hit flash, dasher colour) | rejected | 15 | — | — | — |
 | AF-0105 | ux | Boss charge telegraph line is below 3:1 contrast on the hell arena | rejected | 19 | — | — | — |
-| AF-0104 | balance | Lucky Charm (legendary, 15,000) earns less than Pocket Wallet (common, 900) | in-review | 19 | owner | P3 | #366 |
+| AF-0104 | balance | Lucky Charm (legendary, 15,000) earns less than Pocket Wallet (common, 900) | done | 19 | owner | P3 | #366 |
 | AF-0103 | bug | Bullets, enemy shots and coins hit 4-11 px up-left of where they're drawn (stray `setOffset(-r, -r)`) | done | 22 | owner | P2 | #380 |
 | AF-0102 | balance | Enemy hitboxes sit off-centre from the art: shots pass through the upper-right of every normal enemy | done | 20 | owner | P2 | #380 |
 | AF-0101 | bug | Achievement numbers follow the browser locale; in Arabic locales the progress line reads backwards | done | 21 | auto | P3 | #365 |
@@ -36,8 +36,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0089 | bug | Twin Pulse homing shot stops homing at low frame rates | done | 21 | auto | P3 | #355 |
 | AF-0088 | ux | Eagle Eye text promises +25% lifetime that Shotgun, Beam and Sniper never get | done | 20 | auto | P3 | #354 |
 | AF-0087 | ux | Boomerang Store text promises a click recall that touch does not have | rejected | 17 | — | — | — |
-| AF-0086 | bug | The Boomerang can vanish mid-air before it returns | in-review | 19 | owner | P3 | #363 |
-| AF-0085 | bug | Plasma splash vs the shielded enemy depends on world direction | in-review | 18 | owner | P3 | #361 |
+| AF-0086 | bug | The Boomerang can vanish mid-air before it returns | done | 19 | owner | P3 | #363 |
+| AF-0085 | bug | Plasma splash vs the shielded enemy depends on world direction | done | 18 | owner | P3 | #361 |
 | AF-0084 | bug | A 30 s gift Glass Cannon permanently costs a heart | done | 21 | owner | P3 | #359 |
 | AF-0083 | bug | Teleporter blink can land on the player near walls and corners | done | 21 | auto | P2 | #338 |
 | AF-0082 | bug | Sniper shots never count toward accuracy or Sharpshooter | needs-owner | 17 | owner | P3 | — |
