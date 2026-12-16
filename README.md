@@ -60,7 +60,7 @@ To serve on a different host port, change the left side of the `-p` mapping (e.g
 
 | Action | Key |
 |---|---|
-| Move | `W` `A` `S` `D` (or arrow keys) |
+| Move | `W` `A` `S` `D` (`Z` `Q` `S` `D` on AZERTY) or arrow keys |
 | Aim | Mouse (sniper-target cursor in the arena) |
 | Fire (hold) | Left mouse button |
 | Dash | `Space` |
