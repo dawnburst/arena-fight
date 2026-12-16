@@ -187,7 +187,7 @@ export const MODS = [
     name: 'Eagle Eye',
     tier: 'epic',
     price: 6800,
-    description: 'Bullet speed +25%, lifetime +25%.',
+    description: 'Bullet speed +25%, lifetime +25%. Shotgun/Beam: speed only. No effect on Sniper.',
     apply: (ctx) => {
       ctx.bulletSpeedMult *= 1.25;
       ctx.bulletLifetimeMult *= 1.25;
