@@ -3884,8 +3884,10 @@ export default class GameScene extends Phaser.Scene {
     }
     const ex = enemy.x;
     const ey = enemy.y;
+    const bx = bullet.x;
+    const by = bullet.y;
     this.hitAimedWeak = !!bullet.aimedWeak;
-    const damage = this.damageEnemy(enemy, bullet.x, bullet.y, 1);
+    const damage = this.damageEnemy(enemy, bx, by, 1);
     this.hitAimedWeak = false;
     if (damage <= 0) return;
     if (!this.demo && !bullet.countedHit) {
@@ -3907,7 +3909,11 @@ export default class GameScene extends Phaser.Scene {
       this.enemies.getChildren().forEach((e) => {
         const d = Phaser.Math.Distance.Squared(ex, ey, e.x, e.y);
         if (d <= rSq) {
-          this.damageEnemy(e, ex, ey, 1);
+          // A shield must be judged from the shooter's side (the impact point),
+          // not from the hit enemy's own centre (a zero-length, always-east
+          // angle). Other enemies and bosses keep the centre as their source.
+          if (e.type === 'shielded') this.damageEnemy(e, bx, by, 1);
+          else this.damageEnemy(e, ex, ey, 1);
         }
       });
     } else if (enemy.active) {
