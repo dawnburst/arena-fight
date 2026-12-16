@@ -156,9 +156,33 @@ function mergeDefaults(defaults, value) {
 let cache = null;
 // Set by read() when migrations ran, so get() can persist the upgraded save.
 let needsPersist = false;
+// Set when the stored save is from a newer build. The session then runs from
+// the in-memory cache only; write() never touches localStorage (AF-0050).
+let readOnly = false;
+
+// Keep the raw bytes of a save we cannot read in the existing backup slot.
+// Write-once: an existing backup that still parses (e.g. a pre-migration copy)
+// is never replaced.
+function keepUnreadable(raw) {
+  try {
+    const existing = localStorage.getItem(BACKUP_KEY);
+    if (existing) {
+      try {
+        JSON.parse(existing);
+        return;
+      } catch {
+        // Existing backup is itself unreadable: safe to replace.
+      }
+    }
+    localStorage.setItem(BACKUP_KEY, raw);
+  } catch {
+    // Backup is best-effort; continue even if storage is full.
+  }
+}
 
 function read() {
   needsPersist = false;
+  readOnly = false;
   let raw;
   try {
     raw = localStorage.getItem(KEY);
@@ -172,18 +196,21 @@ function read() {
   try {
     parsed = JSON.parse(raw);
   } catch (e) {
-    console.warn('[save] corrupt save, resetting', e);
+    console.warn('[save] corrupt save, resetting (bytes kept in backup)', e);
+    keepUnreadable(raw);
     return DEFAULTS();
   }
   if (!isPlainObject(parsed)) {
-    console.warn('[save] unexpected save shape, resetting');
+    console.warn('[save] unexpected save shape, resetting (bytes kept in backup)');
+    keepUnreadable(raw);
     return DEFAULTS();
   }
 
   // Missing/invalid version is treated as the earliest schema (v1).
   let version = Number.isInteger(parsed.version) ? parsed.version : 1;
   if (version > CURRENT_VERSION) {
-    console.warn('[save] save is from a newer version, resetting');
+    console.warn('[save] save is from a newer version, read-only this session');
+    readOnly = true;
     return DEFAULTS();
   }
   if (version === CURRENT_VERSION) {
@@ -219,6 +246,7 @@ function read() {
 
 function write(state) {
   cache = state;
+  if (readOnly) return;
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch (e) {
@@ -247,6 +275,12 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
 }
 
 export const Save = {
+  // True when the stored save is from a newer build: this session's progress
+  // lives in memory only and is never written to localStorage.
+  isReadOnly() {
+    this.get();
+    return readOnly;
+  },
   get() {
     if (!cache) {
       cache = read();
