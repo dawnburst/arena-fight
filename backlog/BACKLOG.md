@@ -25,9 +25,9 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0099 | bug | Desktop window smaller than 800x600 cuts off the HUD (top) or left edge, unreachable by scrolling | done | 21 | auto | P1 | #335 |
 | AF-0098 | ux | Blocked or full browser storage: progress silently not kept, yet game over says "Wallet saved" | rejected | 17 | — | — | — |
 | AF-0097 | ux | On AZERTY keyboards the WASD-position keys (Z Q) don't move the player up or left | done | 18 | auto | P3 | #358 |
-| AF-0096 | bug | A second game tab silently erases progress saved in another tab | in-review | 19 | owner | P2 | #343 |
+| AF-0096 | bug | A second game tab silently erases progress saved in another tab | done | 19 | owner | P2 | #343 |
 | AF-0095 | perf | Defer boss music out of the title-screen preload | rejected | 15 | — | — | — |
-| AF-0094 | perf | First run waits for all ten bosses' art (14.7 MB) before wave 1 can start | in-review | 18 | owner | P2 | #341 |
+| AF-0094 | perf | First run waits for all ten bosses' art (14.7 MB) before wave 1 can start | done | 18 | owner | P2 | #341 |
 | AF-0093 | ux | No loading feedback after the title tap or PLAY on a first visit | done | 21 | auto | P2 | #340 |
 | AF-0092 | ux | README and CODEBASE state wrong facts (fullscreen default, which bosses summon) and stale notes | done | 20 | auto | P3 | #357 |
 | AF-0091 | bug | Pause-menu RESTART RUN throws away the run's stats and achievements | done | 21 | auto | P2 | #339 |
