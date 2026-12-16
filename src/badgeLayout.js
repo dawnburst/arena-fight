@@ -31,3 +31,11 @@ export function layoutBadges(count, width, height) {
   const perRow = Math.max(1, Math.floor((width + TIGHT_GAP) / (MIN_SIZE + TIGHT_GAP)));
   return grid(count, MIN_SIZE, TIGHT_GAP, perRow);
 }
+
+// Right edge (x) of the Achievements header stat texts ("Lv N · P pts" and
+// "N / 24 (pct%)"). Desktop keeps the 20 px margin. On touch the BACK button
+// (124 px wide, left edge at width - 138) sits under those rows, so the texts
+// right-align 14 px left of it instead.
+export function achievementStatRight(width, touch) {
+  return touch ? width - 138 - 14 : width - 20;
+}
