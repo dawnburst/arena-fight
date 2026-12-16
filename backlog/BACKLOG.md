@@ -115,7 +115,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0012 | bug | HUD heart-pip flash tween crashes when the pip row is rebuilt mid-tween | done | 22 | auto | P2 | #105 |
 | AF-0011 | ux | Settings footer shows keyboard shortcuts on touch | done | 23 | auto | P3 | #102 |
 | AF-0010 | ux | Touch pause overlay: keyboard-only hint, and taps leak into the resumed game | done | 21 | auto | P3 | #101 |
-| AF-0009 | bug | Non-default skins draw their north-facing frames from the front | in-review | 19 | owner | P2 | #100 |
+| AF-0009 | bug | Non-default skins draw their north-facing frames from the front | in-review | 19 | owner | P2 | #398 |
 | AF-0008 | tech | Flaky e2e "starts a run, spawns enemies, and scores" | superseded | 13 | — | — | — |
 | AF-0007 | balance | Pistol-loadout bot dies at the first boss in 10/10 runs; adds spawn at the boss body | rejected | 17 | — | — | — |
 | AF-0006 | balance | Juggernaut (wave 20) is a hard wall: 0 of 20 non-pistol runs got past it | rejected | 18 | — | — | — |
