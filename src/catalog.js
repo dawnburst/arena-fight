@@ -209,9 +209,9 @@ export const MODS = [
     name: 'Lucky Charm',
     tier: 'legendary',
     price: 15000,
-    description: '10% chance for double coin drops, and gifts appear 11% more often.',
+    description: '30% chance to double kill and wave-clear coins; gifts come 10% sooner.',
     apply: (ctx) => {
-      ctx.luckyChance = 0.1;
+      ctx.luckyChance = 0.3;
       ctx.giftRateMult *= 0.9; // shorter gift spawn delay => more frequent gifts
     },
   },
