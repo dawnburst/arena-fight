@@ -456,12 +456,21 @@ export function installTestHooks(game) {
       return activeGameScene(game)?.missingPlayerFrames() ?? { missing: [], fallback: [] };
     },
     control: makeControl(game),
+    // AF-0112: draws Arcade bodies (the same overlay as `arcade.debug`) for screenshots.
+    showPhysicsDebug() {
+      const world = activeGameScene(game)?.physics.world;
+      if (!world) return false;
+      if (!world.debugGraphic) world.createDebugGraphic();
+      world.drawDebug = true;
+      return true;
+    },
     // AF-0112: player body centre vs the opaque-pixel centroid of the drawn frame.
     // Real Arcade geometry plus the texture's pixels; all values are world px.
     playerBodyProbe(facing = 'south', pose = 'idle') {
       const gs = activeGameScene(game);
       const sprite = gs?.player?.sprite;
       if (!sprite?.body) return null;
+      gs.player.facing = facing; // stays until the player moves, so screenshots hold the frame
       sprite.setTexture(gs.playerFrameKey(facing, pose));
       sprite.body.updateCenter();
       const img = sprite.texture.getSourceImage();
