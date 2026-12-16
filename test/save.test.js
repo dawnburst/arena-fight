@@ -185,6 +185,8 @@ describe('save', () => {
     expect(Save.get().wallet).toBe(0);
     const raw = localStorage.getItem('arenaFight.save.v1');
     expect(JSON.parse(raw).wallet).toBe(0);
+    // reset() itself writes no backup (out of scope for AF-0050).
+    expect(localStorage.getItem('arenaFight.save.backup')).toBeNull();
   });
 
   it('should handle corrupt storage data', () => {
@@ -193,6 +195,7 @@ describe('save', () => {
     Save._clearCache();
     const state = Save.get();
     expect(state.wallet).toBe(0);
+    expect(localStorage.getItem('arenaFight.save.backup')).toBe('invalid-json');
     expect(warnSpy).toHaveBeenCalled();
     warnSpy.mockRestore();
   });
@@ -204,6 +207,7 @@ describe('save', () => {
     const state = Save.get();
     expect(state.version).toBe(6);
     expect(state.wallet).toBe(0);
+    expect(Save.isReadOnly()).toBe(true);
     expect(warnSpy).toHaveBeenCalled();
     warnSpy.mockRestore();
   });
