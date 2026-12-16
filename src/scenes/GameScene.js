@@ -5283,10 +5283,16 @@ export default class GameScene extends Phaser.Scene {
       toggleFullscreen(this);
       return;
     }
-    // Pause-menu keyboard navigation (arrows / WASD up-down + Enter/Space). P/Esc
+    // Pause-menu keyboard navigation (arrows / WASD (Z on AZERTY) up-down + Enter/Space). P/Esc
     // resume (and back-out of the settings sub-panel) are handled in update().
     if (this.paused && !this.cheatPromptActive) {
-      if (event.key === 'ArrowUp' || event.key === 'w' || event.key === 'W') {
+      if (
+        event.key === 'ArrowUp' ||
+        event.key === 'w' ||
+        event.key === 'W' ||
+        event.key === 'z' ||
+        event.key === 'Z'
+      ) {
         event.preventDefault?.();
         this.movePauseSelection(-1);
         return;
