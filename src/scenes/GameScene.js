@@ -59,7 +59,10 @@ const PLAYER_BODY_SCALE = 0.78;
 const PLAYER_WEAPON_SCALE = 0.34;
 const PLAYER_WEAPON_OFFSET = 8;
 const PLAYER_BULLET_OFFSET = 28;
-const PLAYER_HITBOX = { width: 18, height: 26, offsetX: 23, offsetY: 28 };
+// AF-0112: the 18x26 body is centred on the drawn character (opaque-pixel
+// centroid of the 64x64 frames is about (31.8, 31.4); body centre is (32, 31)).
+// See scripts/probe/player-hitbox.mjs.
+const PLAYER_HITBOX = { width: 18, height: 26, offsetX: 23, offsetY: 18 };
 const ENEMY_MONSTER_SCALE = 0.58;
 const DASHER_MONSTER_SCALE = 0.64;
 const FIRECASTER_SCALE = 0.58;
