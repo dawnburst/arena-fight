@@ -334,7 +334,7 @@ export const ENEMY_BESTIARY = [
     firstWave: 'Wave 65',
     movement: 'Faces and advances toward the player.',
     power: 'Takes reduced damage from the front.',
-    counter: 'Circle around it, use spread fire, or hit it with explosions.',
+    counter: "Sustained fire wins; a Bomber's blast also damages it.",
   },
   {
     id: 'teleporter',
@@ -370,9 +370,9 @@ export const ENEMY_BESTIARY = [
     movement:
       'Hovers near the top, tracking you and summoning minions. A different boss appears each boss wave (Wave 10 up to Wave 100), tougher the deeper you go.',
     power:
-      'A regenerating shield blocks body hits; small orbiting weak points take extra damage. Three phases mix radial barrages, spiraling fire, charges, slams, and area blasts.',
+      'A regenerating shield blocks body hits; small orbiting weak points take extra damage. Summons minions each phase; radial barrages join from phase 2.',
     counter:
-      'Snipe the moving weak points or break the shield, then unload. Dodge the charge windup and stay clear of slams.',
+      'Snipe the moving weak points or break the shield, then unload. Clear minions and slip through barrage gaps.',
   },
   {
     id: 'boss-juggernaut',
@@ -418,7 +418,7 @@ export const ENEMY_BESTIARY = [
     power:
       'Three phases add aimed orange shell volleys, full-circle barrages, and a telegraphed ram behind a regenerating shield.',
     counter:
-      'Cross the aim lines, weave between radial shots, then sidestep the charge while hitting its weak points.',
+      'Dodge the aimed fan, weave between radial shots, then sidestep the charge while hitting its weak points.',
   },
   {
     id: 'boss-phantom',
@@ -492,7 +492,7 @@ export const ENEMY_BESTIARY = [
     movement:
       'Tracks you near the top as tendrils and orbiting weak points twist through three shielded phases.',
     power:
-      'Combines spiral void bolts, summoned adds, nova blasts, aimed lance volleys, and a late-phase blink charge.',
+      'Combines spiral void bolts, summoned adds, nova blasts, aimed lance volleys, and a late-phase charge.',
     counter:
       'Keep room for the nova, cut through summoned pressure, cross the aimed fan, and sidestep the charge while hitting weak points.',
   },
