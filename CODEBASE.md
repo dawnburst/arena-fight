@@ -451,7 +451,7 @@ The HUD's top-right "N left" bar tracks wave progress (hidden on boss waves).
 - `get()` (lazy load + migrate + deep-merge defaults), `set(updater)` (function or object; writes the whole JSON).
 - Economy: `addToWallet`, `buyWeapon`, `buyMod`, `buySkin`, `equipSkin`, `setLoadout(weapons, mods, skin)`.
 - Settings: `setBackground`, `setMusicEnabled`, `setMusicVolume`, `setSfxEnabled`, `setSfxVolume`, `setTouchControls`, `setFullscreen`, `setQuality`.
-- Progress: `recordRun({ wave, score, coinsEarned, persistCoins = true, longestCombo, kills, bosses })` (updates stats; adds coins only if `persistCoins`), `unlockAchievements(ids)`, `markTutorialSeen` / `resetTutorial`, `getCheckpointWave` / `setCheckpointWave` (monotonic, boss-wave-validated, capped at `CFG.boss.finalWave`) / `resetCheckpoint`, `reset()`.
+- Progress: `recordRun({ wave, score, coinsEarned, persistCoins = true, longestCombo, kills, bosses, runId })` (updates stats; adds coins only if `persistCoins`; with a `runId` from `newRunId()` it is idempotent per run: `runsPlayed` once, kills/bosses/coins as deltas since the last call, bests stay maxima; the id and what it already recorded live in memory only, never persisted), `unlockAchievements(ids)`, `markTutorialSeen` / `resetTutorial`, `getCheckpointWave` / `setCheckpointWave` (monotonic, boss-wave-validated, capped at `CFG.boss.finalWave`) / `resetCheckpoint`, `reset()`.
 
 Storage key `arenaFight.save.v1`; pre-migration backup `arenaFight.save.backup`.
 - `isReadOnly()`: true when the stored save is from a newer build (`version > CURRENT_VERSION`). `write()` then updates only the in-memory cache and never touches `arenaFight.save.v1`, so progress that session is lost on reload; `MainMenuScene` shows a one-line notice.
@@ -657,7 +657,7 @@ Cross-tab: `Save` refreshes its cache on `storage` events for the save key, adop
 
 ### 10.2 No double-crediting
 
-Coins are added to the wallet live during play, and `finalizeRun()` records the run once with `persistCoins: false`. Menu re-entries (Store/Loadout/Achievements → back) only re-render the passed `gameOverData`; nothing is persisted again.
+Coins are added to the wallet live during play, and `finalizeRun()` records the run once with `persistCoins: false`. `GameScene` also calls `flushRun()` (a `finalizeRun()` under the same `runId`) when the page is hidden (`visibilitychange` to hidden, `pagehide`; unsubscribed on SHUTDOWN) so a reload, tab close or mobile discard keeps the run's stats and achievements; it is skipped for the tutorial, demo, game over and an exit in progress, never touches the wallet and never pauses. Achievements unlocked at a flush skip the game-over reveal. Menu re-entries (Store/Loadout/Achievements → back) only re-render the passed `gameOverData`; nothing is persisted again.
 
 ---
 
