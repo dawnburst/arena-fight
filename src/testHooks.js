@@ -159,6 +159,13 @@ function makeControl(game) {
       gs.jumpToWave(n);
       return true;
     },
+    // Counts one boss kill in the current run's stats (AF-0073 flush e2e).
+    creditBossKill() {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.runStats.bosses += 1;
+      return true;
+    },
     addCoins(n) {
       const gs = activeGameScene(game);
       if (gs) gs.addCheatCoins(n);
