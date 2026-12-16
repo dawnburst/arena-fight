@@ -9,7 +9,7 @@ lastIdeation: 2026-12-16  # YYYY-MM-DD of the last triage batch
 lastHealth: 2026-12-15T06:39:00Z  # ISO time of the last health run on main
 lastGreenSha: f8d52e94a390533efb438abcc76d5536a611b7d9  # last main commit whose health run passed
 current: null               # { item, phase, attempt, branch } while an item is in flight
-openOwnerPRs: [100, 182, 217, 341, 343, 345]            # PR numbers waiting for the owner (at 10, only auto items are built)
+openOwnerPRs: [100, 182, 217, 341, 343, 345, 359]            # PR numbers waiting for the owner (at 10, only auto items are built)
 failures: {}                # item → failed attempts
 autoMergedSinceLastRevert: 56
 lastDigestWeek: 2026-W51  # YYYY-Www
