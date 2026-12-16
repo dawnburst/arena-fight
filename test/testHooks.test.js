@@ -1,10 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getE2ERendererType,
   getE2ESeed,
   installE2ERandom,
   installTestHooks,
   isE2EEnabled,
+  opaqueCentroid,
   readMissingTextures,
 } from '../src/testHooks.js';
 
@@ -173,5 +174,86 @@ describe('getE2ERendererType', () => {
     expect(getE2ERendererType(P)).toBe('h');
     window.history.replaceState({}, '', '/?e2e=1');
     expect(getE2ERendererType(P)).toBeNull();
+  });
+});
+
+describe('AF-0112 player body hooks', () => {
+  function install(gs) {
+    window.history.replaceState({}, '', '/?e2e=1');
+    installTestHooks({ scene: { getScenes: () => [], getScene: () => gs } });
+    return window.__arena;
+  }
+  afterEach(() => {
+    window.__arena = undefined;
+    vi.restoreAllMocks();
+  });
+
+  it('opaqueCentroid averages only pixels with alpha above 32', () => {
+    // 4x2 frame: opaque at (1,0) and (3,1); (0,0) is faint (alpha 32) and ignored.
+    const px = new Uint8ClampedArray(4 * 2 * 4);
+    px[(0 * 4 + 1) * 4 + 3] = 255;
+    px[(1 * 4 + 3) * 4 + 3] = 33;
+    px[(0 * 4 + 0) * 4 + 3] = 32;
+    expect(opaqueCentroid(px, 4, 2)).toEqual({ x: 2.5, y: 1 });
+  });
+
+  it('showPhysicsDebug returns false without a running GameScene', () => {
+    expect(install(null).showPhysicsDebug()).toBe(false);
+    const inactive = { scene: { isActive: () => false } };
+    expect(install(inactive).showPhysicsDebug()).toBe(false);
+  });
+
+  it('showPhysicsDebug creates the debug graphic once and turns drawing on', () => {
+    const world = { drawDebug: false, debugGraphic: null, createDebugGraphic: vi.fn() };
+    world.createDebugGraphic.mockImplementation(() => {
+      world.debugGraphic = {};
+    });
+    const gs = { scene: { isActive: () => true }, physics: { world } };
+    const arena = install(gs);
+    expect(arena.showPhysicsDebug()).toBe(true);
+    expect(arena.showPhysicsDebug()).toBe(true);
+    expect(world.drawDebug).toBe(true);
+    expect(world.createDebugGraphic).toHaveBeenCalledTimes(1);
+  });
+
+  it('playerBodyProbe returns null without a scene or player body', () => {
+    expect(install(null).playerBodyProbe()).toBeNull();
+    const noBody = { scene: { isActive: () => true }, player: { sprite: {} } };
+    expect(install(noBody).playerBodyProbe()).toBeNull();
+  });
+
+  it('playerBodyProbe compares body centre to the drawn centroid and holds facing', () => {
+    // 4x4 frame with one opaque pixel at (3,1): centroid (3.5, 1.5).
+    const px = new Uint8ClampedArray(4 * 4 * 4);
+    px[(1 * 4 + 3) * 4 + 3] = 255;
+    const img = { width: 4, height: 4 };
+    const ctx = { drawImage: vi.fn(), getImageData: () => ({ data: px }) };
+    const canvas = { getContext: () => ctx };
+    const realCreate = document.createElement.bind(document);
+    vi.spyOn(document, 'createElement').mockImplementation((tag) =>
+      tag === 'canvas' ? canvas : realCreate(tag),
+    );
+    const sprite = {
+      x: 100,
+      y: 200,
+      scaleX: 2,
+      scaleY: 2,
+      setTexture: vi.fn(),
+      texture: { getSourceImage: () => img },
+      body: { center: { x: 101, y: 198 }, updateCenter: vi.fn() },
+    };
+    const gs = {
+      scene: { isActive: () => true },
+      player: { sprite, facing: 'north' },
+      playerFrameKey: vi.fn((f, p) => `${f}-${p}`),
+    };
+    const out = install(gs).playerBodyProbe('east', 'walk');
+    expect(gs.player.facing).toBe('east');
+    expect(gs.playerFrameKey).toHaveBeenCalledWith('east', 'walk');
+    expect(sprite.setTexture).toHaveBeenCalledWith('east-walk');
+    expect(sprite.body.updateCenter).toHaveBeenCalled();
+    expect(canvas.width).toBe(4);
+    // drawn = sprite + (centroid - size/2) * scale
+    expect(out).toEqual({ bodyX: 101, bodyY: 198, drawnX: 103, drawnY: 199 });
   });
 });
