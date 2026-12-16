@@ -163,7 +163,12 @@ describe('GameScene flushRun', () => {
   });
 
   it('writes nothing for tutorial, demo, game over or leaving', () => {
-    for (const over of [{ tutorial: true }, { demo: true }, { gameOver: true }, { leaving: true }]) {
+    for (const over of [
+      { tutorial: true },
+      { demo: true },
+      { gameOver: true },
+      { leaving: true },
+    ]) {
       const s = makeScene(over);
       const before = JSON.stringify(Save.get());
       s.flushRun();
