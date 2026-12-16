@@ -48,6 +48,13 @@ export function hudScaleFor(touch, displayHeight, opts = {}) {
   return Math.min(max, Math.max(1, base / displayHeight));
 }
 
+// Touch-only menu text scale (Store, Monsters): same 600 / displayHeight idea as
+// hudScaleFor but capped at CFG.menu.touchFontScaleMax so fixed-column menus do
+// not overflow. Non-touch or an invalid displayed height yields exactly 1.
+export function menuFontScale(touch, displayHeight, opts = {}) {
+  return hudScaleFor(touch, displayHeight, { max: CFG.menu.touchFontScaleMax, ...opts });
+}
+
 function windowSize(win) {
   const w = win || (typeof window !== 'undefined' ? window : null);
   return {

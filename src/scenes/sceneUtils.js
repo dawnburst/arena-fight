@@ -3,6 +3,7 @@
 import Phaser from 'phaser';
 import { achievementBadgeKey } from '../achievements.js';
 import { touchActive } from '../input/touchMode.js';
+import { menuFontScale } from '../viewport.js';
 
 // Touch UI sits above the twin-stick overlay (depth 1000) and the HUD.
 const TOUCH_UI_DEPTH = 1500;
@@ -13,6 +14,19 @@ const TOUCH_UI_DEPTH = 1500;
 export function isTouchMode() {
   return touchActive();
 }
+
+// Menu text scale for this scene: 1 on desktop, 1..1.3 on touch from the
+// displayed canvas height. Read once in create(); restart-on-resize recomputes it.
+export function sceneMenuScale(scene) {
+  return menuFontScale(isTouchMode(), scene.scale?.displaySize?.height);
+}
+
+// '14px' -> scaled px string for small menu text (rounded to whole px).
+export function menuFont(base, scale) {
+  return `${Math.round(base * scale)}px`;
+}
+
+let touchButtonSeq = 0;
 
 // Builds a labelled, tappable button anchored in screen space (fixed to the
 // camera, high depth). `(x, y)` is the top-left corner. Returns a small API so
@@ -53,6 +67,12 @@ export function addTouchButton(
     })
     .on('pointerup', () => draw(false))
     .on('pointerout', () => draw(false));
+
+  // Metadata only, read by the crawler's layout check (src/testHooks.js).
+  touchButtonSeq += 1;
+  const buttonId = `tb${touchButtonSeq}`;
+  zone.setData('touchButton', buttonId);
+  text.setData('touchLabelOf', buttonId);
 
   const api = {
     zone,

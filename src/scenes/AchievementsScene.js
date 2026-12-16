@@ -5,6 +5,7 @@ import {
   achievementBadgeKey,
   achievementBadgePath,
   CATEGORIES,
+  formatCount,
   playerLevel,
   tierProgress,
   unlockedPoints,
@@ -16,6 +17,7 @@ import {
   backgroundPath,
   resolveBackground,
 } from '../backgrounds.js';
+import { achievementStatRight } from '../badgeLayout.js';
 import { CFG } from '../config.js';
 import { Save } from '../save.js';
 import { achievementsHint } from './menuHints.js';
@@ -67,15 +69,16 @@ export default class AchievementsScene extends Phaser.Scene {
     const points = unlockedPoints(save.achievements);
     const pct = Math.round((unlocked / ACHIEVEMENT_TIER_COUNT) * 100);
     const level = playerLevel(points, CFG.achievements?.pointsPerLevel ?? 100);
+    const statRight = achievementStatRight(this.scale.width, isTouchMode());
     this.add
-      .text(this.scale.width - 20, 16, `Lv ${level}  ·  ${points} pts`, {
+      .text(statRight, 16, `Lv ${level}  ·  ${points} pts`, {
         ...style,
         fontSize: '16px',
         color: '#ffe082',
       })
       .setOrigin(1, 0);
     this.add
-      .text(this.scale.width - 20, 38, `${unlocked} / ${ACHIEVEMENT_TIER_COUNT}  (${pct}%)`, {
+      .text(statRight, 38, `${unlocked} / ${ACHIEVEMENT_TIER_COUNT}  (${pct}%)`, {
         ...style,
         fontSize: '14px',
         color: '#d7c4f5',
@@ -286,7 +289,7 @@ export default class AchievementsScene extends Phaser.Scene {
           barY + 28,
           unlocked
             ? `UNLOCKED · +${tier.points} pts`
-            : `${prog.current.toLocaleString()} / ${prog.target.toLocaleString()}  ·  +${tier.points} pts`,
+            : `${formatCount(prog.current)} / ${formatCount(prog.target)}  ·  +${tier.points} pts`,
           {
             fontFamily: FONT,
             fontSize: '13px',
