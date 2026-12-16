@@ -134,7 +134,10 @@ describe('handleResize re-applies the touch HUD scale', () => {
       hpPips: [],
       player: { hp: 3 },
       runtime: { maxHp: 3 },
-      hudWaveLeft: { setFontSize: (v) => calls.push(['left', v]) },
+      hudWaveLeft: {
+        setFontSize: (v) => calls.push(['left', v]),
+        setStroke: (c, t) => calls.push(['stroke', c, t]),
+      },
       shieldIcon: { setDisplaySize: (w, h) => calls.push(['icon', w, h]) },
       shieldHud: { setFontSize: (v) => calls.push(['shield', v]) },
       giftHud: { setFontSize: (v) => calls.push(['gift', v]) },
@@ -151,13 +154,23 @@ describe('handleResize re-applies the touch HUD scale', () => {
     const { scene, calls } = makeResizeScene(390);
     scene.handleResize();
     expect(scene.hudScale).toBeCloseTo(600 / 390, 6);
-    expect(calls.map((c) => c[0])).toEqual(['left', 'icon', 'shield', 'gift', 'layout', 'pips']);
+    expect(calls.find((c) => c[0] === 'stroke')[2]).toBeCloseTo(2 * (600 / 390), 6); // scaled on touch
+    expect(calls.map((c) => c[0])).toEqual([
+      'left',
+      'stroke',
+      'icon',
+      'shield',
+      'gift',
+      'layout',
+      'pips',
+    ]);
 
     calls.length = 0;
     scene.scale.displaySize.height = 600;
     scene.handleResize();
     expect(scene.hudScale).toBe(1);
     expect(calls.find((c) => c[0] === 'left')[1]).toBe('12px');
+    expect(calls.find((c) => c[0] === 'stroke')[2]).toBe(2); // CFG.hud.waveProgress.textStroke x 1
   });
 
   it('skips the text re-apply when the scale is unchanged', () => {
