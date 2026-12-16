@@ -31,7 +31,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0093 | ux | No loading feedback after the title tap or PLAY on a first visit | done | 21 | auto | P2 | #340 |
 | AF-0092 | ux | README and CODEBASE state wrong facts (fullscreen default, which bosses summon) and stale notes | approved | 20 | auto | P3 | — |
 | AF-0091 | bug | Pause-menu RESTART RUN throws away the run's stats and achievements | done | 21 | auto | P2 | #339 |
-| AF-0090 | ux | Monsters bestiary cards describe attacks and counters that do not exist | approved | 21 | auto | P3 | — |
+| AF-0090 | ux | Monsters bestiary cards describe attacks and counters that do not exist | done | 21 | auto | P3 | #356 |
 | AF-0089 | bug | Twin Pulse homing shot stops homing at low frame rates | done | 21 | auto | P3 | #355 |
 | AF-0088 | ux | Eagle Eye text promises +25% lifetime that Shotgun, Beam and Sniper never get | done | 20 | auto | P3 | #354 |
 | AF-0087 | ux | Boomerang Store text promises a click recall that touch does not have | rejected | 17 | — | — | — |
