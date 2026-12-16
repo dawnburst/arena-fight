@@ -34,6 +34,14 @@ npm run play:smoke                # fixed suite vs scripts/play/baselines/smoke.
 npm run play:smoke -- --update-baseline   # only when a gameplay change is intentional
 ```
 
+Art jobs and Codex usage (`docs/autodev/DESIGN.md` §9.1; images are made by the owner's Codex session, work files live in the git-ignored `art-work/`):
+
+```bash
+npm run art:job -- art-work/<ID>/<job>     # queue the job to the "Arena Fight Codex" session, wait for DONE.txt (--timeout <min>)
+npm run art:check -- art-work/<ID>/<job>   # verify each output in job.md: exists, size, RGBA, clear corners, partly transparent share (--max-partial <pct>)
+npm run -s autodev:codex-gate              # Codex weekly usage as JSON; exit 0 below 50%, 2 at/above, 3 unreadable
+```
+
 ## Development Rules
 
 - Keep changes scoped to the requested feature or bug fix.
