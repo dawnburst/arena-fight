@@ -376,7 +376,7 @@ The HUD's top-right "N left" bar tracks wave progress (hidden on boss waves).
 
 ### 6.10 Coins & economy
 
-- Per kill (`dropCoinsForKill`): `amount = max(1, round((coinDropPerKillBase + min(combo, 8) − 1) × coinDropMult))`, doubled on a `luckyChance` roll; spawned as individual 1¢ coins. **No coins** while a boss is active (minions), in demo, or in the tutorial.
+- Per kill (`dropCoinsForKill`): `amount = max(1, round((coinDropPerKillBase + min(combo, 8) − 1) × coinDropMult))`, doubled on a `luckyChance` roll (the wave-clear bonus gets its own roll); spawned as individual 1¢ coins. **No coins** while a boss is active (minions), in demo, or in the tutorial.
 - Bosses drop one big coin (`spawnBigCoin`, radius 13) worth `reward.baseCoins + coinsPerTier × (tier − 1)` (350 + 100/tier); it never expires.
 - Small coins expire after `CFG.coin.lifetimeMs` (5s), blinking for the last 1.2s.
 - Attraction (`updateCoins`): inside `runtime.magnetRadius` (180) coins steer toward the player at `magnetSpeed`; inside `magnetRadius × gravityRadiusMult` (306) a gentler `gravitySpeed` pull; otherwise drag. Speed capped at `maxSpeed`.
@@ -521,7 +521,7 @@ Behavior notes:
 | `extra-dash` | Extra Dash | rare | 3600 | `dashCooldownMult *= 0.5` (800→400ms) |
 | `eagle-eye` | Eagle Eye | epic | 6800 | bullet speed and lifetime ×1.25 (Shotgun/Beam: speed only, fixed lifetime; no effect on Sniper) |
 | `glass-cannon` | Glass Cannon | epic | 8000 | −1 max HP, `fireRateMult *= 1/1.4` |
-| `lucky-charm` | Lucky Charm | legendary | 15000 | `luckyChance = 0.1` (double kill coins), `giftRateMult *= 0.9` |
+| `lucky-charm` | Lucky Charm | legendary | 15000 | `luckyChance = 0.3` (double kill and wave-clear coins), `giftRateMult *= 0.9` |
 | `phoenix` | Phoenix | legendary | 18000 | `phoenixCharges += 1` (revive + blast + shield) |
 
 Mods on the same field stack multiplicatively; the loadout disallows the same mod twice. `magnetRangeMult` remains in the context but no mod uses it now.
@@ -624,7 +624,7 @@ Coins are added to the wallet live during play, and `finalizeRun()` records the 
 - **Cheat console is dev-only and in-run only**; there is no equivalent on the menu/game-over screen.
 - **Touch settings apply on reload.** Scale mode, multitouch pointer count, and the orientation lock are boot-time decisions; changing the touch-controls mode takes effect on the next reload.
 - **The store catalog is hard-coded** in `catalog.js`. No external content.
-- **Lucky Charm's double-drop** doubles the *count* of 1¢ coin objects spawned (more visual chaos).
+- **Lucky Charm's double-drop** doubles the *count* of 1¢ coin objects spawned (more visual chaos). It also applies to the wave-clear bonus (`payWaveClearBonus`), which is credited straight to the wallet (no coin objects) with its own `luckyChance` roll.
 - **`magnetRangeMult` is unused** since Magnet Boots became Rocket Boots; `CFG.player.fireRateMs` is likewise a legacy value.
 - **Glass Cannon + Steel Plate** net to `maxHp 3`; deltas are additive so order doesn't matter. Max HP is clamped to ≥ 1.
 - **Menu scenes restart on resize** (only `GameScene` reflows live).
