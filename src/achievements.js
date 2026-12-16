@@ -14,6 +14,9 @@ import { WEAPONS } from './catalog.js';
 //   ctx.stats — Save.stats AFTER this run was recorded
 //   ctx.save  — the full save state (ownedWeapons, achievements, ...)
 
+// Pin the locale: the UI is English-only, so digits and grouping must not follow the browser.
+export const formatCount = (n) => Number(n).toLocaleString('en-US');
+
 // Tier metal/points/frame colour. Index 0..3 == Bronze..Diamond.
 export const TIER_META = [
   { label: 'Bronze', points: 10, color: 0xcd7f32 },
@@ -48,7 +51,7 @@ export const ACHIEVEMENTS = [
     category: 'combat',
     icon: '💀',
     tiers: [100, 500, 5000, 50000],
-    descriptionFor: (t) => `Defeat ${t.toLocaleString()} enemies in total.`,
+    descriptionFor: (t) => `Defeat ${formatCount(t)} enemies in total.`,
     progress: (ctx) => ctx.stats?.totalKills || 0,
   },
   {
@@ -57,7 +60,7 @@ export const ACHIEVEMENTS = [
     category: 'collection',
     icon: '💰',
     tiers: [1000, 5000, 50000, 500000],
-    descriptionFor: (t) => `Earn ${t.toLocaleString()} coins in total.`,
+    descriptionFor: (t) => `Earn ${formatCount(t)} coins in total.`,
     progress: (ctx) => ctx.stats?.totalCoinsEarned || 0,
   },
   {

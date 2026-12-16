@@ -5,6 +5,7 @@ import {
   achievementBadgeKey,
   achievementBadgePath,
   CATEGORIES,
+  formatCount,
   playerLevel,
   tierProgress,
   unlockedPoints,
@@ -286,7 +287,7 @@ export default class AchievementsScene extends Phaser.Scene {
           barY + 28,
           unlocked
             ? `UNLOCKED · +${tier.points} pts`
-            : `${prog.current.toLocaleString()} / ${prog.target.toLocaleString()}  ·  +${tier.points} pts`,
+            : `${formatCount(prog.current)} / ${formatCount(prog.target)}  ·  +${tier.points} pts`,
           {
             fontFamily: FONT,
             fontSize: '13px',
