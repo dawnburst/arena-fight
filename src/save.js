@@ -152,6 +152,9 @@ function mergeDefaults(defaults, value) {
 }
 
 let cache = null;
+// In-memory only: what each run id has already recorded (see recordRun).
+const runLedger = new Map();
+let runIdCounter = 0;
 // Set by read() when migrations ran, so get() can persist the upgraded save.
 let needsPersist = false;
 
@@ -362,6 +365,16 @@ export const Save = {
   resetTutorial() {
     return this.set((s) => ({ ...s, tutorialSeen: false }));
   },
+  // Fresh id for one run. Kept in memory only (never persisted): it lets
+  // recordRun be called repeatedly for the same run (AF-0073).
+  newRunId() {
+    runIdCounter += 1;
+    return `${Date.now()}-${runIdCounter}`;
+  },
+  // Records a run into the lifetime stats. With a `runId`, repeated calls for
+  // the same run are idempotent: runsPlayed counts once, kills / bosses / coins
+  // are applied as deltas since the previous call, and the best values stay
+  // maxima. Without one, every call is a separate run (legacy behaviour).
   recordRun({
     wave,
     score,
@@ -370,19 +383,25 @@ export const Save = {
     longestCombo = 0,
     kills = 0,
     bosses = 0,
+    runId,
   }) {
+    const prev = runId == null ? null : runLedger.get(runId) || null;
+    if (runId != null) runLedger.set(runId, { coinsEarned, kills, bosses });
+    const dCoins = coinsEarned - (prev?.coinsEarned || 0);
+    const dKills = kills - (prev?.kills || 0);
+    const dBosses = bosses - (prev?.bosses || 0);
     return this.set((s) => ({
       ...s,
-      wallet: persistCoins ? s.wallet + coinsEarned : s.wallet,
+      wallet: persistCoins ? s.wallet + dCoins : s.wallet,
       stats: {
         ...s.stats,
-        runsPlayed: s.stats.runsPlayed + 1,
+        runsPlayed: s.stats.runsPlayed + (prev ? 0 : 1),
         bestWave: Math.max(s.stats.bestWave, wave),
         bestScore: Math.max(s.stats.bestScore, score),
-        totalCoinsEarned: s.stats.totalCoinsEarned + coinsEarned,
+        totalCoinsEarned: s.stats.totalCoinsEarned + dCoins,
         bestCombo: Math.max(s.stats.bestCombo || 0, longestCombo),
-        totalKills: (s.stats.totalKills || 0) + kills,
-        bossesDefeated: (s.stats.bossesDefeated || 0) + bosses,
+        totalKills: (s.stats.totalKills || 0) + dKills,
+        bossesDefeated: (s.stats.bossesDefeated || 0) + dBosses,
       },
     }));
   },
