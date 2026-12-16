@@ -75,6 +75,7 @@ Follow these rules for all development tasks:
 - Prefer existing project patterns over new architecture.
 - Keep gameplay values configurable through `src/config.js` where practical.
 - Keep persistent state changes centralized in `src/save.js`.
+- **Save compatibility (owner rule, 2026-12-16):** the save format is frozen at `CURRENT_VERSION = 6`. Change the save only by **adding optional fields** with a default in `DEFAULTS()`; never remove, rename or change the type or meaning of an existing field, and do not raise `CURRENT_VERSION` or add a migration. An older build left open in a tab must read a newer save and write it back unchanged (`mergeDefaults` keeps unknown fields). `test/saveCompat.test.js` enforces this; editing its frozen version or field list needs the owner's explicit approval.
 - Keep static images, sprite sheets, and music under `public/assets/...`, and load them through `src/assetPath.js` when referencing them from Phaser code.
 - Use Phaser scene transitions rather than DOM overlays for in-game screens.
 

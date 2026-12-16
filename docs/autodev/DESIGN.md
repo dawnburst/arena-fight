@@ -55,7 +55,7 @@ Decisions taken with the owner (grilling session, 2026-11-30).
 | # | Topic | Decision |
 |---|---|---|
 | D1 | Merge authority | **Hybrid.** Claude auto-merges bug fixes, UI/UX fixes, backlog/doc-only changes and small balance tweaks (only existing `src/config.js` numbers, each within ±20 %; trust step 1, owner approved 2026-12-03) when all gates pass. Other gameplay, balance and new-feature PRs wait for the owner. Auto-merge scope widens only with owner approval (trust ladder, §14 Stage 2). |
-| D2 | Owner-gated areas | Only **save schema / migrations** (`src/save.js` `CURRENT_VERSION`, `MIGRATIONS`, default shape) and **dependencies** (`package.json` / lockfile add/upgrade/remove). Everything else is autonomous. |
+| D2 | Owner-gated areas | Only **save schema / migrations** (`src/save.js` `CURRENT_VERSION`, `MIGRATIONS`, default shape) and **dependencies** (`package.json` / lockfile add/upgrade/remove). Everything else is autonomous. *(added by the owner 2026-12-16)* The save format is frozen at version 6: fields may only be added as optional, with a default; removing, renaming or re-typing a field, a `CURRENT_VERSION` bump or a new migration needs the owner's explicit approval. `test/saveCompat.test.js` enforces it. |
 | D3 | Observation | Build the **Playwright play harness first** (Stage 0). Every backlog candidate must cite harness evidence (report metric, screenshot, seeded replay, or failing test). |
 | D4 | Vision | **Fast arcade chaos as the core, accessibility as a must-have.** |
 | D5 | Backlog format | `backlog/BACKLOG.md` index + `backlog/items/<ID>.md` per item. Rejected items are kept with reasons. |

@@ -47,6 +47,7 @@ npm run play:smoke -- --update-baseline   # only when a gameplay change is inten
 - **CI Maintenance:** Automatically update the `src` filter in `.github/workflows/pr-build.yml` when adding new source files or configuration that require a full build/test cycle.
 - **Security:** Avoid storing sensitive tokens in `localStorage`. Sanitize all user-provided strings before DOM insertion.
 - Keep persistent player state in `src/save.js` and avoid creating new localStorage keys unless there is a migration plan.
+- **Save compatibility (owner rule, 2026-12-16):** the save format is frozen at `CURRENT_VERSION = 6`. Change the save only by **adding optional fields** with a default in `DEFAULTS()`; never remove, rename or change the type or meaning of an existing field, and do not raise `CURRENT_VERSION` or add a migration. An older build left open in a tab must read a newer save and write it back unchanged (`mergeDefaults` keeps unknown fields). `test/saveCompat.test.js` enforces this; editing its frozen version or field list needs the owner's explicit approval.
 - Prefer changing `src/config.js` for gameplay tuning values such as wave timing, enemy appearance waves, prices, movement, and coin behavior.
 - For visual UI work, keep the game-first retro style and verify text does not overlap at the fixed `800x600` canvas size.
 
