@@ -4,7 +4,7 @@ const KEY = 'arenaFight.save.v1';
 const BACKUP_KEY = 'arenaFight.save.backup';
 
 // Bump whenever the persisted schema changes and add a matching MIGRATIONS entry.
-const CURRENT_VERSION = 5;
+const CURRENT_VERSION = 6;
 
 const DEFAULTS = () => ({
   version: CURRENT_VERSION,
@@ -21,7 +21,9 @@ const DEFAULTS = () => ({
     sfxEnabled: true,
     sfxVolume: 0.75,
     touchControls: 'auto',
-    fullscreen: false,
+    // null = device default (on for touch/mobile, off for desktop); true/false = the
+    // player's explicit choice. Resolved by viewport.js fullscreenPreferred().
+    fullscreen: null,
   },
   stats: {
     runsPlayed: 0,
@@ -115,6 +117,14 @@ const MIGRATIONS = {
     const loadout = { ...(s.loadout || {}) };
     if (!loadout.skin) loadout.skin = 'default';
     return { ...s, version: 5, ownedSkins, loadout };
+  },
+  // v5 -> v6: `settings.fullscreen` gains a device default (null: on for mobile,
+  // off for desktop). `false` was the old stored default and can't be told apart
+  // from an explicit opt-out, so it becomes null; an explicit `true` is kept.
+  5: (s) => {
+    const settings = { ...(s.settings || {}) };
+    if (settings.fullscreen !== true) settings.fullscreen = null;
+    return { ...s, version: 6, settings };
   },
 };
 

@@ -17,6 +17,11 @@ export const CFG = {
     phoenixBlastDamage: 99, // high enough to destroy any non-boss enemy
     weaponSwapDelayMs: 500, // cannot fire for this long after switching weapons
   },
+  // Touch-only font boost for small (<=15px) Store/Monsters menu text; see
+  // menuFontScale in viewport.js. Desktop is always exactly 1.
+  menu: {
+    touchFontScaleMax: 1.3,
+  },
   // Top-left HUD HP indicator. HP is rendered as discrete pips (one per max HP)
   // instead of "HP: N/M" text so it reads at a glance mid-fight. A lost pip
   // flashes before going dim. Pip count is dynamic (mods change runtime.maxHp).
@@ -55,6 +60,10 @@ export const CFG = {
       fillColor: 0x9ccc65, // normal: matches the green "left" label
       lowColor: 0xffb74d, // amber when the wave is nearly cleared (anticipation)
       lowFraction: 0.25, // switch to lowColor at/under this remaining fraction
+      textStroke: 2, // px dark outline on the "N left" label (x hudScale on touch)
+      textStrokeColor: '#000000',
+      barOutlineColor: 0x000000, // 1px dark outline on the bar track
+      barOutlineAlpha: 0.85,
     },
   },
   bullet: {

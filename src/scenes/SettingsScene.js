@@ -7,7 +7,7 @@ import {
   resolveBackground,
 } from '../backgrounds.js';
 import { Save } from '../save.js';
-import { toggleFullscreen } from '../viewport.js';
+import { isFullscreenPreferred, toggleFullscreen } from '../viewport.js';
 import { addTouchButton, coverBackground, isTouchMode } from './sceneUtils.js';
 import { settingsHint } from './settingsHint.js';
 
@@ -340,7 +340,7 @@ export default class SettingsScene extends Phaser.Scene {
   // Persist the preference and apply it immediately — toggling here is itself a
   // user gesture, so the browser allows entering/leaving fullscreen now.
   toggleFullscreenSetting() {
-    const enabled = Save.get().settings?.fullscreen !== false;
+    const enabled = isFullscreenPreferred();
     Save.setFullscreen(!enabled);
     toggleFullscreen(this);
     this.refresh();
@@ -412,7 +412,7 @@ export default class SettingsScene extends Phaser.Scene {
     }
 
     if (this.fullscreenValueText) {
-      const on = Save.get().settings?.fullscreen !== false;
+      const on = isFullscreenPreferred();
       this.fullscreenValueText.setText(on ? 'ON' : 'OFF');
     }
   }

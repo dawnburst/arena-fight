@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   achievementsHint,
   loadoutHint,
+  loadoutKeyAction,
   loadoutNoSecondaryText,
   storeHint,
 } from '../src/scenes/menuHints.js';
@@ -14,7 +15,7 @@ describe('menuHints', () => {
       '↑/↓ select  •  enter to buy  •  tab/←→ switch  •  B back  •  R reset',
     );
     expect(loadoutHint(false)).toBe(
-      '↑/↓ slot  •  ←/→ cycle  •  enter start run  •  B back  •  swap weapons in-game with C',
+      '↑/↓/W/S slot  •  ←/→/A/D cycle  •  enter start run  •  B back (saved)  •  swap weapons in-game with C',
     );
     expect(achievementsHint(false)).toBe(
       '←/→/↑/↓ select  •  enter details  •  tab switch  •  B back',
@@ -22,6 +23,25 @@ describe('menuHints', () => {
     expect(loadoutNoSecondaryText(false)).toBe(
       'no secondary weapon — equip one to swap with C in-game',
     );
+  });
+
+  it('fits the desktop loadout hint on one 800px line at 12px mono', () => {
+    expect(20 + loadoutHint(false).length * 7.2).toBeLessThan(800); // drawn at x=20, 12px mono ≈ 7.2px/char
+  });
+
+  it('maps loadout keys to actions, arrows and WASD in either case', () => {
+    const table = [
+      [['ArrowUp', 'w', 'W'], { type: 'slot', dir: -1 }],
+      [['ArrowDown', 's', 'S'], { type: 'slot', dir: 1 }],
+      [['ArrowLeft', 'a', 'A'], { type: 'cycle', dir: -1 }],
+      [['ArrowRight', 'd', 'D'], { type: 'cycle', dir: 1 }],
+      [['b', 'B', 'Escape'], { type: 'back' }],
+      [['Enter'], { type: 'start' }],
+    ];
+    for (const [keys, action] of table) {
+      for (const k of keys) expect(loadoutKeyAction(k)).toEqual(action);
+    }
+    expect(loadoutKeyAction('x')).toBeNull();
   });
 
   it('uses tap strings without keyboard tokens on touch', () => {

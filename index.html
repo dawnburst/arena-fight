@@ -21,6 +21,11 @@
         display: flex;
         justify-content: center;
         align-items: center;
+        /* "safe" keeps an oversized canvas pinned to the start edge so the
+           overflow stays reachable by scrolling (plain center is the fallback). */
+        /* biome-ignore lint/suspicious/noDuplicateProperties: intentional fallback */
+        justify-content: safe center;
+        align-items: safe center;
         min-height: 100vh;
       }
       #game {

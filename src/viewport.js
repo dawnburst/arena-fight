@@ -12,6 +12,7 @@
 
 import Phaser from 'phaser';
 import { CFG } from './config.js';
+import { touchActive } from './input/touchMode.js';
 import { Save } from './save.js';
 
 const BASE_WIDTH = CFG.arena.width; // 800 — desktop/base width
@@ -45,6 +46,13 @@ export function hudScaleFor(touch, displayHeight, opts = {}) {
   const base = opts.baseHeight ?? BASE_HEIGHT;
   if (!Number.isFinite(displayHeight) || displayHeight <= 0) return 1;
   return Math.min(max, Math.max(1, base / displayHeight));
+}
+
+// Touch-only menu text scale (Store, Monsters): same 600 / displayHeight idea as
+// hudScaleFor but capped at CFG.menu.touchFontScaleMax so fixed-column menus do
+// not overflow. Non-touch or an invalid displayed height yields exactly 1.
+export function menuFontScale(touch, displayHeight, opts = {}) {
+  return hudScaleFor(touch, displayHeight, { max: CFG.menu.touchFontScaleMax, ...opts });
 }
 
 function windowSize(win) {
@@ -138,11 +146,22 @@ function lockLandscape() {
   }
 }
 
-// Enter fullscreen if the persisted preference is on and we aren't already there.
+// Resolves the fullscreen preference: an explicit true/false choice wins;
+// otherwise (null/undefined) the device default is on for touch, off for desktop.
+export function fullscreenPreferred(setting, touch) {
+  return typeof setting === 'boolean' ? setting : Boolean(touch);
+}
+
+// The current save's resolved fullscreen preference (device-aware).
+export function isFullscreenPreferred() {
+  return fullscreenPreferred(Save.get().settings?.fullscreen, touchActive());
+}
+
+// Enter fullscreen if the preference is on and we aren't already there.
 // Must be called from a user-gesture handler (browser requirement).
 export function requestFullscreenIfEnabled(scene) {
   if (!scene?.scale) return;
-  if (Save.get().settings?.fullscreen === false) return;
+  if (!isFullscreenPreferred()) return;
   if (scene.scale.isFullscreen) return;
   try {
     scene.scale.startFullscreen();

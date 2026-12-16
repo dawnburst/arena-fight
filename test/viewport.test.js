@@ -19,6 +19,7 @@ vi.mock('phaser', () => ({
 
 const Phaser = (await import('phaser')).default;
 const {
+  fullscreenPreferred,
   mobileGameSize,
   resolveInitialScaleConfig,
   installViewport,
@@ -79,6 +80,20 @@ describe('resolveInitialScaleConfig', () => {
   });
 });
 
+describe('fullscreenPreferred', () => {
+  it('defaults on for touch/mobile and off for desktop when unset', () => {
+    expect(fullscreenPreferred(null, true)).toBe(true);
+    expect(fullscreenPreferred(undefined, true)).toBe(true);
+    expect(fullscreenPreferred(null, false)).toBe(false);
+    expect(fullscreenPreferred(undefined, false)).toBe(false);
+  });
+
+  it('an explicit choice wins on any device', () => {
+    expect(fullscreenPreferred(false, true)).toBe(false);
+    expect(fullscreenPreferred(true, false)).toBe(true);
+  });
+});
+
 describe('hudScaleFor', () => {
   it('is exactly 1 when not in touch mode, whatever the displayed height', async () => {
     const { hudScaleFor } = await import('../src/viewport.js');
@@ -98,6 +113,35 @@ describe('hudScaleFor', () => {
   it('falls back to 1 for missing or invalid heights', async () => {
     const { hudScaleFor } = await import('../src/viewport.js');
     for (const h of [undefined, null, 0, -5, Number.NaN]) expect(hudScaleFor(true, h)).toBe(1);
+  });
+});
+
+describe('menuFontScale', () => {
+  it('is exactly 1 when not in touch mode, whatever the displayed height', async () => {
+    const { menuFontScale } = await import('../src/viewport.js');
+    expect(menuFontScale(false, 390)).toBe(1);
+    expect(menuFontScale(false, 100)).toBe(1);
+  });
+
+  it('on a 390 px phone display scales up but stays within [1, 1.3]', async () => {
+    const { menuFontScale } = await import('../src/viewport.js');
+    const { CFG } = await import('../src/config.js');
+    expect(CFG.menu.touchFontScaleMax).toBe(1.3);
+    const s = menuFontScale(true, 390);
+    expect(s).toBeGreaterThan(1);
+    expect(s).toBeLessThanOrEqual(1.3);
+    expect(menuFontScale(true, 500)).toBeCloseTo(1.2, 6); // 600 / 500, under the cap
+  });
+
+  it('never shrinks when the display is taller than the 600 canvas', async () => {
+    const { menuFontScale } = await import('../src/viewport.js');
+    expect(menuFontScale(true, 600)).toBe(1);
+    expect(menuFontScale(true, 900)).toBe(1);
+  });
+
+  it('falls back to 1 for missing or invalid heights', async () => {
+    const { menuFontScale } = await import('../src/viewport.js');
+    for (const h of [undefined, null, 0, -5, Number.NaN]) expect(menuFontScale(true, h)).toBe(1);
   });
 });
 

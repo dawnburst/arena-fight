@@ -4,7 +4,7 @@ import { playSfx, preloadSfx } from '../audio.js';
 import { MODS, MODS_BY_ID, TIER_COLORS, WEAPONS, WEAPONS_BY_ID } from '../catalog.js';
 import { Save } from '../save.js';
 import { getSkin, skinsByPrice, skinThumb } from '../skins.js';
-import { loadoutHint, loadoutNoSecondaryText } from './menuHints.js';
+import { loadoutHint, loadoutKeyAction, loadoutNoSecondaryText } from './menuHints.js';
 import { addTouchButton, isTouchMode } from './sceneUtils.js';
 
 const SLOT_LABELS = ['WEAPON 1', 'WEAPON 2', 'EQUIPMENT 1', 'EQUIPMENT 2', 'SKIN'];
@@ -231,30 +231,12 @@ export default class LoadoutScene extends Phaser.Scene {
   }
 
   onKey(event) {
-    if (event.key === 'b' || event.key === 'B' || event.key === 'Escape') {
-      this.back();
-      return;
-    }
-    if (event.key === 'ArrowUp') {
-      this.moveSlot(-1);
-      return;
-    }
-    if (event.key === 'ArrowDown') {
-      this.moveSlot(1);
-      return;
-    }
-    if (event.key === 'ArrowLeft') {
-      this.cycle(-1);
-      return;
-    }
-    if (event.key === 'ArrowRight') {
-      this.cycle(1);
-      return;
-    }
-    if (event.key === 'Enter') {
-      this.startRun();
-      return;
-    }
+    const action = loadoutKeyAction(event.key);
+    if (!action) return;
+    if (action.type === 'back') this.back();
+    else if (action.type === 'slot') this.moveSlot(action.dir);
+    else if (action.type === 'cycle') this.cycle(action.dir);
+    else if (action.type === 'start') this.startRun();
   }
 
   cycle(dir) {
@@ -290,6 +272,9 @@ export default class LoadoutScene extends Phaser.Scene {
       const idx = Math.max(0, choices.indexOf(cur));
       this.modIds[slot] = choices[(idx + dir + choices.length) % choices.length];
     }
+    // Save on every change so BACK and a resize restart (which reloads from the
+    // save) keep the picks. setLoadout still refuses an unowned skin.
+    Save.setLoadout(this.weaponIds, this.modIds, this.skinId);
     this.refresh();
   }
 

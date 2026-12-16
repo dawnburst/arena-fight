@@ -10,6 +10,65 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0111 | tech | Crawler overlap check ignores touch buttons (reports 0 issues with text under BACK) | done | 20 | auto | P3 | #371 |
+| AF-0110 | ux | Mobile Store and Monsters text renders at ~7-9 CSS px (desktop 11-14 px fonts) | done | 19 | auto | P3 | #370 |
+| AF-0109 | ux | HUD "N left" wave counter has no outline and fades into the meadow | done | 21 | auto | P3 | #369 |
+| AF-0108 | bug | Mobile Achievements: the "N / 24 (pct%)" line is hidden under the touch BACK button | done | 22 | auto | P3 | #368 |
+| AF-0107 | ux | Loadout: W/A/S/D move and cycle like the arrow keys | done | — | auto | P1 | #336 |
+| AF-0106 | bug | Without WebGL the Canvas renderer drops every tint cue (windup flashes, hit flash, dasher colour) | rejected | 15 | — | — | — |
+| AF-0105 | ux | Boss charge telegraph line is below 3:1 contrast on the hell arena | rejected | 19 | — | — | — |
+| AF-0104 | balance | Lucky Charm (legendary, 15,000) earns less than Pocket Wallet (common, 900) | in-review | 19 | owner | P3 | #366 |
+| AF-0103 | bug | Bullets, enemy shots and coins hit 4-11 px up-left of where they're drawn (stray `setOffset(-r, -r)`) | in-review | 22 | owner | P2 | #345 |
+| AF-0102 | balance | Enemy hitboxes sit off-centre from the art: shots pass through the upper-right of every normal enemy | in-review | 20 | owner | P2 | #345 |
+| AF-0101 | bug | Achievement numbers follow the browser locale; in Arabic locales the progress line reads backwards | done | 21 | auto | P3 | #365 |
+| AF-0100 | ux | Right-click during a run fires and lets the browser context menu open | rejected | 16 | — | — | — |
+| AF-0099 | bug | Desktop window smaller than 800x600 cuts off the HUD (top) or left edge, unreachable by scrolling | done | 21 | auto | P1 | #335 |
+| AF-0098 | ux | Blocked or full browser storage: progress silently not kept, yet game over says "Wallet saved" | rejected | 17 | — | — | — |
+| AF-0097 | ux | On AZERTY keyboards the WASD-position keys (Z Q) don't move the player up or left | done | 18 | auto | P3 | #358 |
+| AF-0096 | bug | A second game tab silently erases progress saved in another tab | in-review | 19 | owner | P2 | #343 |
+| AF-0095 | perf | Defer boss music out of the title-screen preload | rejected | 15 | — | — | — |
+| AF-0094 | perf | First run waits for all ten bosses' art (14.7 MB) before wave 1 can start | in-review | 18 | owner | P2 | #341 |
+| AF-0093 | ux | No loading feedback after the title tap or PLAY on a first visit | done | 21 | auto | P2 | #340 |
+| AF-0092 | ux | README and CODEBASE state wrong facts (fullscreen default, which bosses summon) and stale notes | done | 20 | auto | P3 | #357 |
+| AF-0091 | bug | Pause-menu RESTART RUN throws away the run's stats and achievements | done | 21 | auto | P2 | #339 |
+| AF-0090 | ux | Monsters bestiary cards describe attacks and counters that do not exist | done | 21 | auto | P3 | #356 |
+| AF-0089 | bug | Twin Pulse homing shot stops homing at low frame rates | done | 21 | auto | P3 | #355 |
+| AF-0088 | ux | Eagle Eye text promises +25% lifetime that Shotgun, Beam and Sniper never get | done | 20 | auto | P3 | #354 |
+| AF-0087 | ux | Boomerang Store text promises a click recall that touch does not have | rejected | 17 | — | — | — |
+| AF-0086 | bug | The Boomerang can vanish mid-air before it returns | in-review | 19 | owner | P3 | #363 |
+| AF-0085 | bug | Plasma splash vs the shielded enemy depends on world direction | in-review | 18 | owner | P3 | #361 |
+| AF-0084 | bug | A 30 s gift Glass Cannon permanently costs a heart | in-review | 21 | owner | P3 | #359 |
+| AF-0083 | bug | Teleporter blink can land on the player near walls and corners | done | 21 | auto | P2 | #338 |
+| AF-0082 | bug | Sniper shots never count toward accuracy or Sharpshooter | needs-owner | 17 | owner | P3 | — |
+| AF-0081 | ux | Boss nova telegraph starts at a fifth of the real danger radius | done | 20 | auto | P3 | #353 |
+| AF-0080 | bug | Pausing breaks a live combo | done | 21 | auto | P3 | #352 |
+| AF-0079 | bug | Touch mode can spawn the gift and shield pickups under the thumb controls | done | 20 | auto | P3 | #350 |
+| AF-0078 | ux | Show the Splitter split and the Bomber death blast in the Monsters demo | rejected | 16 | — | — | — |
+| AF-0077 | bug | Monsters demo: the Bomber never respawns after self-detonating | done | 22 | auto | P3 | #349 |
+| AF-0076 | ux | Keyboard movement in touch mode on a tablet with a keyboard | rejected | 17 | — | — | — |
+| AF-0075 | ux | Menu-only display fix for stats behind the checkpoint | rejected | 17 | — | — | — |
+| AF-0074 | bug | GameScene-only flush-once of the run record on page hide | rejected | 14 | — | — | — |
+| AF-0073 | bug | An unclean exit mid-run loses the run's stats and achievements | needs-owner | 18 | owner | P2 | — |
+| AF-0072 | bug | Pause SETTINGS opened by keyboard lands on "‹ BACK" | done | 20 | auto | P3 | #348 |
+| AF-0071 | bug | Pause-time correction for enemy, boss, projectile and run-time deadlines | rejected | — | — | — | — |
+| AF-0070 | bug | Pausing drains the shield and gift buffs | done | 22 | auto | P2 | #337 |
+| AF-0069 | ux | Text is soft on high-DPI screens | rejected | 14 | — | — | — |
+| AF-0068 | ux | Monsters detail view: Enter/Space can't open the demo | done | 21 | auto | P3 | #347 |
+| AF-0067 | balance | Weapon swap overwrites the remaining fire cooldown (swap-cancel) | rejected | 16 | — | — | — |
+| AF-0066 | ux | SFX volume has no keyboard control; volume keys are never shown | in-review | 19 | owner | P3 | #217 |
+| AF-0065 | ux | Touch MENU tap during a tutorial panel also dismisses the panel | rejected | 16 | — | — | — |
+| AF-0064 | bug | Loadout edits are lost on BACK (and on a mobile rotation) | done | 22 | auto | P2 | #214 |
+| AF-0063 | ux | Tutorial gives no hint that Esc / P / the touch "||" button leaves it | rejected | 17 | — | — | — |
+| AF-0062 | bug | Buying the last weapon does not unlock Arsenal until a later run ends | done | 20 | auto | P3 | #210 |
+| AF-0061 | ux | Game-over "You'll continue from Wave N" line is cramped | rejected | 17 | — | — | — |
+| AF-0060 | ux | Tutorial DASH step has no touch instruction | done | 22 | auto | P3 | #206 |
+| AF-0059 | bug | Hexweaver gravity well can spawn on top of a player near an arena edge | done | 20 | auto | P3 | #200 |
+| AF-0058 | bug | Store reset prompt lets mouse clicks through (hidden purchases) | done | 22 | auto | P3 | #197 |
+| AF-0057 | ux | Store reset prompt says "wipe wallet + items" but erases the whole save | done | 22 | auto | P3 | #194 |
+| AF-0056 | ux | First visit shows a blank canvas with no loading indicator | done | 21 | auto | P3 | #189 |
+| AF-0055 | bug | A failed music download freezes boot (blank screen forever) | done | 20 | auto | P2 | #188 |
+| AF-0054 | ux | No SFX throttle or voice limit; the master output clips | rejected | 15 | — | — | — |
+| AF-0053 | bug | Every coin pickup plays its sound twice | done | 21 | auto | P2 | #185 |
 | AF-0052 | ux | Player is hard to see on the dark hell-arena floor (boss waves) | in-review | 18 | owner | P3 | #182 |
 | AF-0051 | bug | Save primitives are not type-checked (wallet, volumes, checkpoint) | rejected | 14 | — | — | — |
 | AF-0050 | bug | Never destroy a save the game cannot read (corrupt or newer-version saves) | needs-owner | 20 | owner | P2 | — |

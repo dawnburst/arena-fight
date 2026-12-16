@@ -19,7 +19,7 @@ test.describe('persistence', () => {
 
     const save = await game.save();
     // The seed is migrated forward to the current schema version on load.
-    expect(save.version).toBe(5);
+    expect(save.version).toBe(6);
     expect(save.wallet).toBe(4321);
     expect(save.settings.sfxEnabled).toBe(false);
     // Defaults are backfilled for keys the seed omitted.

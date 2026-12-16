@@ -3,7 +3,7 @@ import { assetPath } from '../assetPath.js';
 import { preloadMusic, syncMusic } from '../audio.js';
 import { touchActive } from '../input/touchMode.js';
 import { requestFullscreenIfEnabled } from '../viewport.js';
-import { coverBackground } from './sceneUtils.js';
+import { attachLoadingIndicator, coverBackground } from './sceneUtils.js';
 
 export default class IntroScene extends Phaser.Scene {
   constructor() {
@@ -15,6 +15,7 @@ export default class IntroScene extends Phaser.Scene {
       this.load.image('intro-art', assetPath('assets/intro/intro.png'));
     }
     preloadMusic(this);
+    attachLoadingIndicator(this);
   }
 
   create() {

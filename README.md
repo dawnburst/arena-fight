@@ -60,7 +60,7 @@ To serve on a different host port, change the left side of the `-p` mapping (e.g
 
 | Action | Key |
 |---|---|
-| Move | `W` `A` `S` `D` (or arrow keys) |
+| Move | `W` `A` `S` `D` (`Z` `Q` `S` `D` on AZERTY) or arrow keys |
 | Aim | Mouse (sniper-target cursor in the arena) |
 | Fire (hold) | Left mouse button |
 | Dash | `Space` |
@@ -85,8 +85,9 @@ mode is detected automatically and can be forced on or off in Settings.
 
 The game is **responsive on mobile**: it keeps a fixed world height (600) and
 widens the arena to match your device's landscape aspect, so the play field fills
-the screen edge-to-edge with no black bars. **Fullscreen** is on by default and
-auto-enters on your first tap; press `F` (or the Settings row) to toggle it.
+the screen edge-to-edge with no black bars. **Fullscreen** defaults to on for
+mobile and off for desktop (which starts windowed); press `F` or use the Settings
+row to switch it. Whenever the preference is on, it auto-enters on your first tap.
 On touch screens the HP hearts, shield/gift status lines and the enemies-left
 counter scale up (up to 1.6×) so they stay readable on short phone screens.
 Desktop windowed play stays exactly 800×600 and unchanged.
@@ -136,7 +137,8 @@ Spend your coins in the **Store**, which has three tabs:
 
 In the **Loadout** screen you pick up to two weapons, up to two pieces of
 equipment, and your **skin** for the next run. Owned items and your equipped skin
-persist between runs.
+persist between runs. On desktop, `↑/↓` or `W/S` pick the slot and `←/→` or `A/D`
+cycle the item.
 
 In the arena, the weapon held by your character now matches the active weapon.
 Swapping weapons changes the visible held sprite immediately; any weapon missing
@@ -167,8 +169,10 @@ points = one level). Progress and unlocks persist in your save.
 Every 10th wave is a boss fight. Each boss wave brings a different giant
 shielded boss with its own colours and moves — from **The Warden** at wave 10 up
 to the final boss, **The Annihilator**, at wave 100 — and they get tougher the
-deeper you go. A boss summons its own minions instead of a normal wave, and can
-only summon monster types that have already appeared in earlier waves. The arena
+deeper you go. Boss waves have no normal spawns. The Warden, The Voidcaller and
+The Annihilator summon minions, and only monster types that have already appeared
+in earlier waves; other bosses use their own tactics instead (for example
+Hexweaver's mirror clones or Overlord's homing missiles). The arena
 also transforms for the fight: the field cross-fades to a scorched **Hell Arena**
 background and your standard bullets glow a bright color so they stay readable
 over the dark floor, both reverting once the boss falls.
@@ -193,8 +197,7 @@ the boss number. The Warden, wave-20 Juggernaut, wave-30 Hexweaver, wave-40
 Bombardier, wave-50 Phantom, wave-60 Overlord, wave-70 Tempest, wave-80
 Colossus, wave-90 Voidcaller, and the wave-100 final boss Annihilator use
 complete retro pixel-art animation sets for movement, attacks, their enraged
-final phases, and defeat; other bosses currently retain the colour-coded
-fallback body.
+final phases, and defeat.
 
 The wave-30 Hexweaver uses a complete retro sprite set in gameplay and the
 Monsters gallery: directional hover poses, spell telegraphs/releases, phase-3

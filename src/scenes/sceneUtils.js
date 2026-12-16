@@ -1,7 +1,9 @@
 // Shared scene helpers.
 
+import Phaser from 'phaser';
 import { achievementBadgeKey } from '../achievements.js';
 import { touchActive } from '../input/touchMode.js';
+import { menuFontScale } from '../viewport.js';
 
 // Touch UI sits above the twin-stick overlay (depth 1000) and the HUD.
 const TOUCH_UI_DEPTH = 1500;
@@ -12,6 +14,19 @@ const TOUCH_UI_DEPTH = 1500;
 export function isTouchMode() {
   return touchActive();
 }
+
+// Menu text scale for this scene: 1 on desktop, 1..1.3 on touch from the
+// displayed canvas height. Read once in create(); restart-on-resize recomputes it.
+export function sceneMenuScale(scene) {
+  return menuFontScale(isTouchMode(), scene.scale?.displaySize?.height);
+}
+
+// '14px' -> scaled px string for small menu text (rounded to whole px).
+export function menuFont(base, scale) {
+  return `${Math.round(base * scale)}px`;
+}
+
+let touchButtonSeq = 0;
 
 // Builds a labelled, tappable button anchored in screen space (fixed to the
 // camera, high depth). `(x, y)` is the top-left corner. Returns a small API so
@@ -52,6 +67,12 @@ export function addTouchButton(
     })
     .on('pointerup', () => draw(false))
     .on('pointerout', () => draw(false));
+
+  // Metadata only, read by the crawler's layout check (src/testHooks.js).
+  touchButtonSeq += 1;
+  const buttonId = `tb${touchButtonSeq}`;
+  zone.setData('touchButton', buttonId);
+  text.setData('touchLabelOf', buttonId);
 
   const api = {
     zone,
@@ -144,4 +165,102 @@ export function addBadge(scene, x, y, tier, { size = 80, unlocked = true } = {})
     obj.add([ring, glyph]);
   }
   return applyBadgeState(obj, unlocked);
+}
+
+const LOADING_DELAY_MS = 150;
+const LOADING_BAR_W = 320;
+const LOADING_BAR_H = 14;
+
+// Retro "LOADING..." label + progress bar for the cold-cache preloads of the
+// Intro, MainMenu and Game scenes (each pulls several MB on a first visit). Nothing is drawn when the loader has no
+// queued files (warm game cache / scene.restart()), and it only appears after a
+// short delay so a fast load never flashes it. Uses rectangles/text only, so it
+// also works under the headless Phaser boot. Returns a `destroy()` for tests.
+export function attachLoadingIndicator(scene) {
+  const loader = scene.load;
+  if (!loader.list || loader.list.size === 0) return () => {};
+  const w = scene.scale.width;
+  const h = scene.scale.height;
+  const cx = w / 2;
+  const cy = h / 2;
+  let objects = [];
+  let timer = null;
+  let done = false;
+
+  const destroy = () => {
+    done = true;
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
+    loader.off('progress', onProgress);
+    loader.off('fileprogress', onFileProgress);
+    loader.off('load', onFileDone);
+    loader.off('loaderror', onFileDone);
+    scene.events.off(Phaser.Scenes.Events.SHUTDOWN, destroy);
+    for (const o of objects) o.destroy();
+    objects = [];
+  };
+
+  let label;
+  let fill;
+  // Phaser's `progress` only moves when a whole file finishes, and these files
+  // are several MB each, so fold in per-file download fractions as well.
+  const partial = new Map();
+  const total = loader.totalToLoad || loader.list.size;
+  let high = 0;
+  const render = (value) => {
+    // Monotonic: the bar never moves backwards.
+    high = Math.max(high, Math.min(1, value));
+    const v = high;
+    if (!fill) return;
+    fill.setScale(v, 1);
+    label.setText(`LOADING... ${Math.round(v * 100)}%`);
+  };
+  const current = () => {
+    // Only files still downloading contribute a fraction: Phaser emits
+    // `progress` (finished file already counted) before the per-file `load`.
+    let sum = 0;
+    for (const f of loader.inflight?.entries || []) sum += partial.get(f.key) || 0;
+    return loader.progress + sum / Math.max(1, total);
+  };
+  const onProgress = () => render(current());
+  const onFileProgress = (file, fraction) => {
+    partial.set(file.key, fraction);
+    render(current());
+  };
+  const onFileDone = (file) => {
+    partial.delete(file.key);
+  };
+
+  const show = () => {
+    timer = null;
+    if (done) return;
+    const bg = scene.add.rectangle(0, 0, w, h, 0x000000, 1).setOrigin(0).setDepth(1000);
+    label = scene.add
+      .text(cx, cy - 26, 'LOADING... 0%', {
+        fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
+        fontSize: '18px',
+        color: '#ffd54f',
+      })
+      .setOrigin(0.5)
+      .setDepth(1001);
+    const frame = scene.add
+      .rectangle(cx, cy + 6, LOADING_BAR_W + 6, LOADING_BAR_H + 6, 0x000000, 1)
+      .setStrokeStyle(2, 0xd8d8d8)
+      .setDepth(1001);
+    fill = scene.add
+      .rectangle(cx - LOADING_BAR_W / 2, cy + 6, LOADING_BAR_W, LOADING_BAR_H, 0xffd54f, 1)
+      .setOrigin(0, 0.5)
+      .setDepth(1002);
+    objects = [bg, label, frame, fill];
+    render(current());
+  };
+
+  loader.on('progress', onProgress);
+  loader.on('fileprogress', onFileProgress);
+  loader.on('load', onFileDone);
+  loader.on('loaderror', onFileDone);
+  loader.once('complete', destroy);
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, destroy);
+  timer = setTimeout(show, LOADING_DELAY_MS);
+  return destroy;
 }

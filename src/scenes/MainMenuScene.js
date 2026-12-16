@@ -21,7 +21,12 @@ import { CFG } from '../config.js';
 import { ENEMY_BESTIARY } from '../enemies.js';
 import { touchActive } from '../input/touchMode.js';
 import { Save } from '../save.js';
-import { addBadge, applyBadgeState, coverBackground } from './sceneUtils.js';
+import {
+  addBadge,
+  applyBadgeState,
+  attachLoadingIndicator,
+  coverBackground,
+} from './sceneUtils.js';
 
 const MENU_FONT = 'ui-monospace, Menlo, Consolas, monospace';
 
@@ -67,6 +72,7 @@ export default class MainMenuScene extends Phaser.Scene {
     }
     preloadMusic(this);
     preloadSfx(this);
+    attachLoadingIndicator(this);
   }
 
   create() {

@@ -1,0 +1,47 @@
+// Pure geometry helpers for boss powers (no Phaser dependency, unit-testable).
+
+const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+
+// Pick the centre of a gravity well. Open-field case: a single random draw,
+// exactly spawnDist from the player (same as the original behaviour). Near
+// edges/corners, redraw until the unclamped point lies inside the margin box,
+// so the well is never clamped back on top of the player. If every try fails,
+// fall back to the clamped candidate farthest from the player (at least
+// minDist away on any real arena).
+export function pickGravityWellCenter({
+  px,
+  py,
+  arenaW,
+  arenaH,
+  spawnDist,
+  margin,
+  random = Math.random,
+  minDist = 90,
+  tries = 12,
+}) {
+  const minX = margin;
+  const maxX = arenaW - margin;
+  const minY = margin;
+  const maxY = arenaH - margin;
+  for (let i = 0; i < tries; i++) {
+    const angle = random() * Math.PI * 2;
+    const x = px + Math.cos(angle) * spawnDist;
+    const y = py + Math.sin(angle) * spawnDist;
+    const inside = x >= minX && x <= maxX && y >= minY && y <= maxY;
+    if (inside && Math.hypot(x - px, y - py) >= minDist) return { x, y };
+  }
+  let best = { x: clamp(px, minX, maxX), y: clamp(py, minY, maxY) };
+  let bestD = -1;
+  const steps = 64;
+  for (let i = 0; i < steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    const x = clamp(px + Math.cos(a) * spawnDist, minX, maxX);
+    const y = clamp(py + Math.sin(a) * spawnDist, minY, maxY);
+    const d = Math.hypot(x - px, y - py);
+    if (d > bestD) {
+      best = { x, y };
+      bestD = d;
+    }
+  }
+  return best;
+}

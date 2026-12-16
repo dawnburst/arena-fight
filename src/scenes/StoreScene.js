@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
+import { evaluateStoreUnlocks, storeUnlockMessage } from '../achievements.js';
 import { assetPath } from '../assetPath.js';
 import { playSfx, preloadSfx } from '../audio.js';
 import { MODS, TIER_COLORS, TIERS, WEAPONS } from '../catalog.js';
 import { Save } from '../save.js';
 import { skinsByPrice, skinThumb } from '../skins.js';
 import { storeHint } from './menuHints.js';
-import { addTouchButton, isTouchMode } from './sceneUtils.js';
+import { addTouchButton, isTouchMode, menuFont, sceneMenuScale } from './sceneUtils.js';
 
 const ROW_HEIGHT = 30;
 const HEADER_HEIGHT = 16;
@@ -42,6 +43,7 @@ export default class StoreScene extends Phaser.Scene {
     this.tab = 'weapons';
     this.selectedIndex = 0;
     this.confirmReset = false;
+    this.menuScale = sceneMenuScale(this);
 
     const style = {
       fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
@@ -83,7 +85,7 @@ export default class StoreScene extends Phaser.Scene {
     this.skinPreviewLabel = this.add
       .text(previewCx, previewCy + 68, '', {
         fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
-        fontSize: '13px',
+        fontSize: menuFont(13, this.menuScale),
         color: '#aaaaaa',
       })
       .setOrigin(0.5, 0)
@@ -98,25 +100,39 @@ export default class StoreScene extends Phaser.Scene {
       .setVisible(false);
     this.descText = this.add.text(90, this.scale.height - 78, '', {
       ...style,
-      fontSize: '14px',
+      fontSize: menuFont(14, this.menuScale),
       color: '#bbbbbb',
       wordWrap: { width: this.scale.width - 110 },
     });
 
     this.hintText = this.add.text(20, this.scale.height - 24, storeHint(isTouchMode()), {
       ...style,
-      fontSize: '12px',
+      fontSize: menuFont(12, this.menuScale),
       color: '#666',
     });
 
+    // Full-canvas dark backdrop so no row/price text shows through or beside the
+    // prompt on any tab.
+    this.confirmBackdrop = this.add
+      .rectangle(
+        this.scale.width / 2,
+        this.scale.height / 2,
+        this.scale.width,
+        this.scale.height,
+        0x000000,
+        1,
+      )
+      .setDepth(1300)
+      .setVisible(false);
     this.confirmText = this.add
       .text(
         this.scale.width / 2,
         this.scale.height / 2,
-        'RESET SAVE — wipe wallet + items?\n  Y confirm  ·  N cancel',
-        { ...style, fontSize: '20px', color: '#ff5252', align: 'center' },
+        'RESET ALL PROGRESS?\nErases everything, including settings.\nCannot be undone.\nY confirm  ·  N cancel',
+        { ...style, fontSize: '18px', color: '#ff5252', align: 'center', lineSpacing: 4 },
       )
       .setOrigin(0.5)
+      .setDepth(1310)
       .setVisible(false);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.shutdown, this);
@@ -228,6 +244,7 @@ export default class StoreScene extends Phaser.Scene {
   }
 
   setTab(tab) {
+    if (this.confirmReset) return; // reset prompt swallows input
     if (this.tab === tab) return;
     playSfx(this, 'uiMove');
     this.tab = tab;
@@ -252,6 +269,7 @@ export default class StoreScene extends Phaser.Scene {
   // purchase. Deferred a tick because refresh() destroys and rebuilds the row
   // objects, including the one whose pointer event is firing.
   selectRow(index, buy) {
+    if (this.confirmReset) return; // reset prompt swallows input
     if (this.pendingBuy) return; // a confirm dialog is open
     this.time.delayedCall(0, () => {
       const idx = Phaser.Math.Clamp(index, 0, this.entries.length - 1);
@@ -275,8 +293,18 @@ export default class StoreScene extends Phaser.Scene {
   }
 
   shutdown() {
+    this.hintTimer = null;
     this.input.keyboard.off('keydown', this.onKey, this);
     this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this);
+  }
+
+  setResetPrompt(visible) {
+    this.confirmReset = visible;
+    this.confirmBackdrop.setVisible(visible);
+    // Swallow pointer input over the list while shown (no click-to-cancel).
+    if (visible) this.confirmBackdrop.setInteractive();
+    else this.confirmBackdrop.disableInteractive();
+    this.confirmText.setVisible(visible);
   }
 
   onKey(event) {
@@ -289,12 +317,10 @@ export default class StoreScene extends Phaser.Scene {
     if (this.confirmReset) {
       if (event.key === 'y' || event.key === 'Y') {
         Save.reset();
-        this.confirmReset = false;
-        this.confirmText.setVisible(false);
+        this.setResetPrompt(false);
         this.refresh();
       } else if (event.key === 'n' || event.key === 'N' || event.key === 'Escape') {
-        this.confirmReset = false;
-        this.confirmText.setVisible(false);
+        this.setResetPrompt(false);
       }
       return;
     }
@@ -303,8 +329,7 @@ export default class StoreScene extends Phaser.Scene {
       return;
     }
     if (event.key === 'r' || event.key === 'R') {
-      this.confirmReset = true;
-      this.confirmText.setVisible(true);
+      this.setResetPrompt(true);
       return;
     }
     if (event.key === 'Tab' || event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
@@ -348,7 +373,23 @@ export default class StoreScene extends Phaser.Scene {
     if (this.tab === 'weapons') Save.buyWeapon(entry.id, entry.price);
     else Save.buyMod(entry.id, entry.price);
     playSfx(this, 'purchase');
+    if (this.tab === 'weapons') this.unlockAfterWeaponBuy();
     this.refresh();
+  }
+
+  // Collection achievements (Arsenal) read persisted save state, so evaluate
+  // right after a weapon buy instead of waiting for a later run to end.
+  unlockAfterWeaponBuy() {
+    const fresh = evaluateStoreUnlocks(Save.get());
+    if (!fresh.length) return;
+    Save.unlockAchievements(fresh);
+    this.hintText.setText(storeUnlockMessage(fresh));
+    this.hintTimer?.remove(false);
+    // Scene clock: dies with the scene, so nothing fires after shutdown.
+    this.hintTimer = this.time.delayedCall(2500, () => {
+      this.hintTimer = null;
+      this.hintText?.setText(storeHint(isTouchMode()));
+    });
   }
 
   // Skins: an owned-but-unequipped skin equips on click/tap; an unowned skin is
@@ -429,19 +470,24 @@ export default class StoreScene extends Phaser.Scene {
 
     this.listGroup.removeAll(true);
 
+    // Touch: the scaled tier header is taller than HEADER_HEIGHT, so lift it a few
+    // px and add 1 px of gap (0 / 0 on desktop). Bounded so the Equipment tab
+    // still clears the description line.
+    const headerLift = Math.round(10 * (this.menuScale - 1));
+    const headerGap = this.menuScale > 1 ? 1 : 0;
     let y = LIST_TOP;
     let lastTier = null;
     for (let i = 0; i < this.entries.length; i++) {
       const e = this.entries[i];
       // Skins render as a flat price-sorted list — no tier-group headers.
       if (this.tab !== 'skins' && e.tier !== lastTier) {
-        const header = this.add.text(20, y, e.tier.toUpperCase(), {
+        const header = this.add.text(20, y - headerLift, e.tier.toUpperCase(), {
           fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
-          fontSize: '14px',
+          fontSize: menuFont(14, this.menuScale),
           color: TIER_COLORS[e.tier],
         });
         this.listGroup.add(header);
-        y += HEADER_HEIGHT;
+        y += HEADER_HEIGHT + headerGap;
         lastTier = e.tier;
       }
 
@@ -460,7 +506,7 @@ export default class StoreScene extends Phaser.Scene {
 
       const marker = this.add.text(38, y + 7, isSelected ? '▶' : '', {
         fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
-        fontSize: '14px',
+        fontSize: menuFont(14, this.menuScale),
         color: '#ffd54f',
       });
       this.listGroup.add(marker);
@@ -474,14 +520,14 @@ export default class StoreScene extends Phaser.Scene {
 
       const nameLine = this.add.text(92, y + 7, e.name, {
         fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
-        fontSize: '14px',
+        fontSize: menuFont(14, this.menuScale),
         color: isSelected ? '#ffffff' : '#dddddd',
       });
       this.listGroup.add(nameLine);
 
       const priceText = this.add.text(410, y + 7, `¢ ${e.price}`, {
         fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
-        fontSize: '14px',
+        fontSize: menuFont(14, this.menuScale),
         color: '#ffd54f',
       });
       this.listGroup.add(priceText);
@@ -509,7 +555,7 @@ export default class StoreScene extends Phaser.Scene {
       }
       const badgeText = this.add.text(520, y + 7, badge, {
         fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
-        fontSize: '14px',
+        fontSize: menuFont(14, this.menuScale),
         color: badgeColor,
       });
       this.listGroup.add(badgeText);

@@ -14,6 +14,9 @@ import { WEAPONS } from './catalog.js';
 //   ctx.stats — Save.stats AFTER this run was recorded
 //   ctx.save  — the full save state (ownedWeapons, achievements, ...)
 
+// Pin the locale: the UI is English-only, so digits and grouping must not follow the browser.
+export const formatCount = (n) => Number(n).toLocaleString('en-US');
+
 // Tier metal/points/frame colour. Index 0..3 == Bronze..Diamond.
 export const TIER_META = [
   { label: 'Bronze', points: 10, color: 0xcd7f32 },
@@ -48,7 +51,7 @@ export const ACHIEVEMENTS = [
     category: 'combat',
     icon: '💀',
     tiers: [100, 500, 5000, 50000],
-    descriptionFor: (t) => `Defeat ${t.toLocaleString()} enemies in total.`,
+    descriptionFor: (t) => `Defeat ${formatCount(t)} enemies in total.`,
     progress: (ctx) => ctx.stats?.totalKills || 0,
   },
   {
@@ -57,7 +60,7 @@ export const ACHIEVEMENTS = [
     category: 'collection',
     icon: '💰',
     tiers: [1000, 5000, 50000, 500000],
-    descriptionFor: (t) => `Earn ${t.toLocaleString()} coins in total.`,
+    descriptionFor: (t) => `Earn ${formatCount(t)} coins in total.`,
     progress: (ctx) => ctx.stats?.totalCoinsEarned || 0,
   },
   {
@@ -207,6 +210,23 @@ export function evaluateAchievements(ctx, unlockedIds = []) {
     }
   }
   return newly;
+}
+
+// Evaluation used by the Store after a weapon purchase: there is no run, so
+// only checks that read persisted state (e.g. Arsenal) can pass; run-only
+// checks need `ctx.run` and return false.
+export function evaluateStoreUnlocks(save) {
+  return evaluateAchievements({ stats: save?.stats || {}, save }, save?.achievements || []);
+}
+
+// One short line for the Store hint bar: first unlock by name, plus a count
+// when several land at once.
+export function storeUnlockMessage(ids) {
+  const tiers = (ids || []).map((id) => TIER_BY_ID[id]).filter(Boolean);
+  if (!tiers.length) return '';
+  const points = tiers.reduce((sum, t) => sum + t.points, 0);
+  const name = tiers.length === 1 ? tiers[0].name : `${tiers[0].name} +${tiers.length - 1} more`;
+  return `Achievement unlocked — ${name} +${points} pts`;
 }
 
 // Current numeric progress toward a single tier's target (clamped). Used by the
