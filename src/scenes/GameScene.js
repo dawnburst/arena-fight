@@ -1390,7 +1390,7 @@ export default class GameScene extends Phaser.Scene {
     this.updatePlayerVisuals(time);
     this.updateEnemies();
     this.updateBossEffects(time);
-    this.updateBullets(time);
+    this.updateBullets(time, delta);
     this.updateEnemyProjectiles(time);
     this.updateHazards(time);
     this.updateCoins(time, delta);
@@ -1404,7 +1404,7 @@ export default class GameScene extends Phaser.Scene {
     this.updateHUD(time);
   }
 
-  updateBullets(time) {
+  updateBullets(time, delta = 0) {
     this.bullets.getChildren().forEach((bullet) => {
       const mods = bullet.bulletMods;
       if (!mods) return;
@@ -1448,7 +1448,9 @@ export default class GameScene extends Phaser.Scene {
           const len = Math.hypot(dx, dy) || 1;
           const vx = bullet.body.velocity.x;
           const vy = bullet.body.velocity.y;
-          const turn = 0.08;
+          // Time-correct only frames slower than 60 Hz; exactly 0.08 at 60 Hz and above.
+          const d = Math.min(delta, 50);
+          const turn = Math.max(0.08, 1 - 0.92 ** (d / 16.667));
           const tx = (dx / len) * bullet.bulletSpeed;
           const ty = (dy / len) * bullet.bulletSpeed;
           bullet.body.setVelocity(vx * (1 - turn) + tx * turn, vy * (1 - turn) + ty * turn);
