@@ -164,7 +164,7 @@ arena-fight/
 ├── plan-game.md, plan-store.md       # original plans (predate implementation)
 ├── plan_docs/                # feature plans + art/music/SFX generation prompts
 ├── docs/autodev/             # autonomous-development design + plan
-├── scripts/                  # (play / autodev helpers arriving via open PRs)
+├── scripts/                  # play harness (scripts/play/) and autodev helpers (scripts/autodev/)
 ├── .claude/skills/           # project skills: update-readme, git-commit
 ├── .github/workflows/        # deploy.yml, pr-build.yml, e2e-daily.yml
 ├── e2e/                      # Playwright specs (smoke, navigation, gameplay, persistence) + fixtures
@@ -448,7 +448,7 @@ With Phoenix equipped, `phoenixCharges` starts at 1. On a lethal hit (`onPlayerH
 
 Large, multi-phase bosses appear on every boss wave (`CFG.boss.everyNWaves`, default 10 → waves 10, 20, 30, …). Each boss wave runs a different **archetype** with its own colours, weak-point counts, and move set; the final boss (**The Annihilator**) is at `CFG.boss.finalWave` (100). All tuning is in `CFG.boss`.
 
-- **Wave flow:** `startBossWave(n)` shows a harmless shadow telegraph (`shadowMs`, `bossSpawning` holds the wave), then creates the boss (`createBoss(tier)`); it also calls `enterBossMusic` and `enterBossBackground`. No edge spawns happen — the boss summons its own adds. `tier = floor(n / everyNWaves)`. The wave advances only when the boss and adds are dead (the boss is a normal member of `this.enemies`).
+- **Wave flow:** `startBossWave(n)` shows a harmless shadow telegraph (`shadowMs`, `bossSpawning` holds the wave), then creates the boss (`createBoss(tier)`); it also calls `enterBossMusic` and `enterBossBackground`. No edge spawns happen; only variants whose `phasePowers` include `'summon'` (Warden, Voidcaller, Annihilator) spawn adds, and the other bosses use their own powers. `tier = floor(n / everyNWaves)`. The wave advances only when the boss and adds are dead (the boss is a normal member of `this.enemies`).
 - **Variants & scaling:** `CFG.boss.variants[]` holds 10 archetypes (Warden, Juggernaut, Hexweaver, Bombardier, Phantom, Overlord, Tempest, Colossus, Voidcaller, Annihilator); `bossVariant(tier)` clamps, so tiers past 10 repeat the final boss. Each variant defines `id`, `name`, palette (`body`/`accent`/`core`/`proj`), `weakPointsByPhase`, and `phasePowers`. HP (`baseHp 90` + `hpPerTier 75`), shield (`45` + `30`/tier), cadence (`bossCadence`), projectile speed, move and orbit speed all scale with tier.
 - **Rendering:** all ten variants have 256×256 sprite sets registered in `BOSS_SPRITES` (21–31 frames: eight directional idles, four movement frames, telegraph/release power pairs, enrage, four death frames). `GameScene` preserves world-space collision size while scaling sprites, delays art-backed powers through their telegraphs, and blocks additional casts until the pending release fires. A palette-tinted `Arc` remains the fallback for any variant without art. Shield rings and orbiting weak points are code-drawn overlays.
 - **Hexweaver phase 2:** `mirrorClones` summons two one-hit Rune Prowlers (`RUNE_PROWLER_SPRITES`, eight player-facing frames, 26px collision radius).
