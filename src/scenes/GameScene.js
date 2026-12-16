@@ -4500,6 +4500,8 @@ export default class GameScene extends Phaser.Scene {
     this.freezeStartedAt = null;
     if (this.shieldActive) this.shieldEndsAt += d;
     if (this.tempMod) this.tempModEndsAt += d;
+    // Only maybeDecayCombo reads lastKillAt, so the combo window freezes too (AF-0080).
+    this.lastKillAt += d;
   }
 
   // Restart the run from the pause menu. The physics world and time Clock are
@@ -5475,6 +5477,13 @@ export default class GameScene extends Phaser.Scene {
       paused: this.paused,
       bossWave: this.isBossWave(this.wave),
       combo: this.comboMultiplier,
+      // Measured at the freeze start while frozen, so it is exact during a pause.
+      comboMsLeft: Math.max(
+        0,
+        Math.round(
+          this.runtime.comboResetMs - ((this.freezeStartedAt ?? this.time.now) - this.lastKillAt),
+        ),
+      ),
       bossHits: this.bossHitStats,
       coinsThisRun: this.coinsThisRun,
       arena: { w: this.arenaW, h: this.arenaH },
