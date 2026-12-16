@@ -49,7 +49,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0076 | ux | Keyboard movement in touch mode on a tablet with a keyboard | rejected | 17 | — | — | — |
 | AF-0075 | ux | Menu-only display fix for stats behind the checkpoint | rejected | 17 | — | — | — |
 | AF-0074 | bug | GameScene-only flush-once of the run record on page hide | rejected | 14 | — | — | — |
-| AF-0073 | bug | An unclean exit mid-run loses the run's stats and achievements | approved | 18 | owner | P2 | — |
+| AF-0073 | bug | An unclean exit mid-run loses the run's stats and achievements | in-review | 18 | owner | P2 | #393 |
 | AF-0072 | bug | Pause SETTINGS opened by keyboard lands on "‹ BACK" | done | 20 | auto | P3 | #348 |
 | AF-0071 | bug | Pause-time correction for enemy, boss, projectile and run-time deadlines | rejected | — | — | — | — |
 | AF-0070 | bug | Pausing drains the shield and gift buffs | done | 22 | auto | P2 | #337 |
