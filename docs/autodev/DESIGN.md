@@ -594,7 +594,10 @@ orchestrator runs the job; the implementer post-processes and wires the files.
 One art job at a time.
 
 1. **Codex gate.** `npm run -s autodev:codex-gate` before each job. At or
-   above 50 % weekly: start no job, note it in the item, tell the harness
+   above 50 % weekly (the command prints `{"ok":true,"weekly":N,"resetsAtIso":...}`;
+   exit 0 below, 2 at or above, 3 when Codex cannot be read; it asks
+   `codex app-server` for `account/rateLimits/read` and picks the 10080-minute
+   window): start no job, note it in the item, tell the harness
    session, work on other items. Resume after the reset or on an owner
    override recorded in the item's History.
 2. **Job file.** Write `art-work/<ID>/<job>/job.md` in the **main checkout**
@@ -605,15 +608,20 @@ One art job at a time.
    `art-work/<ID>/<job>/out/` with its pixel size, and the closing contract:
    write only under that folder; finish by writing `DONE.txt` with one line
    per file (path, size, alpha yes/no), or the reason if a file could not be
-   made.
+   made. Start from `scripts/art/job-template.md`. Each output is one line
+   `- out: <absolute path> <W>x<H>`; `art:check` reads exactly those lines.
 3. **Send and wait.** `npm run art:job -- art-work/<ID>/<job>` queues one
    message to the Codex session (`codex queue --thread "Arena Fight Codex"
    --resume`) that points at `job.md`, then waits for `DONE.txt` with a time
-   limit (default 15 min). On a timeout or a `DONE.txt` that reports a
+   limit (default 15 min, `--timeout <minutes>`; a relative job dir resolves
+   against the main checkout; an older `DONE.txt` is deleted first). Exit 0 =
+   `DONE.txt` printed, 2 = timeout, 3 = session not found / queue failed. On a timeout or a `DONE.txt` that reports a
    failure: resend once, then stop the item and report.
 4. **Check.** `npm run art:check -- art-work/<ID>/<job>`: every listed file
    exists at the exact size, RGBA, with a transparent background and hard
-   pixel edges (the script reports the share of partly transparent pixels).
+   pixel edges (all four corners alpha 0; partly transparent pixels, alpha
+   1-249, at most 5 % of the image, `--max-partial <percent>` to change; the
+   Codex test image had ~2 %). One `FAIL` line per problem, exit 1 on any.
    Look at each image yourself. A failed check is a new sample job with the
    reason added to `job.md`.
 5. **Samples first.** The first job asks for 1-3 images that represent the

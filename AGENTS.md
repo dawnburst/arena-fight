@@ -128,6 +128,12 @@ a `job.md` file under `art-work/`:
   path, pixel size, alpha channel yes/no), or the reason a file could not be
   made.
 
+The loop drives this with `npm run art:job -- <job dir>` (queues the message,
+waits for `DONE.txt`), `npm run art:check -- <job dir>` (size, alpha, corners,
+soft-edge share of every `- out: <abs path> <W>x<H>` line in `job.md`) and
+`npm run -s autodev:codex-gate` (weekly Codex usage). Job template:
+`scripts/art/job-template.md`.
+
 ## Autonomous development
 
 Arena Fight is also developed by an autonomous loop (orchestrator + sub-agents).
