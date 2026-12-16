@@ -40,7 +40,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0085 | bug | Plasma splash vs the shielded enemy depends on world direction | done | 18 | owner | P3 | #361 |
 | AF-0084 | bug | A 30 s gift Glass Cannon permanently costs a heart | done | 21 | owner | P3 | #359 |
 | AF-0083 | bug | Teleporter blink can land on the player near walls and corners | done | 21 | auto | P2 | #338 |
-| AF-0082 | bug | Sniper shots never count toward accuracy or Sharpshooter | approved | 17 | owner | P3 | — |
+| AF-0082 | bug | Sniper shots never count toward accuracy or Sharpshooter | in-review | 17 | owner | P3 | #395 |
 | AF-0081 | ux | Boss nova telegraph starts at a fifth of the real danger radius | done | 20 | auto | P3 | #353 |
 | AF-0080 | bug | Pausing breaks a live combo | done | 21 | auto | P3 | #352 |
 | AF-0079 | bug | Touch mode can spawn the gift and shield pickups under the thumb controls | done | 20 | auto | P3 | #350 |
