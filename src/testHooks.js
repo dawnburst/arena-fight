@@ -190,7 +190,21 @@ function makeControl(game) {
 // flag overlapping or off-canvas labels without spending vision tokens.
 function readTextLayout(game) {
   const out = [];
+  const buttons = [];
   forEachVisible(game, (obj, scene) => {
+    const buttonId = obj.getData?.('touchButton');
+    if (buttonId) {
+      const b = obj.getBounds();
+      buttons.push({
+        scene: scene.scene.key,
+        id: buttonId,
+        x: Math.round(b.x),
+        y: Math.round(b.y),
+        w: Math.round(b.width),
+        h: Math.round(b.height),
+      });
+      return;
+    }
     if (obj.type !== 'Text') return;
     const text = String(obj.text || '').trim();
     if (!text) return;
@@ -204,9 +218,10 @@ function readTextLayout(game) {
       h: Math.round(b.height),
       depth: obj.depth,
       fs: obj.style?.fontSize,
+      labelOf: obj.getData?.('touchLabelOf') || undefined,
     });
   });
-  return { width: game.scale.width, height: game.scale.height, texts: out };
+  return { width: game.scale.width, height: game.scale.height, texts: out, buttons };
 }
 
 // Calls fn(obj, scene) for every visible display object of every active scene,

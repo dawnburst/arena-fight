@@ -26,6 +26,8 @@ export function menuFont(base, scale) {
   return `${Math.round(base * scale)}px`;
 }
 
+let touchButtonSeq = 0;
+
 // Builds a labelled, tappable button anchored in screen space (fixed to the
 // camera, high depth). `(x, y)` is the top-left corner. Returns a small API so
 // callers can reposition it on resize, relabel it, toggle visibility, or destroy
@@ -65,6 +67,12 @@ export function addTouchButton(
     })
     .on('pointerup', () => draw(false))
     .on('pointerout', () => draw(false));
+
+  // Metadata only, read by the crawler's layout check (src/testHooks.js).
+  touchButtonSeq += 1;
+  const buttonId = `tb${touchButtonSeq}`;
+  zone.setData('touchButton', buttonId);
+  text.setData('touchLabelOf', buttonId);
 
   const api = {
     zone,
