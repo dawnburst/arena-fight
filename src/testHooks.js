@@ -203,6 +203,7 @@ function readTextLayout(game) {
       w: Math.round(b.width),
       h: Math.round(b.height),
       depth: obj.depth,
+      fs: obj.style?.fontSize,
     });
   });
   return { width: game.scale.width, height: game.scale.height, texts: out };

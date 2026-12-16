@@ -6,7 +6,7 @@ import { MODS, TIER_COLORS, TIERS, WEAPONS } from '../catalog.js';
 import { Save } from '../save.js';
 import { skinsByPrice, skinThumb } from '../skins.js';
 import { storeHint } from './menuHints.js';
-import { addTouchButton, isTouchMode } from './sceneUtils.js';
+import { addTouchButton, isTouchMode, menuFont, sceneMenuScale } from './sceneUtils.js';
 
 const ROW_HEIGHT = 30;
 const HEADER_HEIGHT = 16;
@@ -43,6 +43,7 @@ export default class StoreScene extends Phaser.Scene {
     this.tab = 'weapons';
     this.selectedIndex = 0;
     this.confirmReset = false;
+    this.menuScale = sceneMenuScale(this);
 
     const style = {
       fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
@@ -84,7 +85,7 @@ export default class StoreScene extends Phaser.Scene {
     this.skinPreviewLabel = this.add
       .text(previewCx, previewCy + 68, '', {
         fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
-        fontSize: '13px',
+        fontSize: menuFont(13, this.menuScale),
         color: '#aaaaaa',
       })
       .setOrigin(0.5, 0)
@@ -99,14 +100,14 @@ export default class StoreScene extends Phaser.Scene {
       .setVisible(false);
     this.descText = this.add.text(90, this.scale.height - 78, '', {
       ...style,
-      fontSize: '14px',
+      fontSize: menuFont(14, this.menuScale),
       color: '#bbbbbb',
       wordWrap: { width: this.scale.width - 110 },
     });
 
     this.hintText = this.add.text(20, this.scale.height - 24, storeHint(isTouchMode()), {
       ...style,
-      fontSize: '12px',
+      fontSize: menuFont(12, this.menuScale),
       color: '#666',
     });
 
@@ -469,19 +470,24 @@ export default class StoreScene extends Phaser.Scene {
 
     this.listGroup.removeAll(true);
 
+    // Touch: the scaled tier header is taller than HEADER_HEIGHT, so lift it a few
+    // px and add 1 px of gap (0 / 0 on desktop). Bounded so the Equipment tab
+    // still clears the description line.
+    const headerLift = Math.round(10 * (this.menuScale - 1));
+    const headerGap = this.menuScale > 1 ? 1 : 0;
     let y = LIST_TOP;
     let lastTier = null;
     for (let i = 0; i < this.entries.length; i++) {
       const e = this.entries[i];
       // Skins render as a flat price-sorted list — no tier-group headers.
       if (this.tab !== 'skins' && e.tier !== lastTier) {
-        const header = this.add.text(20, y, e.tier.toUpperCase(), {
+        const header = this.add.text(20, y - headerLift, e.tier.toUpperCase(), {
           fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
-          fontSize: '14px',
+          fontSize: menuFont(14, this.menuScale),
           color: TIER_COLORS[e.tier],
         });
         this.listGroup.add(header);
-        y += HEADER_HEIGHT;
+        y += HEADER_HEIGHT + headerGap;
         lastTier = e.tier;
       }
 
@@ -500,7 +506,7 @@ export default class StoreScene extends Phaser.Scene {
 
       const marker = this.add.text(38, y + 7, isSelected ? '▶' : '', {
         fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
-        fontSize: '14px',
+        fontSize: menuFont(14, this.menuScale),
         color: '#ffd54f',
       });
       this.listGroup.add(marker);
@@ -514,14 +520,14 @@ export default class StoreScene extends Phaser.Scene {
 
       const nameLine = this.add.text(92, y + 7, e.name, {
         fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
-        fontSize: '14px',
+        fontSize: menuFont(14, this.menuScale),
         color: isSelected ? '#ffffff' : '#dddddd',
       });
       this.listGroup.add(nameLine);
 
       const priceText = this.add.text(410, y + 7, `¢ ${e.price}`, {
         fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
-        fontSize: '14px',
+        fontSize: menuFont(14, this.menuScale),
         color: '#ffd54f',
       });
       this.listGroup.add(priceText);
@@ -549,7 +555,7 @@ export default class StoreScene extends Phaser.Scene {
       }
       const badgeText = this.add.text(520, y + 7, badge, {
         fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
-        fontSize: '14px',
+        fontSize: menuFont(14, this.menuScale),
         color: badgeColor,
       });
       this.listGroup.add(badgeText);

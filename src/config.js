@@ -17,6 +17,11 @@ export const CFG = {
     phoenixBlastDamage: 99, // high enough to destroy any non-boss enemy
     weaponSwapDelayMs: 500, // cannot fire for this long after switching weapons
   },
+  // Touch-only font boost for small (<=15px) Store/Monsters menu text; see
+  // menuFontScale in viewport.js. Desktop is always exactly 1.
+  menu: {
+    touchFontScaleMax: 1.3,
+  },
   // Top-left HUD HP indicator. HP is rendered as discrete pips (one per max HP)
   // instead of "HP: N/M" text so it reads at a glance mid-fight. A lost pip
   // flashes before going dim. Pip count is dynamic (mods change runtime.maxHp).
