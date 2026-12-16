@@ -21,7 +21,7 @@ export const TUTORIAL_SCRIPT = [
   {
     id: 'move',
     title: 'MOVEMENT',
-    body: 'Use WASD or the arrow keys to move.\nOn touch, use the left stick.',
+    body: 'Use WASD (ZQSD) or the arrow keys to move.\nOn touch, use the left stick.',
     task: 'Move around the arena',
     success: 'Nice — you can move!',
     goal: { type: 'move', amount: 180 },

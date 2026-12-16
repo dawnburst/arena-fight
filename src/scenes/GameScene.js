@@ -326,6 +326,9 @@ export default class GameScene extends Phaser.Scene {
       down: Phaser.Input.Keyboard.KeyCodes.S,
       left: Phaser.Input.Keyboard.KeyCodes.A,
       right: Phaser.Input.Keyboard.KeyCodes.D,
+      // AZERTY: the W/A-position keys send keyCode Z/Q.
+      upAlt: Phaser.Input.Keyboard.KeyCodes.Z,
+      leftAlt: Phaser.Input.Keyboard.KeyCodes.Q,
       dash: Phaser.Input.Keyboard.KeyCodes.SPACE,
       pauseP: Phaser.Input.Keyboard.KeyCodes.P,
       pauseEsc: Phaser.Input.Keyboard.KeyCodes.ESC,
@@ -1583,9 +1586,9 @@ export default class GameScene extends Phaser.Scene {
     } else {
       const k = this.keys;
       const c = this.cursors;
-      const left = k.left.isDown || c.left.isDown;
+      const left = k.left.isDown || k.leftAlt.isDown || c.left.isDown;
       const right = k.right.isDown || c.right.isDown;
-      const up = k.up.isDown || c.up.isDown;
+      const up = k.up.isDown || k.upAlt.isDown || c.up.isDown;
       const down = k.down.isDown || c.down.isDown;
       vx = (right ? 1 : 0) - (left ? 1 : 0);
       vy = (down ? 1 : 0) - (up ? 1 : 0);
