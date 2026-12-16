@@ -337,6 +337,11 @@ Bots act on **game time** reported by the hook, so `--speed` doesn't change deci
 
 Overlap detection (crawler): reads Phaser text objects' bounds from the hook
 and flags intersecting text or text outside the canvas — cheap, no vision tokens.
+It also reads `addTouchButton` zones (metadata marker only) and flags text
+(`underButton`) with at least 10% of its box inside a button rect in the same
+scene. Button labels (its own and other buttons') are excluded and depth is
+ignored, so text deliberately drawn above a button is still flagged. Other
+interactive objects are not checked.
 
 Art checks (crawler + rendered sessions), also without vision tokens:
 - `missingTexture`: a visible object drawing Phaser's `__MISSING` placeholder
@@ -369,6 +374,19 @@ shield are active, taps the real P key, lets 10 s pass, resumes, and fails if
 the remaining time moved by more than 300 ms (or the gift does not expire after
 its remaining time). Run it when touching pause, the cheat prompt or the
 shield/gift deadlines. It is not part of `play:smoke` (the bot never pauses).
+
+### 5.8 Gift HP check
+
+`node scripts/play/giftHpCheck.mjs [--seed 31] [--port 4313] [--no-build]`
+(AF-0084). Under the fake clock, with enemies cleared every step, grants a 30 s
+gift mod through the real activate path (test control `grantGiftMod`) and lets
+it expire in the update loop. Fails unless a gift Glass Cannon gives back the
+heart its max-HP penalty clamped away (3/3 -> 2/2 -> 3/3; 4/4 -> 3/3 -> 4/4;
+2/3 stays 2/3; hit during the gift ends 2/3), a Phoenix revive clears the debt
+(ends 1/3), a Steel Plate gift is unchanged, back-to-back grants and pause
+mid-gift restore correctly, and a new run starts with no debt. Run it when
+touching gift mods, `computeRuntime` max HP, or the Phoenix revive. Not part of
+`play:smoke`.
 
 ---
 

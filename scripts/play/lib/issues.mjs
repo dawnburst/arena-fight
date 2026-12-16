@@ -2,6 +2,9 @@
 // sheet and the report, and unit-tested directly.
 
 const OVERLAP_MIN_FRACTION = 0.3; // of the smaller box
+// Of the text box covered by a touch button. Lower than text-vs-text because a
+// button only needs to clip the text's lower rows to be visibly wrong (C1 was ~18%).
+const BUTTON_OVERLAP_MIN_FRACTION = 0.1;
 const OFF_CANVAS_TOLERANCE = 2; // px
 
 function intersectArea(a, b) {
@@ -13,7 +16,7 @@ function intersectArea(a, b) {
 // Pure layout check, exported for unit tests.
 export function findLayoutIssues(layout, state) {
   const issues = [];
-  const { width, height, texts } = layout;
+  const { width, height, texts, buttons = [] } = layout;
   for (const t of texts) {
     const tol = OFF_CANVAS_TOLERANCE;
     if (t.x < -tol || t.y < -tol || t.x + t.w > width + tol || t.y + t.h > height + tol) {
@@ -30,6 +33,24 @@ export function findLayoutIssues(layout, state) {
       const smaller = Math.min(a.w * a.h, b.w * b.h) || 1;
       if (area / smaller >= OVERLAP_MIN_FRACTION) {
         issues.push({ state, kind: 'overlap', scene: a.scene, a: a.text, b: b.text });
+      }
+    }
+  }
+  // Text under a touch button (addTouchButton zone), other than its own label.
+  for (const btn of buttons) {
+    const label = texts.find((t) => t.scene === btn.scene && t.labelOf === btn.id);
+    for (const t of texts) {
+      if (t.scene !== btn.scene || t.labelOf === btn.id) continue;
+      if (t.labelOf) continue; // another button's label: button-vs-button, out of scope
+      const area = intersectArea(t, btn);
+      if (area / (t.w * t.h || 1) >= BUTTON_OVERLAP_MIN_FRACTION) {
+        issues.push({
+          state,
+          kind: 'underButton',
+          scene: t.scene,
+          a: t.text,
+          b: label ? label.text : btn.id,
+        });
       }
     }
   }

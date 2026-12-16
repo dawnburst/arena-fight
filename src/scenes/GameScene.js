@@ -16,12 +16,22 @@ import {
   backgroundPath,
   resolveBackground,
 } from '../backgrounds.js';
+import {
+  bossArtFiles,
+  bossArtLoader,
+  bossBodyGeometry,
+  bossFrameReady,
+  bossLoadOrder,
+  isBossSpriteId,
+} from '../bossArt.js';
 import { pickGravityWellCenter } from '../bossGeometry.js';
 import { buildRuntimeStats, getWeapon, MODS, WEAPONS } from '../catalog.js';
 import { CFG } from '../config.js';
 import { BOSS_SPRITES, ENEMY_SPRITES, RUNE_PROWLER_SPRITES } from '../enemies.js';
+import { ENEMY_BODY_CENTER, enemyBodyOffsetX } from '../enemyBodyCenter.js';
 import TouchControls, { PICKUP_CLEARANCE } from '../input/touchControls.js';
 import { touchActive } from '../input/touchMode.js';
+import { createPlayerRim } from '../playerRim.js';
 import { Save } from '../save.js';
 import { DEFAULT_SKIN_ID, getSkin } from '../skins.js';
 import { isE2EEnabled } from '../testHooks.js';
@@ -50,7 +60,6 @@ const PLAYER_WEAPON_SCALE = 0.34;
 const PLAYER_WEAPON_OFFSET = 8;
 const PLAYER_BULLET_OFFSET = 28;
 const PLAYER_HITBOX = { width: 18, height: 26, offsetX: 23, offsetY: 28 };
-const ENEMY_MONSTER_FRAME = { width: 64, height: 64 };
 const ENEMY_MONSTER_SCALE = 0.58;
 const DASHER_MONSTER_SCALE = 0.64;
 const FIRECASTER_SCALE = 0.58;
@@ -131,20 +140,14 @@ export default class GameScene extends Phaser.Scene {
         this.load.image(key, backgroundPath(background));
       }
     }
-    for (const sprite of Object.values(ENEMY_SPRITES)) {
+    // Boss variant art is loaded in the background from create() (AF-0094).
+    for (const [id, sprite] of Object.entries(ENEMY_SPRITES)) {
+      if (isBossSpriteId(id)) continue;
       if (!this.textures.exists(sprite.key)) {
         this.load.spritesheet(sprite.key, sprite.path, {
           frameWidth: sprite.frameWidth,
           frameHeight: sprite.frameHeight,
         });
-      }
-    }
-    const baseSpriteKeys = new Set(Object.values(ENEMY_SPRITES).map((sprite) => sprite.key));
-    for (const boss of Object.values(BOSS_SPRITES)) {
-      for (const sprite of Object.values(boss)) {
-        if (!baseSpriteKeys.has(sprite.key) && !this.textures.exists(sprite.key)) {
-          this.load.image(sprite.key, sprite.path);
-        }
       }
     }
     for (const sprite of Object.values(RUNE_PROWLER_SPRITES)) {
@@ -196,6 +199,7 @@ export default class GameScene extends Phaser.Scene {
     // Difficulty/boss cadence key off this.wave, so a mid-game start is scaled.
     this.startWave = Math.max(1, Math.floor(data.startWave) || 1);
     this.coinCarry = 0;
+    this.queueBossArt();
     syncMusic(this);
     // Live arena dimensions: 800x600 on desktop, wider (height fixed at 600) on
     // mobile. Spawn/clamp/HUD code reads these so it self-adjusts after a resize.
@@ -211,6 +215,7 @@ export default class GameScene extends Phaser.Scene {
     this.bgImage = coverBackground(this, this.selectedBackgroundKey).setDepth(-20);
     this.bossBgImage = null;
     this.bossBackgroundActive = false;
+    this.playerRim = null;
     const weaponIds = save.loadout?.weapons || [save.loadout?.weapon || 'pistol', null];
     this.weapons = [
       getWeapon(weaponIds[0] || 'pistol'),
@@ -221,6 +226,7 @@ export default class GameScene extends Phaser.Scene {
 
     this.tempMod = null;
     this.tempModEndsAt = 0;
+    this.tempModHpDebt = 0; // HP the gift's max-HP penalty clamped away; refunded at expiry (AF-0084)
     this.tempPhoenixActive = false;
     this.computeRuntime();
     this.phoenixCharges = this.modStats.phoenixCharges;
@@ -841,8 +847,21 @@ export default class GameScene extends Phaser.Scene {
     return this.defaultFrameKey(direction, pose);
   }
 
+  // AF-0094: fetch boss art after the run has started, next boss's variant
+  // first. The shared loader skips textures that exist or are already being
+  // fetched, so a quit-and-replay only requests what is missing. Boss rendering
+  // checks textures.exists (bossFrameReady), so it never needs this finished.
+  queueBossArt() {
+    if (this.demo || this.tutorial) return;
+    const files = bossLoadOrder(this.startWave, CFG.boss.everyNWaves, CFG.boss.variants).flatMap(
+      bossArtFiles,
+    );
+    bossArtLoader(this.textures).queue(files);
+  }
+
   createEnemyAnimations() {
-    for (const sprite of Object.values(ENEMY_SPRITES)) {
+    for (const [id, sprite] of Object.entries(ENEMY_SPRITES)) {
+      if (isBossSpriteId(id)) continue; // boss idle_s is a static frame, loaded late
       if (!this.anims.exists(sprite.key)) {
         this.anims.create({
           key: sprite.key,
@@ -989,12 +1008,15 @@ export default class GameScene extends Phaser.Scene {
         ...style,
         fontSize: `${12 * this.hudScale}px`,
         color: '#9ccc65',
+        stroke: wp.textStrokeColor,
+        strokeThickness: wp.textStroke * this.hudScale,
       })
       .setOrigin(1, 0)
       .setDepth(CFG.hud.depth)
       .setVisible(false);
     this.waveBarBg = this.add
       .rectangle(0, 0, wp.barWidth, wp.barHeight, wp.bgColor, wp.bgAlpha)
+      .setStrokeStyle(1, wp.barOutlineColor, wp.barOutlineAlpha)
       .setOrigin(0, 0.5)
       .setDepth(CFG.hud.depth)
       .setVisible(false);
@@ -1278,6 +1300,10 @@ export default class GameScene extends Phaser.Scene {
   applyHudScale() {
     const s = this.hudScale ?? 1;
     this.hudWaveLeft?.setFontSize(`${12 * s}px`);
+    this.hudWaveLeft?.setStroke(
+      CFG.hud.waveProgress.textStrokeColor,
+      CFG.hud.waveProgress.textStroke * s,
+    );
     this.shieldIcon?.setDisplaySize(14 * s, 16 * s);
     this.shieldHud?.setFontSize(`${14 * s}px`);
     this.giftHud?.setFontSize(`${14 * s}px`);
@@ -1802,7 +1828,6 @@ export default class GameScene extends Phaser.Scene {
     this.physics.add.existing(bullet);
     this.bullets.add(bullet);
     bullet.body.setCircle(radius);
-    bullet.body.setOffset(-radius, -radius);
     bullet.body.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
     bullet.expiresAt = time + lifetime;
     bullet.bulletMods = mods;
@@ -1937,15 +1962,28 @@ export default class GameScene extends Phaser.Scene {
     this.enemies.add(enemy);
     const bodyRadius = cfg.radius * ENEMY_HITBOX_MULT;
     enemy.body.setCircle(bodyRadius);
+    // Art centroid per sprite; fall back to the old frame point for unknown art.
+    const bodyCenter = ENEMY_BODY_CENTER[spriteId] ?? { x: 32, y: 38 };
     enemy.body.setOffset(
-      ENEMY_MONSTER_FRAME.width / 2 - bodyRadius,
-      ENEMY_MONSTER_FRAME.height / 2 - bodyRadius + 6,
+      enemyBodyOffsetX(bodyCenter.x, bodyRadius, false),
+      bodyCenter.y - bodyRadius,
     );
+    enemy.bodyCenterX = bodyCenter.x;
+    enemy.bodyRadius = bodyRadius;
     enemy.setScale(scale);
     enemy.setDepth(4);
     if (tint) enemy.setTint(tint);
     enemy.play(spriteDef.key);
     return enemy;
+  }
+
+  // Faces an enemy and keeps its circle body on the (mirrored) art centroid.
+  // The body is only touched when the facing actually changes.
+  faceEnemy(enemy, flipped) {
+    if (enemy.flipX === flipped) return;
+    enemy.setFlipX(flipped);
+    if (enemy.bodyCenterX === undefined) return;
+    enemy.body.offset.x = enemyBodyOffsetX(enemy.bodyCenterX, enemy.bodyRadius, flipped);
   }
 
   createDasher(x, y) {
@@ -2129,6 +2167,7 @@ export default class GameScene extends Phaser.Scene {
   // re-entrant: entering while already active simply keeps the overlay shown.
   enterBossBackground() {
     this.bossBackgroundActive = true;
+    this.showPlayerRim();
     const key = backgroundKey(BOSS_BACKGROUND.id);
     if (!this.bossBgImage) {
       this.bossBgImage = coverBackground(this, key).setDepth(-19).setAlpha(0);
@@ -2144,12 +2183,25 @@ export default class GameScene extends Phaser.Scene {
     });
   }
 
+  // Hard-pixel outline that keeps the dark player body findable on the dark hell
+  // floor (AF-0052). Tied to bossBackgroundActive; config-driven via CFG.boss.playerRim.
+  showPlayerRim() {
+    if (this.playerRim || !this.player?.sprite) return;
+    this.playerRim = createPlayerRim(this, this.player.sprite, CFG.boss.playerRim);
+  }
+
+  hidePlayerRim() {
+    this.playerRim?.destroy();
+    this.playerRim = null;
+  }
+
   // Reverts to the player's selected background when the boss ends (death,
   // jumpToWave, player death mid-boss, or scene shutdown). Idempotent: safe to
   // call when no boss background is active. `immediate` skips the fade for
   // teardown paths where the scene is going away.
   exitBossBackground(immediate = false) {
     this.bossBackgroundActive = false;
+    this.hidePlayerRim();
     if (!this.bossBgImage) return;
     this.tweens.killTweensOf(this.bossBgImage);
     if (immediate) {
@@ -2237,7 +2289,10 @@ export default class GameScene extends Phaser.Scene {
     const y = cfg.anchorY;
     const now = this.time.now;
 
-    const hasSpriteArt = variant.id && BOSS_SPRITES[variant.id];
+    // Art only once its idle_s texture is loaded; otherwise the drawn fallback.
+    const hasSpriteArt = Boolean(
+      variant.id && BOSS_SPRITES[variant.id] && bossFrameReady(this.textures, variant.id, 'idle_s'),
+    );
     const boss = hasSpriteArt
       ? this.add.sprite(x, y, BOSS_SPRITES[variant.id].idle_s.key)
       : this.add.circle(x, y, cfg.radius, variant.body);
@@ -2245,11 +2300,10 @@ export default class GameScene extends Phaser.Scene {
     boss.setDepth(4);
     this.physics.add.existing(boss);
     this.enemies.add(boss);
-    boss.baseScale = hasSpriteArt ? 0.68 : 1;
-    const bodyRadius = hasSpriteArt ? cfg.hitRadius / boss.baseScale : cfg.hitRadius;
-    boss.body.setCircle(bodyRadius);
-    const bodyCenter = hasSpriteArt ? 128 : cfg.radius;
-    boss.body.setOffset(bodyCenter - bodyRadius, bodyCenter - bodyRadius);
+    const geom = bossBodyGeometry(cfg, hasSpriteArt);
+    boss.baseScale = geom.baseScale;
+    boss.body.setCircle(geom.radius);
+    boss.body.setOffset(geom.offset, geom.offset);
 
     boss.type = 'boss';
     boss.tier = tier;
@@ -2376,7 +2430,7 @@ export default class GameScene extends Phaser.Scene {
         boss.chargeDir = { x: dx / len, y: dy / len };
         boss.body.setVelocity(boss.chargeDir.x * speed, boss.chargeDir.y * speed);
         boss.chargeEndsAt = now + charge.durationMs;
-        if (boss.hasSpriteArt && BOSS_SPRITES[boss.variant.id]?.charge_release) {
+        if (boss.hasSpriteArt && bossFrameReady(this.textures, boss.variant.id, 'charge_release')) {
           boss.visualUntil = boss.chargeEndsAt;
           this.setBossSpriteFrame(boss, 'charge_release');
         }
@@ -2404,7 +2458,10 @@ export default class GameScene extends Phaser.Scene {
       if (now < (boss.powerNextAt[name] ?? 0)) continue;
       if (name === 'charge') {
         boss.chargeWindupUntil = now + charge.windupMs;
-        if (boss.hasSpriteArt && BOSS_SPRITES[boss.variant.id]?.charge_telegraph) {
+        if (
+          boss.hasSpriteArt &&
+          bossFrameReady(this.textures, boss.variant.id, 'charge_telegraph')
+        ) {
           boss.visualUntil = boss.chargeWindupUntil;
           this.setBossSpriteFrame(boss, 'charge_telegraph');
         }
@@ -2443,8 +2500,12 @@ export default class GameScene extends Phaser.Scene {
   }
 
   castBossPower(boss, name, now) {
-    const frames = BOSS_SPRITES[boss.variant.id];
-    if (frames?.[`${name}_telegraph`] && frames?.[`${name}_release`]) {
+    const id = boss.variant.id;
+    if (
+      boss.hasSpriteArt &&
+      bossFrameReady(this.textures, id, `${name}_telegraph`) &&
+      bossFrameReady(this.textures, id, `${name}_release`)
+    ) {
       return this.playBossPowerArt(boss, name, now);
     }
     return this.executeBossPower(boss, name, now);
@@ -2484,7 +2545,8 @@ export default class GameScene extends Phaser.Scene {
 
   setBossSpriteFrame(boss, frame) {
     const sprite = BOSS_SPRITES[boss.variant.id]?.[frame];
-    if (boss.active && sprite && boss.texture.key !== sprite.key) boss.setTexture(sprite.key);
+    if (!sprite || !this.textures.exists(sprite.key)) return;
+    if (boss.active && boss.texture.key !== sprite.key) boss.setTexture(sprite.key);
   }
 
   bossFacing(dx, dy) {
@@ -3162,7 +3224,7 @@ export default class GameScene extends Phaser.Scene {
 
   playBossDeathAnimation(boss) {
     const spriteFrames = BOSS_SPRITES[boss.variant.id];
-    if (!spriteFrames?.death_0) return;
+    if (!spriteFrames?.death_0 || !this.textures.exists(spriteFrames.death_0.key)) return;
     const death = this.add
       .sprite(boss.x, boss.y, spriteFrames.death_0.key)
       .setScale(boss.baseScale)
@@ -3170,7 +3232,9 @@ export default class GameScene extends Phaser.Scene {
     const sequence = ['death_1', 'death_2', 'death_3'];
     sequence.forEach((frame, index) => {
       this.time.delayedCall((index + 1) * 130, () => {
-        if (death.active) death.setTexture(spriteFrames[frame].key);
+        if (death.active && this.textures.exists(spriteFrames[frame].key)) {
+          death.setTexture(spriteFrames[frame].key);
+        }
       });
     });
     this.time.delayedCall((sequence.length + 1) * 130, () => death.destroy());
@@ -3256,7 +3320,7 @@ export default class GameScene extends Phaser.Scene {
         this.updateDecoy(enemy, px, py, now);
         return;
       }
-      enemy.setFlipX(px < enemy.x);
+      this.faceEnemy(enemy, px < enemy.x);
       if (enemy.type === 'dasher') {
         this.updateDasher(enemy, px, py, now);
       } else if (enemy.type === 'firecaster') {
@@ -3635,7 +3699,6 @@ export default class GameScene extends Phaser.Scene {
     this.physics.add.existing(fireball);
     this.enemyProjectiles.add(fireball);
     fireball.body.setCircle(radius);
-    fireball.body.setOffset(-radius, -radius);
     fireball.body.setVelocity(dirX * speed, dirY * speed);
     fireball.expiresAt = time + lifetimeMs;
     fireball.damage = damage;
@@ -4098,7 +4161,6 @@ export default class GameScene extends Phaser.Scene {
       this.physics.add.existing(coin);
       this.coins.add(coin);
       coin.body.setCircle(CFG.coin.radius);
-      coin.body.setOffset(-CFG.coin.radius, -CFG.coin.radius);
       coin.body.setVelocity(Math.cos(angle) * sp, Math.sin(angle) * sp);
       coin.value = 1;
       coin.expiresAt = this.time.now + CFG.coin.lifetimeMs;
@@ -4114,7 +4176,6 @@ export default class GameScene extends Phaser.Scene {
     this.physics.add.existing(coin);
     this.coins.add(coin);
     coin.body.setCircle(r);
-    coin.body.setOffset(-r, -r);
     coin.value = value;
     this.tweens.add({
       targets: coin,
@@ -4218,6 +4279,7 @@ export default class GameScene extends Phaser.Scene {
       if (this.phoenixCharges > 0) {
         this.phoenixCharges -= 1;
         this.player.hp = 1;
+        this.tempModHpDebt = 0; // HP lost before a revive is never refunded
         this.phoenixBlast();
         this.activateShield();
         this.showFloatingText(
@@ -4308,6 +4370,7 @@ export default class GameScene extends Phaser.Scene {
       if (this.phoenixCharges > 0) {
         this.phoenixCharges -= 1;
         this.player.hp = 1;
+        this.tempModHpDebt = 0; // HP lost before a revive is never refunded
         this.phoenixBlast();
         this.activateShield();
         this.showFloatingText(
@@ -4342,6 +4405,7 @@ export default class GameScene extends Phaser.Scene {
 
   endGame() {
     this.gameOver = true;
+    this.tempModHpDebt = 0;
     this.recordTestEvent('gameOver', {
       wave: this.wave,
       score: this.score,
@@ -5131,11 +5195,14 @@ export default class GameScene extends Phaser.Scene {
   }
 
   activateTempMod(mod) {
+    if (this.tempMod) this.expireTempMod(); // restore the old gift's debt first
     this.clearTempPhoenix();
     this.tempMod = mod;
     this.tempModEndsAt = this.time.now + CFG.gift.durationMs;
+    const hpBefore = this.player.hp;
     this.computeRuntime(mod.id);
-    this.player.hp = Math.min(this.player.hp, this.runtime.maxHp);
+    this.player.hp = Math.min(hpBefore, this.runtime.maxHp);
+    this.tempModHpDebt = Math.max(0, hpBefore - this.player.hp);
     if (mod.id === 'phoenix') {
       this.phoenixCharges += 1;
       this.tempPhoenixActive = true;
@@ -5164,7 +5231,9 @@ export default class GameScene extends Phaser.Scene {
     this.tempMod = null;
     this.tempModEndsAt = 0;
     this.computeRuntime();
-    this.player.hp = Math.min(this.player.hp, this.runtime.maxHp);
+    // Give back only what the grant clamp removed, capped at the new max.
+    this.player.hp = Math.min(this.player.hp + this.tempModHpDebt, this.runtime.maxHp);
+    this.tempModHpDebt = 0;
     this.giftIcon.setVisible(false);
     this.giftHud.setVisible(false);
   }
@@ -5517,6 +5586,7 @@ export default class GameScene extends Phaser.Scene {
         },
         weapon: this.weaponDef?.id,
         tempMod: this.tempMod?.id || null,
+        tempModHpDebt: this.tempModHpDebt,
         aim: this.aimAngle,
       },
       enemies,

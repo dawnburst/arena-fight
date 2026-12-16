@@ -510,4 +510,48 @@ describe('save', () => {
       expect(Save.getCheckpointWave()).toBe(0);
     });
   });
+
+  describe('cross-tab storage events', () => {
+    const KEY = 'arenaFight.save.v1';
+    const BACKUP = 'arenaFight.save.backup';
+    const fire = (key, newValue) =>
+      window.dispatchEvent(new StorageEvent('storage', { key, newValue }));
+
+    it('refreshes the cache from another tab so the next write keeps its progress', () => {
+      expect(Save.get().wallet).toBe(0);
+      const raw = JSON.stringify({ ...Save.get(), wallet: 1000 });
+      localStorage.setItem(KEY, raw);
+      fire(KEY, raw);
+      Save.addToWallet(5);
+      expect(Save.get().wallet).toBe(1005);
+      expect(JSON.parse(localStorage.getItem(KEY)).wallet).toBe(1005);
+    });
+
+    it.each([
+      ['corrupt JSON', '{nope'],
+      ['a non-object', '42'],
+      ['an array', '[]'],
+      ['a newer version', JSON.stringify({ version: 999, wallet: 777 })],
+      ['an older version', JSON.stringify({ version: 1, wallet: 777 })],
+      ['a missing version', JSON.stringify({ wallet: 777 })],
+      ['a null newValue', null],
+    ])('ignores %s', (_name, newValue) => {
+      Save.set((s) => ({ ...s, wallet: 40 }));
+      const before = localStorage.getItem(KEY);
+      const cached = Save.get();
+      fire(KEY, newValue);
+      expect(Save.get()).toBe(cached);
+      expect(Save.get().wallet).toBe(40);
+      expect(localStorage.getItem(KEY)).toBe(before);
+      expect(localStorage.getItem(BACKUP)).toBeNull();
+    });
+
+    it('ignores events for other keys', () => {
+      Save.set((s) => ({ ...s, wallet: 40 }));
+      const cached = Save.get();
+      fire('something.else', JSON.stringify({ ...cached, wallet: 9999 }));
+      expect(Save.get()).toBe(cached);
+      expect(Save.get().wallet).toBe(40);
+    });
+  });
 });
