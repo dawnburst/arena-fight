@@ -61,7 +61,7 @@ Decisions taken with the owner (grilling session, 2026-11-30).
 | D4 | Vision | **Fast arcade chaos as the core, accessibility as a must-have.** |
 | D5 | Backlog format | `backlog/BACKLOG.md` index + `backlog/items/<ID>.md` per item. Rejected items are kept with reasons. |
 | D6 | Who writes code | Orchestrator plans/decides/reviews/commits/PRs/merges; a **fresh implementer sub-agent** writes each change in its own git worktree. |
-| D7 | Cadence | Ideation → adversary → judge as a **weekly batch** (≤ 10 candidates, or earlier if no approved items remain, at most once a day unless the owner forces one; owner confirmed 2026-12-02). Implementation **WIP = 1**. |
+| D7 | Cadence | Ideation → adversary → judge as a **weekly batch** (≤ 10 candidates, or earlier if no approved item can be built. *(changed by the owner 2026-12-16)* A dry backlog has **no daily cap**: the loop triages again right away and keeps working until the usage gate closes at 50 % weekly Claude usage (§6). Art items that wait for Codex usage (D23) or for the owner's sample answer do not count as buildable, and the loop works on other items meanwhile). Implementation **WIP = 1**. |
 | D8 | Stop rules | Pause + notify on: item fails gates twice; merged PR turns nightly suite red (auto-revert first); item touches an owner-gated area; `backlog/PAUSE` exists. |
 | D9 | Bug proof | A bug needs a **reproduction** (seeded replay or failing test) before approval; the fix PR must turn it green. |
 | D10 | Reporting | Push notification per merge / pause / owner-review request + **weekly digest**. |
@@ -508,7 +508,7 @@ the earlier rejection.
 
 ## 8. Ideation pipeline
 
-Weekly, or when no `approved` items remain (at most once a day). The owner can
+Weekly, or whenever no `approved` item can be built (no daily cap, D7). The owner can
 also force one at any time by waking the loop with "run the autodev-cycle skill
 triage"; scheduled wakes never force. Gate before each step.
 
@@ -669,7 +669,7 @@ on wake:
           open + merge revert PR; item → reverted; notify; create backlog/PAUSE; stop
       STATE.lastHealth = now
   sync owner-review PRs: merged → item done; closed → item rejected (reason: owner closed)
-  if ideation due (≥ 7 days since last, or no approved items and none today):
+  if ideation due (≥ 7 days since last, or no buildable approved item):
       run §8 (gate before each step); end turn → ScheduleWakeup(60s) to continue
   item = next approved item (§9) unless open owner-review PRs ≥ 3
   if item:

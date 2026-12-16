@@ -72,8 +72,11 @@ Remove it from the list. Done when the list holds only open PRs.
 
 ## 5. Triage (§8), when due
 
-Due if `lastIdeation` is ≥ 7 days ago, or the backlog is **dry** (no item is
-`approved`) and `lastIdeation` is before today: at most one triage per day.
+Due if `lastIdeation` is ≥ 7 days ago, or the backlog is **dry**: no `approved`
+item can be built now (an art item waiting for Codex usage or for the owner's
+sample answer does not count). A dry backlog has no daily cap (D7): the usage
+gate is the only brake, so the loop keeps finding and building work until the
+gate closes.
 A **forced triage** is also due, whatever `lastIdeation` says, when the owner
 started this wake with a message asking for `triage` (e.g. "run the
 autodev-cycle skill triage"). Scheduled wakes never force one. A forced
@@ -166,12 +169,11 @@ readings per phase; proposals such as the next trust-ladder step when
 
 ## 8. Schedule the next wake
 
-- More `approved` items and the gate allows → `ScheduleWakeup` 60 s.
-- Otherwise → the next triage date is `lastIdeation` + 1 day when the backlog
-  is dry (no `approved` item), else `lastIdeation` + 7 days. `CronList` and
-  `CronDelete` any earlier one-shot running this skill, then `CronCreate` a
-  one-shot at 09:07 local on that date running this skill. `ScheduleWakeup`
-  3600 s as a heartbeat only if no cron exists.
+- The gate allows → `ScheduleWakeup` 60 s. The next wake builds the next
+  buildable item, or runs triage when the backlog is dry (step 5).
+- The gate is closed → the wait from step 2 (weekly: one-shot cron at
+  `waitUntilIso`; five-hour: chained `ScheduleWakeup`). `CronList` and
+  `CronDelete` any other one-shot running this skill first.
 - Scheduled prompts (`CronCreate`, `ScheduleWakeup`) are always the plain
   `/loop run the autodev-cycle skill`, without `triage`, so a forced triage
   runs once.
