@@ -70,13 +70,10 @@ describe('pause menu: Z is up (AZERTY)', () => {
     expect(s.movePauseSelection).not.toHaveBeenCalled();
   });
 
-  it('does not move the pause selection while the cheat prompt is open', () => {
-    const s = makeScene({ cheatPromptActive: true, cheatBuffer: '', refreshCheatText: vi.fn() });
-    try {
-      P.onKeyDown.call(s, key('z'));
-    } catch {
-      // the cheat buffer path may need more stubs; only the pause selection matters here
-    }
+  it('types z into the cheat buffer, not the pause selection, while the cheat prompt is open', () => {
+    const s = makeScene({ cheatPromptActive: true, cheatBuffer: '', refreshCheatInput: vi.fn() });
+    P.onKeyDown.call(s, key('z'));
     expect(s.movePauseSelection).not.toHaveBeenCalled();
+    expect(s.cheatBuffer).toBe('z');
   });
 });
