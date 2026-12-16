@@ -93,3 +93,25 @@ test.describe('projectile and coin hitboxes', () => {
     expect(await probe(0, 0)).toBe(true);
   });
 });
+
+// AF-0102: the enemy body is centred on the art centroid, which mirrors when
+// the sprite flips to face the player. Arcade bodies do not follow flipX.
+test.describe('enemy hitbox follows facing', () => {
+  for (const [facing, flipped, playerX, enemyX] of [
+    ['right (flipX=false)', false, 700, 200],
+    ['left (flipX=true)', true, 100, 600],
+  ]) {
+    test(`swarmer body is centred on its art facing ${facing}`, async ({ game }) => {
+      await startRun(game);
+      await control(game, 'placePlayer', playerX, 300);
+      await control(game, 'spawnProbeEnemy', enemyX, 300);
+      await sleep(game, 150);
+      const list = (await control(game, 'probeEnemyBodies')).filter((e) => e.flipX === flipped);
+      expect(list.length).toBeGreaterThan(0);
+      for (const e of list) {
+        expect(Math.abs(e.bodyX - e.artX)).toBeLessThanOrEqual(1);
+        expect(Math.abs(e.bodyY - e.artY)).toBeLessThanOrEqual(1);
+      }
+    });
+  }
+});
