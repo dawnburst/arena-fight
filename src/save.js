@@ -3,7 +3,9 @@ import { CFG } from './config.js';
 const KEY = 'arenaFight.save.v1';
 const BACKUP_KEY = 'arenaFight.save.backup';
 
-// Bump whenever the persisted schema changes and add a matching MIGRATIONS entry.
+// Frozen at 6 (owner rule, 2026-12-16): grow the save only by adding optional
+// fields to DEFAULTS(); do not bump this or add a migration without the owner's
+// explicit approval. Enforced by test/saveCompat.test.js.
 const CURRENT_VERSION = 6;
 
 const DEFAULTS = () => ({
