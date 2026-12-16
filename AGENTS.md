@@ -112,6 +112,22 @@ For visual changes:
 2. Ensure text is readable and does not overlap important UI or gameplay.
 3. Keep the retro game feel unless the user explicitly asks for a different style.
 
+## Art jobs (Codex)
+
+Codex generates the game's images on request from the autonomous loop
+(`docs/autodev/DESIGN.md` §9.1). When a message starts with `Art job:` it names
+a `job.md` file under `art-work/`:
+
+- Read `job.md` and produce exactly the files it lists, with the image
+  generation tool, at the listed pixel size, as PNG with a transparent
+  background and hard pixel edges. Open the reference images it names first.
+- Write only inside that job's folder. Leave game code, assets under
+  `public/`, the backlog and git untouched; the loop moves approved images
+  into the game.
+- Finish by writing `DONE.txt` in the job folder: one line per file (absolute
+  path, pixel size, alpha channel yes/no), or the reason a file could not be
+  made.
+
 ## Autonomous development
 
 Arena Fight is also developed by an autonomous loop (orchestrator + sub-agents).

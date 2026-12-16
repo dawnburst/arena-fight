@@ -149,6 +149,11 @@ step when none is left. Gate first. Set `current`.
 7. Clear `current`; commit `STATE.md`/backlog bookkeeping with the next
    backlog change or on the item branch before merge.
 
+**Art items** (the item creates or replaces image files) follow DESIGN §9.1
+around these steps: Codex gate, sample job, owner approval through the harness
+session, full job, then implement, review and PR as above. An item waiting for
+sample approval is not `current`; pick the next item meanwhile.
+
 Done when the item is `done`, `in-review` (owner), or `blocked`, and `current` is null.
 
 ## 7. Weekly digest (§12)
