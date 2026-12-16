@@ -177,6 +177,41 @@ describe('play harness: layout check', () => {
   });
 });
 
+describe('play harness: touch button overlap', () => {
+  const t = (text, x, y, w = 100, h = 20, scene = 'S', labelOf) => ({
+    text,
+    x,
+    y,
+    w,
+    h,
+    scene,
+    labelOf,
+  });
+  const btn = { scene: 'S', id: 'tb1', x: 0, y: 0, w: 100, h: 40 };
+  const run = (texts, buttons = [btn]) =>
+    findLayoutIssues({ width: 800, height: 600, texts, buttons }, 'st');
+
+  it('flags text covered by a touch button past the threshold', () => {
+    const issues = run([t('Stat', 50, 20), t('BACK', 30, 0, 40, 20, 'S', 'tb1')]);
+    expect(issues).toEqual([
+      { state: 'st', kind: 'underButton', scene: 'S', a: 'Stat', b: 'BACK' },
+    ]);
+  });
+
+  it('ignores the button own label', () => {
+    expect(run([t('BACK', 30, 10, 40, 20, 'S', 'tb1')])).toEqual([]);
+  });
+
+  it('ignores other scenes and edge touches below threshold', () => {
+    expect(run([t('Stat', 50, 10, 100, 20, 'Other')])).toEqual([]);
+    expect(run([t('Stat', 95, 38)])).toEqual([]);
+  });
+
+  it('is a no-op for layouts without buttons', () => {
+    expect(findLayoutIssues({ width: 800, height: 600, texts: [t('A', 0, 0)] }, 's')).toEqual([]);
+  });
+});
+
 describe('play harness: report', () => {
   it('aggregates sessions per group', () => {
     const g = aggregate([

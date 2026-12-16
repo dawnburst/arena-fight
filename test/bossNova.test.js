@@ -33,6 +33,7 @@ function makeShape() {
 function setup() {
   const boss = { active: true, x: 100, y: 100 };
   const shapes = [];
+  const tweens = [];
   let timer = null;
   const scene = {
     boss,
@@ -40,13 +41,14 @@ function setup() {
     gameOver: false,
     player: { sprite: { x: 110, y: 100 } },
     add: {
-      circle: () => {
+      circle: (x, y, r, _color, alpha) => {
         const s = makeShape();
+        Object.assign(s, { x, y, r, alpha });
         shapes.push(s);
         return s;
       },
     },
-    tweens: { add: () => {} },
+    tweens: { add: (t) => tweens.push(t) },
     time: {
       delayedCall: (_ms, cb) => {
         timer = cb;
@@ -56,7 +58,7 @@ function setup() {
     damagePlayer: vi.fn(),
   };
   GameScene.prototype.bossNova.call(scene, boss);
-  return { scene, boss, shapes, fire: () => timer() };
+  return { scene, boss, shapes, tweens, fire: () => timer() };
 }
 
 describe('bossNova windup callback', () => {
@@ -67,6 +69,21 @@ describe('bossNova windup callback', () => {
     expect(scene.damagePlayer).toHaveBeenCalledWith(CFG.boss.powers.nova.damage, 'boss:nova');
     expect(scene.cameras.main.shake).toHaveBeenCalled();
     expect(shapes[0].destroyed).toBe(true);
+    expect(shapes[1].destroyed).toBe(true);
+  });
+
+  it('draws a static outline at the full radius and grows only the inner fill', () => {
+    const { shapes, tweens } = setup();
+    const radius = CFG.boss.powers.nova.radius;
+    const [outline, fill] = shapes;
+    expect(outline.r).toBe(radius);
+    expect(outline.alpha).toBe(0);
+    expect(fill.r).toBe(radius);
+    expect(fill.alpha).toBeLessThanOrEqual(0.06);
+    const growing = tweens.filter((t) => t.scale);
+    expect(growing).toHaveLength(1);
+    expect(growing[0].targets).toBe(fill);
+    expect(growing[0].duration).toBe(CFG.boss.powers.nova.windupMs);
   });
 
   const gone = {
@@ -90,8 +107,8 @@ describe('bossNova windup callback', () => {
       fire();
       expect(scene.damagePlayer).not.toHaveBeenCalled();
       expect(scene.cameras.main.shake).not.toHaveBeenCalled();
-      expect(shapes).toHaveLength(1);
-      expect(shapes[0].destroyed).toBe(true);
+      expect(shapes).toHaveLength(2);
+      expect(shapes.every((x) => x.destroyed)).toBe(true);
     });
   }
 });

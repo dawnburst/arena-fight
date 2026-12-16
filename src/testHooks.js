@@ -35,9 +35,13 @@ export function getE2ESeed() {
 
 // `?e2e=1&renderer=headless`: run Phaser without drawing (logic + physics only)
 // so the play harness can simulate stats-only runs much faster than real time.
+// `renderer=canvas` forces the Canvas renderer (to verify WebGL-free fallbacks).
 export function getE2ERendererType(Phaser) {
   if (!isE2EEnabled()) return null;
-  return queryParam('renderer') === 'headless' ? Phaser.HEADLESS : null;
+  const renderer = queryParam('renderer');
+  if (renderer === 'headless') return Phaser.HEADLESS;
+  if (renderer === 'canvas') return Phaser.CANVAS;
+  return null;
 }
 
 // Must run before Phaser boots so every random roll in the run is seeded.
@@ -190,7 +194,21 @@ function makeControl(game) {
 // flag overlapping or off-canvas labels without spending vision tokens.
 function readTextLayout(game) {
   const out = [];
+  const buttons = [];
   forEachVisible(game, (obj, scene) => {
+    const buttonId = obj.getData?.('touchButton');
+    if (buttonId) {
+      const b = obj.getBounds();
+      buttons.push({
+        scene: scene.scene.key,
+        id: buttonId,
+        x: Math.round(b.x),
+        y: Math.round(b.y),
+        w: Math.round(b.width),
+        h: Math.round(b.height),
+      });
+      return;
+    }
     if (obj.type !== 'Text') return;
     const text = String(obj.text || '').trim();
     if (!text) return;
@@ -203,9 +221,11 @@ function readTextLayout(game) {
       w: Math.round(b.width),
       h: Math.round(b.height),
       depth: obj.depth,
+      fs: obj.style?.fontSize,
+      labelOf: obj.getData?.('touchLabelOf') || undefined,
     });
   });
-  return { width: game.scale.width, height: game.scale.height, texts: out };
+  return { width: game.scale.width, height: game.scale.height, texts: out, buttons };
 }
 
 // Calls fn(obj, scene) for every visible display object of every active scene,
