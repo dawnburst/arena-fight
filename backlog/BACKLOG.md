@@ -40,7 +40,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0085 | bug | Plasma splash vs the shielded enemy depends on world direction | done | 18 | owner | P3 | #361 |
 | AF-0084 | bug | A 30 s gift Glass Cannon permanently costs a heart | done | 21 | owner | P3 | #359 |
 | AF-0083 | bug | Teleporter blink can land on the player near walls and corners | done | 21 | auto | P2 | #338 |
-| AF-0082 | bug | Sniper shots never count toward accuracy or Sharpshooter | needs-owner | 17 | owner | P3 | — |
+| AF-0082 | bug | Sniper shots never count toward accuracy or Sharpshooter | approved | 17 | owner | P3 | — |
 | AF-0081 | ux | Boss nova telegraph starts at a fifth of the real danger radius | done | 20 | auto | P3 | #353 |
 | AF-0080 | bug | Pausing breaks a live combo | done | 21 | auto | P3 | #352 |
 | AF-0079 | bug | Touch mode can spawn the gift and shield pickups under the thumb controls | done | 20 | auto | P3 | #350 |
@@ -49,7 +49,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0076 | ux | Keyboard movement in touch mode on a tablet with a keyboard | rejected | 17 | — | — | — |
 | AF-0075 | ux | Menu-only display fix for stats behind the checkpoint | rejected | 17 | — | — | — |
 | AF-0074 | bug | GameScene-only flush-once of the run record on page hide | rejected | 14 | — | — | — |
-| AF-0073 | bug | An unclean exit mid-run loses the run's stats and achievements | needs-owner | 18 | owner | P2 | — |
+| AF-0073 | bug | An unclean exit mid-run loses the run's stats and achievements | approved | 18 | owner | P2 | — |
 | AF-0072 | bug | Pause SETTINGS opened by keyboard lands on "‹ BACK" | done | 20 | auto | P3 | #348 |
 | AF-0071 | bug | Pause-time correction for enemy, boss, projectile and run-time deadlines | rejected | — | — | — | — |
 | AF-0070 | bug | Pausing drains the shield and gift buffs | done | 22 | auto | P2 | #337 |
@@ -72,7 +72,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0053 | bug | Every coin pickup plays its sound twice | done | 21 | auto | P2 | #185 |
 | AF-0052 | ux | Player is hard to see on the dark hell-arena floor (boss waves) | done | 18 | owner | P3 | #373 |
 | AF-0051 | bug | Save primitives are not type-checked (wallet, volumes, checkpoint) | rejected | 14 | — | — | — |
-| AF-0050 | bug | Never destroy a save the game cannot read (corrupt or newer-version saves) | needs-owner | 20 | owner | P2 | — |
+| AF-0050 | bug | Never destroy a save the game cannot read (corrupt or newer-version saves) | approved | 20 | owner | P2 | — |
 | AF-0049 | ux | Auto-open the pause menu when the window loses focus or the tab is hidden | rejected | 15 | — | — | — |
 | AF-0048 | bug | Touch canvas keeps the previous viewport's FIT size after a window resize | done | 23 | auto | P2 | #176 |
 | AF-0047 | bug | Pocket Wallet gives no extra coins at combo x1 and x2 | done | 21 | auto | P2 | #172 |
