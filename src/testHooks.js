@@ -1,3 +1,5 @@
+import { getMod } from './catalog.js';
+import { ENEMY_BODY_CENTER } from './enemyBodyCenter.js';
 import { Save } from './save.js';
 import { installSeededRandom } from './testing/seededRandom.js';
 
@@ -35,9 +37,13 @@ export function getE2ESeed() {
 
 // `?e2e=1&renderer=headless`: run Phaser without drawing (logic + physics only)
 // so the play harness can simulate stats-only runs much faster than real time.
+// `renderer=canvas` forces the Canvas renderer (to verify WebGL-free fallbacks).
 export function getE2ERendererType(Phaser) {
   if (!isE2EEnabled()) return null;
-  return queryParam('renderer') === 'headless' ? Phaser.HEADLESS : null;
+  const renderer = queryParam('renderer');
+  if (renderer === 'headless') return Phaser.HEADLESS;
+  if (renderer === 'canvas') return Phaser.CANVAS;
+  return null;
 }
 
 // Must run before Phaser boots so every random roll in the run is seeded.
@@ -66,6 +72,23 @@ function captureErrors() {
     origError(...args);
   };
   return errors;
+}
+
+// AF-0112: centroid (in frame px) of the pixels whose alpha is above 32 in RGBA data.
+export function opaqueCentroid(px, width, height) {
+  let sx = 0;
+  let sy = 0;
+  let n = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (px[(y * width + x) * 4 + 3] > 32) {
+        sx += x + 0.5;
+        sy += y + 0.5;
+        n++;
+      }
+    }
+  }
+  return { x: sx / n, y: sy / n };
 }
 
 function activeGameScene(game) {
@@ -176,6 +199,135 @@ function makeControl(game) {
         .filter((h) => h.active && h.body)
         .map((h) => ({ cx: h.body.center.x, cy: h.body.center.y, halfWidth: h.body.halfWidth }));
     },
+    // Gift-mod check (AF-0084): grant a specific gift mod through the real
+    // activate path, hurt the player through the real damage path, or set hp.
+    grantGiftMod(id) {
+      const gs = activeGameScene(game);
+      const mod = getMod(id);
+      if (!gs || !mod) return false;
+      gs.activateTempMod(mod);
+      return true;
+    },
+    hurtPlayer(amount = 1) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.player.invulnerableUntil = 0;
+      gs.damagePlayer(amount, 'test');
+      return true;
+    },
+    clearEnemies() {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.enemies.getChildren().forEach((e) => {
+        e.destroy();
+      });
+      gs.enemyProjectiles.clear(true, true);
+      return true;
+    },
+    setPlayerHp(hp) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.player.hp = hp;
+      return true;
+    },
+    // Test-only projectile/coin probes for the body-vs-drawn-centre check
+    // (AF-0103). Everything is parked (zero velocity) so bodies can be compared
+    // with the drawn shapes after real physics steps.
+    spawnProbeShot(x, y, radius) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.fireEnemyShot(
+        { x, y, type: 'probe' },
+        0,
+        0,
+        gs.time.now,
+        radius,
+        0xff0000,
+        0xffffff,
+        0,
+        60000,
+        1,
+      );
+      return true;
+    },
+    clearProbeShots() {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.enemyProjectiles.clear(true, true);
+      return true;
+    },
+    spawnProbeCoin(kind, x, y) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      if (kind === 'big') gs.spawnBigCoin(x, y, 5);
+      else {
+        gs.spawnCoins(x, y, 1);
+        gs.coins.getChildren().at(-1).body.setVelocity(0, 0);
+      }
+      return true;
+    },
+    fireProbeBullet() {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.fireBullet(gs.time.now);
+      return true;
+    },
+    // Spawns one swarmer for the enemy body-vs-art check (AF-0102).
+    spawnProbeEnemy(x, y) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.createSwarmer(x, y);
+      return true;
+    },
+    // Art centroid (world) vs real body centre of every swarmer, with facing.
+    probeEnemyBodies() {
+      const gs = activeGameScene(game);
+      if (!gs) return [];
+      const c = ENEMY_BODY_CENTER.monster;
+      return gs.enemies
+        .getChildren()
+        .filter((o) => o.active && o.body && o.type === 'swarmer')
+        .map((o) => ({
+          flipX: o.flipX,
+          bodyX: o.body.center.x,
+          bodyY: o.body.center.y,
+          artX: o.x + ((o.flipX ? 64 - c.x : c.x) - 32) * o.scaleX,
+          artY: o.y + (c.y - 32) * o.scaleY,
+        }));
+    },
+    // Real Arcade body centre next to the drawn centre, per probe kind.
+    probeBodies() {
+      const gs = activeGameScene(game);
+      if (!gs) return [];
+      const read = (kind, group) =>
+        group
+          .getChildren()
+          .filter((o) => o.active && o.body)
+          .map((o) => ({
+            kind,
+            drawnX: o.x,
+            drawnY: o.y,
+            cx: o.body.center.x,
+            cy: o.body.center.y,
+            radius: o.body.halfWidth,
+          }));
+      return [
+        ...read('bullet', gs.bullets),
+        ...read('shot', gs.enemyProjectiles),
+        ...read('coin', gs.coins),
+      ];
+    },
+    refillPlayerHp() {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.player.hp = gs.player.maxHp;
+      return true;
+    },
+    playerBodyCenter() {
+      const gs = activeGameScene(game);
+      const body = gs?.player.sprite.body;
+      return body ? { x: body.center.x, y: body.center.y } : null;
+    },
     // Returns and clears the gameplay event buffer (kills, damage, waves…).
     drainEvents() {
       const gs = activeGameScene(game);
@@ -190,7 +342,21 @@ function makeControl(game) {
 // flag overlapping or off-canvas labels without spending vision tokens.
 function readTextLayout(game) {
   const out = [];
+  const buttons = [];
   forEachVisible(game, (obj, scene) => {
+    const buttonId = obj.getData?.('touchButton');
+    if (buttonId) {
+      const b = obj.getBounds();
+      buttons.push({
+        scene: scene.scene.key,
+        id: buttonId,
+        x: Math.round(b.x),
+        y: Math.round(b.y),
+        w: Math.round(b.width),
+        h: Math.round(b.height),
+      });
+      return;
+    }
     if (obj.type !== 'Text') return;
     const text = String(obj.text || '').trim();
     if (!text) return;
@@ -203,9 +369,11 @@ function readTextLayout(game) {
       w: Math.round(b.width),
       h: Math.round(b.height),
       depth: obj.depth,
+      fs: obj.style?.fontSize,
+      labelOf: obj.getData?.('touchLabelOf') || undefined,
     });
   });
-  return { width: game.scale.width, height: game.scale.height, texts: out };
+  return { width: game.scale.width, height: game.scale.height, texts: out, buttons };
 }
 
 // Calls fn(obj, scene) for every visible display object of every active scene,
@@ -305,5 +473,35 @@ export function installTestHooks(game) {
       return activeGameScene(game)?.missingPlayerFrames() ?? { missing: [], fallback: [] };
     },
     control: makeControl(game),
+    // AF-0112: draws Arcade bodies (the same overlay as `arcade.debug`) for screenshots.
+    showPhysicsDebug() {
+      const world = activeGameScene(game)?.physics.world;
+      if (!world) return false;
+      if (!world.debugGraphic) world.createDebugGraphic();
+      world.drawDebug = true;
+      return true;
+    },
+    // AF-0112: player body centre vs the opaque-pixel centroid of the drawn frame.
+    // Real Arcade geometry plus the texture's pixels; all values are world px.
+    playerBodyProbe(facing = 'south', pose = 'idle') {
+      const gs = activeGameScene(game);
+      const sprite = gs?.player?.sprite;
+      if (!sprite?.body) return null;
+      gs.player.facing = facing; // stays until the player moves, so screenshots hold the frame
+      sprite.setTexture(gs.playerFrameKey(facing, pose));
+      sprite.body.updateCenter();
+      const img = sprite.texture.getSourceImage();
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const px = ctx.getImageData(0, 0, img.width, img.height).data;
+      const { x: cx, y: cy } = opaqueCentroid(px, img.width, img.height);
+      // Origin 0.5: frame pixel (u, v) draws at sprite + (u - w/2, v - h/2) * scale.
+      const drawnX = sprite.x + (cx - img.width / 2) * sprite.scaleX;
+      const drawnY = sprite.y + (cy - img.height / 2) * sprite.scaleY;
+      return { bodyX: sprite.body.center.x, bodyY: sprite.body.center.y, drawnX, drawnY };
+    },
   };
 }

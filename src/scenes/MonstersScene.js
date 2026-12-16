@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { playSfx, preloadSfx } from '../audio.js';
 import { CFG } from '../config.js';
 import { ENEMY_BESTIARY, ENEMY_SPRITES } from '../enemies.js';
-import { addTouchButton, isTouchMode } from './sceneUtils.js';
+import { addTouchButton, isTouchMode, menuFont, sceneMenuScale } from './sceneUtils.js';
 
 const STYLE = {
   fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
@@ -48,6 +48,7 @@ export default class MonstersScene extends Phaser.Scene {
     this.mode = 'gallery';
     this.detailReturn = 'gallery';
     this.detailEntry = null;
+    this.menuScale = sceneMenuScale(this);
 
     this.add.rectangle(0, 0, this.scale.width, this.scale.height, 0x111511, 1).setOrigin(0);
     this.add.rectangle(0, 0, this.scale.width, this.scale.height, 0x234022, 0.18).setOrigin(0);
@@ -55,7 +56,7 @@ export default class MonstersScene extends Phaser.Scene {
     this.title = this.add.text(28, 20, 'MONSTERS', { ...STYLE, fontSize: '30px' });
     this.subtitle = this.add.text(30, 58, 'select a monster to inspect its power', {
       ...STYLE,
-      fontSize: '13px',
+      fontSize: menuFont(13, this.menuScale),
       color: '#b9d7b3',
     });
 
@@ -73,7 +74,7 @@ export default class MonstersScene extends Phaser.Scene {
     this.hint = this.add
       .text(this.scale.width / 2, this.scale.height - 28, monstersHint(), {
         ...STYLE,
-        fontSize: '12px',
+        fontSize: menuFont(12, this.menuScale),
         color: '#b7c7b3',
       })
       .setOrigin(0.5);
@@ -159,7 +160,7 @@ export default class MonstersScene extends Phaser.Scene {
         const count = this.add
           .text(CARD_W / 2, 114, `${BOSS_MONSTERS.length} bosses`, {
             ...STYLE,
-            fontSize: '11px',
+            fontSize: menuFont(11, this.menuScale),
             color: '#b9d7b3',
           })
           .setOrigin(0.5);
@@ -174,19 +175,26 @@ export default class MonstersScene extends Phaser.Scene {
           children.push(portrait);
         }
         name = this.add
-          .text(CARD_W / 2, 86, entry.name, { ...STYLE, fontSize: '13px' })
+          .text(CARD_W / 2, 86, entry.name, { ...STYLE, fontSize: menuFont(13, this.menuScale) })
           .setOrigin(0.5);
+        // Scaled names can outgrow the card (e.g. "The Annihilator"): step the
+        // font down, never below the scaled caption size. No-op on desktop.
+        const minNamePx = Math.round(11 * this.menuScale);
+        for (let px = Math.round(13 * this.menuScale); name.width > CARD_W - 8; px--) {
+          if (px < minNamePx) break;
+          name.setFontSize(px);
+        }
         const wave = this.add
           .text(CARD_W / 2, 104, entry.firstWave, {
             ...STYLE,
-            fontSize: '11px',
+            fontSize: menuFont(11, this.menuScale),
             color: '#ffd54f',
           })
           .setOrigin(0.5);
         const hp = this.add
           .text(CARD_W / 2, 120, `HP ${enemyMaxHp(entry.id)}`, {
             ...STYLE,
-            fontSize: '11px',
+            fontSize: menuFont(11, this.menuScale),
             color: '#ff8a80',
           })
           .setOrigin(0.5);
@@ -225,23 +233,31 @@ export default class MonstersScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setVisible(false);
     this.detailName = this.add.text(360, 116, '', { ...STYLE, fontSize: '34px', color: '#ffd54f' });
-    this.detailWave = this.add.text(362, 160, '', { ...STYLE, fontSize: '15px', color: '#b9d7b3' });
-    this.detailHp = this.add.text(362, 184, '', { ...STYLE, fontSize: '15px', color: '#ff8a80' });
+    this.detailWave = this.add.text(362, 160, '', {
+      ...STYLE,
+      fontSize: menuFont(15, this.menuScale),
+      color: '#b9d7b3',
+    });
+    this.detailHp = this.add.text(362, 184, '', {
+      ...STYLE,
+      fontSize: menuFont(15, this.menuScale),
+      color: '#ff8a80',
+    });
     this.detailMovement = this.add.text(362, 218, '', {
       ...STYLE,
-      fontSize: '15px',
+      fontSize: menuFont(15, this.menuScale),
       color: '#ffffff',
       wordWrap: { width: 370 },
     });
     this.detailPower = this.add.text(362, 318, '', {
       ...STYLE,
-      fontSize: '15px',
+      fontSize: menuFont(15, this.menuScale),
       color: '#ffcc80',
       wordWrap: { width: 370 },
     });
     this.detailCounter = this.add.text(362, 430, '', {
       ...STYLE,
-      fontSize: '15px',
+      fontSize: menuFont(15, this.menuScale),
       color: '#a5d6a7',
       wordWrap: { width: 370 },
     });
@@ -434,7 +450,8 @@ export default class MonstersScene extends Phaser.Scene {
     const blocks = [this.detailMovement, this.detailPower, this.detailCounter];
 
     // Largest font (down to 10px) whose stacked blocks fit the panel height.
-    for (const fontSize of [15, 14, 13, 12, 11, 10]) {
+    for (const base of [15, 14, 13, 12, 11, 10]) {
+      const fontSize = Math.round(base * this.menuScale);
       for (const block of blocks) {
         block.setWordWrapWidth(WRAP_W);
         block.setFontSize(fontSize);
