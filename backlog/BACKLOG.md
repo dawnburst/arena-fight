@@ -20,7 +20,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0104 | balance | Lucky Charm (legendary, 15,000) earns less than Pocket Wallet (common, 900) | approved | 19 | owner | P3 | — |
 | AF-0103 | bug | Bullets, enemy shots and coins hit 4-11 px up-left of where they're drawn (stray `setOffset(-r, -r)`) | in-review | 22 | owner | P2 | #345 |
 | AF-0102 | balance | Enemy hitboxes sit off-centre from the art: shots pass through the upper-right of every normal enemy | in-review | 20 | owner | P2 | #345 |
-| AF-0101 | bug | Achievement numbers follow the browser locale; in Arabic locales the progress line reads backwards | approved | 21 | auto | P3 | — |
+| AF-0101 | bug | Achievement numbers follow the browser locale; in Arabic locales the progress line reads backwards | done | 21 | auto | P3 | #365 |
 | AF-0100 | ux | Right-click during a run fires and lets the browser context menu open | rejected | 16 | — | — | — |
 | AF-0099 | bug | Desktop window smaller than 800x600 cuts off the HUD (top) or left edge, unreachable by scrolling | done | 21 | auto | P1 | #335 |
 | AF-0098 | ux | Blocked or full browser storage: progress silently not kept, yet game over says "Wallet saved" | rejected | 17 | — | — | — |
