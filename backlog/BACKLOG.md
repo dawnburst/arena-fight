@@ -12,7 +12,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 |----|------|-------|--------|-------|-------|-----|----|
 | AF-0111 | tech | Crawler overlap check ignores touch buttons (reports 0 issues with text under BACK) | approved | 20 | auto | P3 | — |
 | AF-0110 | ux | Mobile Store and Monsters text renders at ~7-9 CSS px (desktop 11-14 px fonts) | approved | 19 | auto | P3 | — |
-| AF-0109 | ux | HUD "N left" wave counter has no outline and fades into the meadow | approved | 21 | auto | P3 | — |
+| AF-0109 | ux | HUD "N left" wave counter has no outline and fades into the meadow | done | 21 | auto | P3 | #369 |
 | AF-0108 | bug | Mobile Achievements: the "N / 24 (pct%)" line is hidden under the touch BACK button | done | 22 | auto | P3 | #368 |
 | AF-0107 | ux | Loadout: W/A/S/D move and cycle like the arrow keys | done | — | auto | P1 | #336 |
 | AF-0106 | bug | Without WebGL the Canvas renderer drops every tint cue (windup flashes, hit flash, dasher colour) | rejected | 15 | — | — | — |
