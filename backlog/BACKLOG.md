@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0121 | tech | Harness: expose boss effects in the snapshot so the fighter bot can dodge beams and dots | rejected | 15 | auto | P2 | — |
 | AF-0120 | bug | Ninja north-hit frame drawn ~11 px off-centre (player-hitbox probe worst frame) | rejected | 12 | auto | P3 | — |
 | AF-0119 | tech | art:check default soft-edge limit (5 %) rejects the shipped skin art (8-11 %) | needs-owner | 18 | owner | P3 | — |
 | AF-0118 | tech | PNG decoder used by art:check has no tests for filters 1-4 | done | 19 | auto | P3 | #407 |
