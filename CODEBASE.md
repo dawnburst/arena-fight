@@ -519,7 +519,7 @@ Behavior notes:
 | `rocket-boots` | Rocket Boots | uncommon | 1400 | `dashSpeedMult *= 1.35` (dash faster/farther) |
 | `combo-glove` | Combo Glove | rare | 3000 | `comboResetMsDelta += 1000` |
 | `extra-dash` | Extra Dash | rare | 3600 | `dashCooldownMult *= 0.5` (800→400ms) |
-| `eagle-eye` | Eagle Eye | epic | 6800 | bullet speed and lifetime ×1.25 |
+| `eagle-eye` | Eagle Eye | epic | 6800 | bullet speed and lifetime ×1.25 (Shotgun/Beam: speed only, fixed lifetime; no effect on Sniper) |
 | `glass-cannon` | Glass Cannon | epic | 8000 | −1 max HP, `fireRateMult *= 1/1.4` |
 | `lucky-charm` | Lucky Charm | legendary | 15000 | `luckyChance = 0.1` (double kill coins), `giftRateMult *= 0.9` |
 | `phoenix` | Phoenix | legendary | 18000 | `phoenixCharges += 1` (revive + blast + shield) |
