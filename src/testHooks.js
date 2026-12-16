@@ -357,5 +357,37 @@ export function installTestHooks(game) {
       return activeGameScene(game)?.missingPlayerFrames() ?? { missing: [], fallback: [] };
     },
     control: makeControl(game),
+    // AF-0112: player body centre vs the opaque-pixel centroid of the drawn frame.
+    // Real Arcade geometry plus the texture's pixels; all values are world px.
+    playerBodyProbe(facing = 'south', pose = 'idle') {
+      const gs = activeGameScene(game);
+      const sprite = gs?.player?.sprite;
+      if (!sprite?.body) return null;
+      sprite.setTexture(gs.playerFrameKey(facing, pose));
+      sprite.body.updateCenter();
+      const img = sprite.texture.getSourceImage();
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const px = ctx.getImageData(0, 0, img.width, img.height).data;
+      let sx = 0;
+      let sy = 0;
+      let n = 0;
+      for (let y = 0; y < img.height; y++) {
+        for (let x = 0; x < img.width; x++) {
+          if (px[(y * img.width + x) * 4 + 3] > 32) {
+            sx += x + 0.5;
+            sy += y + 0.5;
+            n++;
+          }
+        }
+      }
+      // Origin 0.5: frame pixel (u, v) draws at sprite + (u - w/2, v - h/2) * scale.
+      const drawnX = sprite.x + (sx / n - img.width / 2) * sprite.scaleX;
+      const drawnY = sprite.y + (sy / n - img.height / 2) * sprite.scaleY;
+      return { bodyX: sprite.body.center.x, bodyY: sprite.body.center.y, drawnX, drawnY };
+    },
   };
 }
