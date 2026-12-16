@@ -989,12 +989,15 @@ export default class GameScene extends Phaser.Scene {
         ...style,
         fontSize: `${12 * this.hudScale}px`,
         color: '#9ccc65',
+        stroke: wp.textStrokeColor,
+        strokeThickness: wp.textStroke * this.hudScale,
       })
       .setOrigin(1, 0)
       .setDepth(CFG.hud.depth)
       .setVisible(false);
     this.waveBarBg = this.add
       .rectangle(0, 0, wp.barWidth, wp.barHeight, wp.bgColor, wp.bgAlpha)
+      .setStrokeStyle(1, wp.barOutlineColor, wp.barOutlineAlpha)
       .setOrigin(0, 0.5)
       .setDepth(CFG.hud.depth)
       .setVisible(false);
@@ -1278,6 +1281,10 @@ export default class GameScene extends Phaser.Scene {
   applyHudScale() {
     const s = this.hudScale ?? 1;
     this.hudWaveLeft?.setFontSize(`${12 * s}px`);
+    this.hudWaveLeft?.setStroke(
+      CFG.hud.waveProgress.textStrokeColor,
+      CFG.hud.waveProgress.textStroke * s,
+    );
     this.shieldIcon?.setDisplaySize(14 * s, 16 * s);
     this.shieldHud?.setFontSize(`${14 * s}px`);
     this.giftHud?.setFontSize(`${14 * s}px`);
