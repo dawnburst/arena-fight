@@ -53,7 +53,7 @@ Recent implementation has moved beyond the original Phase 1 notes below:
 
 **Genre & loop:**
 
-- WASD/arrows to move, mouse aim, hold-click to fire, `Space` to dash, `C` to swap between two equipped weapons (touch: twin-stick on-screen controls).
+- WASD (ZQSD on AZERTY)/arrows to move, mouse aim, hold-click to fire, `Space` to dash, `C` to swap between two equipped weapons (touch: twin-stick on-screen controls).
 - Survive escalating waves on the arena (800×600 on desktop; wider on mobile). New enemy types unlock as waves climb; every 10th wave is a multi-phase boss.
 - Build a combo multiplier by chaining kills without taking damage.
 - Grab mid-wave pickups: a **gift** (temporary random mod) and a **gold-star shield**.
@@ -284,7 +284,7 @@ All inside `GameScene.js` unless noted.
 
 - Visual: a directional sprite (8 directions × 6 poses, key `player-<dir>-<pose>` or the equipped skin's `player-skin-<id>-<dir>-<pose>` via `playerFrameKey()`), plus a held-weapon overlay (`player.barrel`). Pose/facing updated in `updatePlayerVisuals()`.
 - Physics: Arcade body sized by `PLAYER_HITBOX`, collides with world bounds (`arenaW × arenaH`).
-- Movement: `handleMovementAndDash(time)` reads WASD/arrows (or the touch stick), normalizes diagonals, multiplies by `runtime.playerSpeed`.
+- Movement: `handleMovementAndDash(time)` reads WASD/ZQSD/arrows (or the touch stick), normalizes diagonals, multiplies by `runtime.playerSpeed`.
 - Dash (`tryDash`): on `Space` when `time >= dashReadyAt`; direction = movement intent or aim if idle; sets `dashEndsAt`, `dashReadyAt` (`runtime.dashCooldownMs`), `invulnerableUntil = dashEndsAt`; velocity = `dashDir × runtime.dashSpeed` for `CFG.player.dashDurationMs`.
 
 ### 6.2 Aiming & firing
