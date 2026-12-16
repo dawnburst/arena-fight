@@ -2736,12 +2736,16 @@ export default class GameScene extends Phaser.Scene {
     const p = CFG.boss.powers.nova;
     const cx = boss.x;
     const cy = boss.y;
-    const tele = this.add
-      .circle(cx, cy, p.radius, 0xff5252, 0.06)
-      .setStrokeStyle(3, 0xff5252, 0.6)
+    // Static outline at the true damage radius from frame 0; only the inner
+    // fill grows, so the danger edge is readable at the cast.
+    const outline = this.add
+      .circle(cx, cy, p.radius, 0xff5252, 0)
+      .setStrokeStyle(2, 0xff5252, 0.6)
       .setDepth(4.15);
+    const tele = this.add.circle(cx, cy, p.radius, 0xff5252, 0.06).setDepth(4.15);
     this.tweens.add({ targets: tele, scale: { from: 0.2, to: 1 }, duration: p.windupMs });
     this.time.delayedCall(p.windupMs, () => {
+      outline.destroy();
       tele.destroy();
       if (!boss.active || this.boss !== boss || !this.bossActive || this.gameOver) return;
       const burst = this.add.circle(cx, cy, p.radius, 0xff5252, 0.22).setDepth(4.2);
