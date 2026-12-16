@@ -1,3 +1,4 @@
+import { getMod } from './catalog.js';
 import { Save } from './save.js';
 import { installSeededRandom } from './testing/seededRandom.js';
 
@@ -175,6 +176,37 @@ function makeControl(game) {
         .getChildren()
         .filter((h) => h.active && h.body)
         .map((h) => ({ cx: h.body.center.x, cy: h.body.center.y, halfWidth: h.body.halfWidth }));
+    },
+    // Gift-mod check (AF-0084): grant a specific gift mod through the real
+    // activate path, hurt the player through the real damage path, or set hp.
+    grantGiftMod(id) {
+      const gs = activeGameScene(game);
+      const mod = getMod(id);
+      if (!gs || !mod) return false;
+      gs.activateTempMod(mod);
+      return true;
+    },
+    hurtPlayer(amount = 1) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.player.invulnerableUntil = 0;
+      gs.damagePlayer(amount, 'test');
+      return true;
+    },
+    clearEnemies() {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.enemies.getChildren().forEach((e) => {
+        e.destroy();
+      });
+      gs.enemyProjectiles.clear(true, true);
+      return true;
+    },
+    setPlayerHp(hp) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.player.hp = hp;
+      return true;
     },
     // Returns and clears the gameplay event buffer (kills, damage, waves…).
     drainEvents() {
