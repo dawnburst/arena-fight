@@ -6,7 +6,10 @@
 // Plays the fighter bot under the fake clock until a gift buff and a shield are
 // active, presses the real P key, lets 10 s pass, resumes, and asserts the
 // remaining time is unchanged (±0.3 s for the gift HUD, ±300 ms for the shield)
-// and that the gift still expires after its remaining time. Exits 1 on failure.
+// and that the gift still expires after its remaining time. AF-0080 adds a combo
+// leg: with combo >= x5 and >= 0.5 s of window left it pauses for 2, 5 and 30 s
+// and asserts the combo and its remaining window (state.comboMsLeft) are
+// unchanged (±100 ms) on resume. Exits 1 on failure.
 
 import { chromium } from '@playwright/test';
 import { installHarnessRuntime } from './lib/runtime.js';
@@ -22,6 +25,7 @@ const [lo, hi = lo] = String(opt('seeds', '21-24')).split('-').map(Number);
 const port = Number(opt('port', 4312));
 const PAUSE_MS = 10_000;
 const TOL_MS = 300;
+const COMBO_TOL_MS = 100;
 
 async function step(page, ms) {
   for (let left = ms; left > 0; left -= 250) await page.clock.runFor(Math.min(250, left));
@@ -35,6 +39,8 @@ const readState = (page) =>
       gameOver: s?.gameOver,
       tempMod: s?.player.tempMod,
       shield: s?.player.shield,
+      combo: s?.combo,
+      comboMsLeft: s?.comboMsLeft,
       giftHud: hud.find((t) => /\d+\.\ds$/.test(t) && !t.startsWith('SHIELD')) || null,
     };
   });
@@ -61,17 +67,17 @@ async function tapKey(page, key, settleMs = 150) {
   if (settleMs) await step(page, settleMs);
 }
 
-async function pauseResume(page) {
+async function pauseResume(page, pauseMs = PAUSE_MS) {
   await tapKey(page, 'p');
   const during = await readState(page);
-  await step(page, PAUSE_MS);
+  await step(page, pauseMs);
   const frozen = await readState(page);
   await tapKey(page, 'p', 0); // resumes within a frame or two of the keydown
   const after = await readState(page);
   return { during, frozen, after };
 }
 
-async function runSeed(browser, url, seed, kind) {
+async function runSeed(browser, url, seed, kind, pauseMs = PAUSE_MS) {
   const context = await browser.newContext({ viewport: { width: 800, height: 600 } });
   const page = await context.newPage();
   const errors = [];
@@ -79,7 +85,7 @@ async function runSeed(browser, url, seed, kind) {
   try {
     await bootPage(page, url, `seed=${seed}&renderer=headless`);
     await page.evaluate((o) => window.__arena.control.startRun(o), {
-      loadout: parseLoadout('pistol'),
+      loadout: parseLoadout(kind === 'combo' ? 'beam,plasma+phoenix' : 'pistol'),
       startWave: 1,
     });
     for (let i = 0; i < 400; i++) {
@@ -88,14 +94,23 @@ async function runSeed(browser, url, seed, kind) {
     }
     await page.evaluate(installHarnessRuntime, { bot: 'fighter', rendered: false });
     const ready =
-      kind === 'shield'
-        ? (st) => st.shield.active && st.shield.msLeft > 4000
-        : (st) => st.tempMod && secs(st.giftHud) > 4000;
+      kind === 'combo'
+        ? (st) => st.combo >= 5 && st.comboMsLeft >= 1500
+        : kind === 'shield'
+          ? (st) => st.shield.active && st.shield.msLeft > 4000
+          : (st) => st.tempMod && secs(st.giftHud) > 4000;
     const before = await playUntil(page, ready);
     if (!before) return { skipped: true };
-    const { during, after } = await pauseResume(page);
+    const { during, after } = await pauseResume(page, pauseMs);
     const res = { seed, kind, errors };
-    if (kind === 'shield') {
+    if (kind === 'combo') {
+      res.pauseMs = pauseMs;
+      res.before = [during.combo, during.comboMsLeft];
+      res.after = [after.combo, after.comboMsLeft];
+      res.ok =
+        after.combo === during.combo &&
+        Math.abs(after.comboMsLeft - during.comboMsLeft) <= COMBO_TOL_MS;
+    } else if (kind === 'shield') {
       const t0 = during.shield.msLeft; // first frozen frame (the bot plays on until P lands)
       res.before = t0;
       res.during = during.shield.msLeft;
@@ -126,17 +141,24 @@ const { url, stop } = await startPreview(port);
 const browser = await chromium.launch();
 let failed = false;
 try {
-  for (const kind of ['gift', 'shield']) {
+  const legs = [
+    ['gift', PAUSE_MS],
+    ['shield', PAUSE_MS],
+    ['combo', 2000],
+    ['combo', 5000],
+    ['combo', 30_000],
+  ];
+  for (const [kind, pauseMs] of legs) {
     let ran = 0;
     for (let seed = lo; seed <= hi; seed++) {
-      const r = await runSeed(browser, url, seed, kind);
+      const r = await runSeed(browser, url, seed, kind, pauseMs);
       if (r.skipped) continue;
       ran++;
       console.log(`${r.ok ? 'PASS' : 'FAIL'} ${kind} seed ${seed}: ${JSON.stringify(r)}`);
       if (!r.ok) failed = true;
     }
     if (!ran) {
-      console.log(`FAIL ${kind}: no seed in ${lo}-${hi} produced the buff`);
+      console.log(`FAIL ${kind}: no seed in ${lo}-${hi} produced the setup`);
       failed = true;
     }
   }
