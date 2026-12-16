@@ -337,6 +337,11 @@ Bots act on **game time** reported by the hook, so `--speed` doesn't change deci
 
 Overlap detection (crawler): reads Phaser text objects' bounds from the hook
 and flags intersecting text or text outside the canvas — cheap, no vision tokens.
+It also reads `addTouchButton` zones (metadata marker only) and flags text
+(`underButton`) with at least 10% of its box inside a button rect in the same
+scene. Button labels (its own and other buttons') are excluded and depth is
+ignored, so text deliberately drawn above a button is still flagged. Other
+interactive objects are not checked.
 
 Art checks (crawler + rendered sessions), also without vision tokens:
 - `missingTexture`: a visible object drawing Phaser's `__MISSING` placeholder

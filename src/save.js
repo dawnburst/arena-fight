@@ -222,6 +222,26 @@ function write(state) {
   }
 }
 
+// Cross-tab refresh: when another tab writes the save, adopt it so this tab's
+// next write builds on it instead of overwriting it with a stale snapshot.
+// Deliberately conservative: only a valid current-version save is adopted; the
+// listener never migrates, backs up, persists or falls back to defaults.
+function onStorage(e) {
+  if (e.key !== KEY || typeof e.newValue !== 'string') return;
+  let parsed;
+  try {
+    parsed = JSON.parse(e.newValue);
+  } catch {
+    return;
+  }
+  if (!isPlainObject(parsed) || parsed.version !== CURRENT_VERSION) return;
+  cache = mergeDefaults(DEFAULTS(), parsed);
+}
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('storage', onStorage);
+}
+
 export const Save = {
   get() {
     if (!cache) {
