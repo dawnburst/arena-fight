@@ -55,6 +55,10 @@ export const CFG = {
       fillColor: 0x9ccc65, // normal: matches the green "left" label
       lowColor: 0xffb74d, // amber when the wave is nearly cleared (anticipation)
       lowFraction: 0.25, // switch to lowColor at/under this remaining fraction
+      textStroke: 2, // px dark outline on the "N left" label (x hudScale on touch)
+      textStrokeColor: '#000000',
+      barOutlineColor: 0x000000, // 1px dark outline on the bar track
+      barOutlineAlpha: 0.85,
     },
   },
   bullet: {
