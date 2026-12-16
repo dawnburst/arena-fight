@@ -38,7 +38,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0087 | ux | Boomerang Store text promises a click recall that touch does not have | rejected | 17 | — | — | — |
 | AF-0086 | bug | The Boomerang can vanish mid-air before it returns | in-review | 19 | owner | P3 | #363 |
 | AF-0085 | bug | Plasma splash vs the shielded enemy depends on world direction | in-review | 18 | owner | P3 | #361 |
-| AF-0084 | bug | A 30 s gift Glass Cannon permanently costs a heart | in-review | 21 | owner | P3 | #359 |
+| AF-0084 | bug | A 30 s gift Glass Cannon permanently costs a heart | done | 21 | owner | P3 | #359 |
 | AF-0083 | bug | Teleporter blink can land on the player near walls and corners | done | 21 | auto | P2 | #338 |
 | AF-0082 | bug | Sniper shots never count toward accuracy or Sharpshooter | needs-owner | 17 | owner | P3 | — |
 | AF-0081 | ux | Boss nova telegraph starts at a fifth of the real danger radius | done | 20 | auto | P3 | #353 |
