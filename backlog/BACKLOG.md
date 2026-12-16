@@ -10,7 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
-| AF-0112 | balance | Player hit rectangle sits low on the character (covers legs, misses the head) | in-review | — | owner | P2 | #382 |
+| AF-0112 | balance | Player hit rectangle sits low on the character (covers legs, misses the head) | done | — | owner | P2 | #384 |
 | AF-0111 | tech | Crawler overlap check ignores touch buttons (reports 0 issues with text under BACK) | done | 20 | auto | P3 | #371 |
 | AF-0110 | ux | Mobile Store and Monsters text renders at ~7-9 CSS px (desktop 11-14 px fonts) | done | 19 | auto | P3 | #370 |
 | AF-0109 | ux | HUD "N left" wave counter has no outline and fades into the meadow | done | 21 | auto | P3 | #369 |
