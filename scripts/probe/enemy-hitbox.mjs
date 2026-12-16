@@ -195,3 +195,18 @@ if (process.argv.includes('--json')) {
     );
   }
 }
+
+// Flipped (facing left): the art centroid mirrors to 64 - x. Arcade bodies do
+// not follow flipX, so GameScene.faceEnemy mirrors the offset. Centre delta in
+// world px (body - art, x only) for the unmirrored body vs the mirrored one.
+if (!process.argv.includes('--json')) {
+  console.log('\nflipX=true centre delta x (body - art), world px');
+  console.log('| type | unmirrored body | mirrored body (shipped) |');
+  console.log('|---|---|---|');
+  for (const [label, id, , scale] of TYPES) {
+    const art = artCentre(id);
+    const c = ENEMY_BODY_CENTER[id];
+    const artX = FRAME - art.x;
+    console.log(`| ${label} | ${r1((c.x - artX) * scale)} | ${r1((FRAME - c.x - artX) * scale)} |`);
+  }
+}
