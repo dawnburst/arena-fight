@@ -4571,10 +4571,12 @@ export default class GameScene extends Phaser.Scene {
       this.beginFreeze();
       this.physics.pause();
       this.time.paused = true;
+      this.tweens.pauseAll();
       this.setPauseMenuVisible(true);
     } else {
       this.physics.resume();
       this.time.paused = false;
+      this.tweens.resumeAll();
       this.endFreeze();
       this.setPauseMenuVisible(false);
     }
@@ -4896,6 +4898,7 @@ export default class GameScene extends Phaser.Scene {
     this.cheatPromptActive = false;
     this.physics.resume();
     this.time.paused = false;
+    this.tweens.resumeAll();
     if (!this.tutorial && !this.demo) this.finalizeRun();
     this.scene.start(nextSceneKey);
   }
@@ -5345,6 +5348,7 @@ export default class GameScene extends Phaser.Scene {
       this.beginFreeze();
       this.physics.pause();
       this.time.paused = true;
+      this.tweens.pauseAll();
     }
     this.setPauseMenuVisible(false);
     this.cheatBg.setVisible(true);
@@ -5366,6 +5370,7 @@ export default class GameScene extends Phaser.Scene {
     } else {
       this.physics.resume();
       this.time.paused = false;
+      this.tweens.resumeAll();
       this.endFreeze();
     }
   }
