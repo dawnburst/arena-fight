@@ -10,6 +10,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0144 | ux | Monsters grid: ArrowUp/ArrowDown move one card sideways instead of a row | approved | 20 | auto | P3 | — |
+| AF-0143 | bug | Tutorial: pressing Space to dismiss the DASH panel also dashes and completes the step | approved | 21 | auto | P3 | — |
 | AF-0142 | bug | A healer's heal clears the target's damage tint | done | 21 | auto | P3 | #428 |
 | AF-0141 | bug | Pause and the cheat prompt expire the player's own cooldowns and i-frames | rejected | 16 | auto | P2 | — |
 | AF-0140 | bug | Dashing right after a hit shortens the post-hit invulnerability (400 → 230 ms) | done | 21 | auto | P3 | #426 |
