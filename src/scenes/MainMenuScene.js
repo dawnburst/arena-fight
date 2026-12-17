@@ -18,6 +18,7 @@ import {
 } from '../backgrounds.js';
 import { layoutBadges } from '../badgeLayout.js';
 import { CFG } from '../config.js';
+import { deathCauseLabel } from '../deathCause.js';
 import { ENEMY_BESTIARY } from '../enemies.js';
 import { touchActive } from '../input/touchMode.js';
 import { Save } from '../save.js';
@@ -92,7 +93,8 @@ export default class MainMenuScene extends Phaser.Scene {
       color: '#ffd54f',
     });
     if (this.gameOverData) {
-      this.add.text(62, 132, 'run ended', {
+      const cause = deathCauseLabel(this.gameOverData.cause);
+      this.add.text(62, 132, cause ? `Killed by: ${cause}` : 'run ended', {
         ...style,
         fontSize: '16px',
         color: '#ff8a80',
