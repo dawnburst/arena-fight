@@ -10,6 +10,10 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0125 | tech | Dead config key, misleading CODEBASE wording and "unused" exports | rejected | 15 | auto | P3 | — |
+| AF-0124 | balance | Should the wave-90/100 bosses summon healers, summoners and eggs? (summon pool excludes them) | needs-owner | 13 | owner | P3 | — |
+| AF-0123 | tech | CODEBASE.md says new enemies join boss summons via appearFromWave; the pool is a fixed list | approved | 20 | auto | P3 | — |
+| AF-0122 | tech | No test covers src/skins.js; a missing skin frame silently falls back to the default body | approved | 19 | auto | P3 | — |
 | AF-0121 | tech | Harness: expose boss effects in the snapshot so the fighter bot can dodge beams and dots | rejected | 15 | auto | P2 | — |
 | AF-0120 | bug | Ninja north-hit frame drawn ~11 px off-centre (player-hitbox probe worst frame) | rejected | 12 | auto | P3 | — |
 | AF-0119 | tech | art:check default soft-edge limit (5 %) rejects the shipped skin art (8-11 %) | needs-owner | 18 | owner | P3 | — |
