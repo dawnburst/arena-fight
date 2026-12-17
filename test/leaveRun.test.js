@@ -23,6 +23,7 @@ function makeScene(over = {}) {
   const scene = {
     time: { now: 5000, paused: true },
     physics: { resume: vi.fn() },
+    tweens: { resumeAll: vi.fn() },
     input: { setDefaultCursor: vi.fn() },
     scene: { start: vi.fn() },
     paused: true,

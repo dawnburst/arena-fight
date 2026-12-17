@@ -25,6 +25,7 @@ function makeScene() {
   const scene = {
     time: { now: 1000, paused: false },
     physics: { pause: vi.fn(), resume: vi.fn() },
+    tweens: { pauseAll: vi.fn(), resumeAll: vi.fn() },
     scene: { start: vi.fn() },
     paused: false,
     gameOver: false,
