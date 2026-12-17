@@ -14,7 +14,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0129 | ux | Screen-shake comfort toggle | rejected | 13 | owner | P3 | — |
 | AF-0128 | balance | A gentler difficulty option (VISION: "a future difficulty option fits here") | needs-owner | 13 | owner | P3 | — |
 | AF-0127 | ux | First-run players get no pointer to the tutorial | rejected | 17 | auto | P3 | — |
-| AF-0126 | ux | Game-over screen never says what killed you | approved | 20 | auto | P3 | — |
+| AF-0126 | ux | Game-over screen never says what killed you | done | 20 | auto | P3 | #415 |
 | AF-0125 | tech | Dead config key, misleading CODEBASE wording and "unused" exports | rejected | 15 | auto | P3 | — |
 | AF-0124 | balance | Should the wave-90/100 bosses summon healers, summoners and eggs? (summon pool excludes them) | needs-owner | 13 | owner | P3 | — |
 | AF-0123 | tech | CODEBASE.md says new enemies join boss summons via appearFromWave; the pool is a fixed list | done | 20 | auto | P3 | #413 |
