@@ -619,7 +619,7 @@ Cross-tab: `Save` refreshes its cache on `storage` events for the save key, adop
 
 ### 10.2 No double-crediting
 
-Coins are added to the wallet live during play, and `finalizeRun()` records the run once with `persistCoins: false`. `GameScene` also calls `flushRun()` (a `finalizeRun()` under the same `runId`) when the page is hidden (`visibilitychange` to hidden, `pagehide`; unsubscribed on SHUTDOWN) so a reload, tab close or mobile discard keeps the run's stats and achievements; it is skipped for the tutorial, demo, game over and an exit in progress, never touches the wallet and never pauses. Achievements unlocked at a flush skip the game-over reveal. Menu re-entries (Store/Loadout/Achievements → back) only re-render the passed `gameOverData`; nothing is persisted again.
+Coins are added to the wallet live during play, and `finalizeRun()` records the run once with `persistCoins: false`. `GameScene` also calls `flushRun()` (a `finalizeRun()` under the same `runId`) when the page is hidden (`visibilitychange` to hidden, `pagehide`; unsubscribed on SHUTDOWN) so a reload, tab close or mobile discard keeps the run's stats and achievements; it is skipped for the tutorial, demo, game over and an exit in progress, never touches the wallet and never pauses. Achievements unlocked at a flush are remembered in an in-memory per-run list (`unannouncedAchievements`, never persisted) and `endGame()` passes them, flushed first then the final unlocks, de-duplicated, as the game-over `newAchievements`; quitting or restarting from the pause menu does not reveal them. Menu re-entries (Store/Loadout/Achievements → back) only re-render the passed `gameOverData`; nothing is persisted again.
 
 ---
 
