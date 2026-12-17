@@ -10,6 +10,10 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0134 | tech | Legendary gate "25" is hardcoded in StoreScene | rejected | 17 | auto | P3 | — |
+| AF-0133 | ux | Coin goal is invisible outside the Store | rejected | 14 | auto | P3 | — |
+| AF-0132 | ux | No "new best" feedback on the game-over screen | rejected | 16 | auto | P3 | — |
+| AF-0131 | ux | Buying a weapon or equipment in the Store equips nothing and never points to LOADOUT | rejected | 19 | auto | P3 | — |
 | AF-0130 | tech | Harness frame-time metric | rejected | 15 | auto | P3 | — |
 | AF-0129 | ux | Screen-shake comfort toggle | rejected | 13 | owner | P3 | — |
 | AF-0128 | balance | A gentler difficulty option (VISION: "a future difficulty option fits here") | needs-owner | 13 | owner | P3 | — |
