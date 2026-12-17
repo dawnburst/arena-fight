@@ -417,6 +417,7 @@ export const CFG = {
         windupMs: 500,
         speed: 540,
         durationMs: 650,
+        edgePad: 66, // charge ends when the boss centre is this far from a wall (= hitRadius)
         slamRadius: 120,
         slamDamage: 1,
       },
