@@ -171,7 +171,7 @@ shielded boss with its own colours and moves — from **The Warden** at wave 10 
 to the final boss, **The Annihilator**, at wave 100 — and they get tougher the
 deeper you go. Boss waves have no normal spawns. The Warden, The Voidcaller and
 The Annihilator summon minions, and only monster types that have already appeared
-in earlier waves; other bosses use their own tactics instead (for example
+in earlier waves (never healers, summoners or eggs); other bosses use their own tactics instead (for example
 Hexweaver's mirror clones or Overlord's homing missiles). The arena
 also transforms for the fight: the field cross-fades to a scorched **Hell Arena**
 background and your standard bullets glow a bright color so they stay readable

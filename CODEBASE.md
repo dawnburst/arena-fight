@@ -457,7 +457,7 @@ Large, multi-phase bosses appear on every boss wave (`CFG.boss.everyNWaves`, def
 - **Damage model (`damageBoss`):** a hit within a weak point's `hitRadius` always damages HP (×`weakPoint.damageMult` 2.5), bypassing the shield. Otherwise, if `shieldUp`, the hit chips the shield (shatters at 0); once down, hits damage HP. The shield is restored each new phase. Piercing bullets are throttled per-bullet (`pierceHitCooldownMs`).
 - **Phases (3):** `bossTryPhaseChange` advances at 66% / 33%: restore shield, idle `transitionMs`, reconfigure weak points, `resetBossPowerTimers`, flash/shake, `bossPhase` SFX.
 - **Powers (`updateBoss` → `castBossPower`):** each power in the variant's current-phase list runs on its own scaled cooldown (`bossPowerCooldown`). Library (`CFG.boss.powers`): `summon`, `barrage`, `spiral`, `aimedVolley`, `charge` (→ `bossSlam` shockwave), `nova`, `beamSweep`, `mirrorClones`, `gravityWell`, `dotField`, `missiles` (Overlord homing missiles, sprite `overlord_missile.png`), `shieldSlam`.
-- **Wave-gated summons:** `bossSummonPool(wave)` returns only enemy types whose `appearFromWave` is **strictly below** the boss's wave (a wave-10 boss can only summon swarmers).
+- **Wave-gated summons:** `bossSummonPool(wave)` returns only enemy types whose `appearFromWave` is **strictly below** the boss's wave (a wave-10 boss can only summon swarmers). The pool is a fixed candidate list in `bossSummonPool`, not derived from `ENEMY_TYPE_ORDER`, so `healer`, `summoner` and `egg` are never summoned.
 - **Contact:** `onPlayerHitEnemy` never destroys the boss.
 - **Death:** `damageEnemy → killBoss → onEnemyKilled('boss')`: `bossDefeat` SFX, `payBossReward` (big coin), `bossDeathBurst` + death frames, bullet-time slow-mo (`CFG.bulletTime`), `clearBossAdds`, **`Save.setCheckpointWave(this.wave)`** (only on a genuine kill), then `teardownBossState()` (exit boss music/background, clear effects, hide bar). `jumpToWave` and `endGame` tear down without setting the checkpoint.
 
@@ -631,7 +631,7 @@ Coins are added to the wallet live during play, and `finalizeRun()` records the 
 - **Touch settings apply on reload.** Scale mode, multitouch pointer count, and the orientation lock are boot-time decisions; changing the touch-controls mode takes effect on the next reload.
 - **The store catalog is hard-coded** in `catalog.js`. No external content.
 - **Lucky Charm's double-drop** doubles the *count* of 1¢ coin objects spawned (more visual chaos). It also applies to the wave-clear bonus (`payWaveClearBonus`), which is credited straight to the wallet (no coin objects) with its own `luckyChance` roll.
-- **`magnetRangeMult` is unused** since Magnet Boots became Rocket Boots; `CFG.player.fireRateMs` is likewise a legacy value.
+- **`magnetRangeMult` is always 1** (no mod changes it since Magnet Boots became Rocket Boots) but is still multiplied into the magnet radius; `CFG.player.fireRateMs` and `CFG.firecaster.preferredRange` are legacy values nothing reads (firecaster AI uses only `minRange`/`maxRange`).
 - **Glass Cannon + Steel Plate** net to `maxHp 3`; deltas are additive so order doesn't matter. Max HP is clamped to ≥ 1.
 - **Menu scenes restart on resize** (only `GameScene` reflows live).
 - **`GameScene.js` is ~5,300 lines** and hosts gameplay, bosses, tutorial, demo, HUD and pause; read it with grep + line ranges.
@@ -658,7 +658,7 @@ Coins are added to the wallet live during play, and `finalizeRun()` records the 
 1. Add a `CFG.<type>` block with `hp`, `radius`, `speed`, `contactDamage`, `appearFromWave`, `spawnRatio`, `maxAlive`, and any timings.
 2. Add `createX(x, y)` (usually via `createEnemySprite`) and an `updateX(...)` branch in `updateEnemies`; add the case to `createEnemyByType`.
 3. Insert the type into `ENEMY_TYPE_ORDER` (rarer/later types first).
-4. Register sprites in `ENEMY_SPRITES`, a bestiary entry in `ENEMY_BESTIARY`, and a `CFG.kill.shardColors` tint. Boss summons pick it up via `appearFromWave`.
+4. Register sprites in `ENEMY_SPRITES`, a bestiary entry in `ENEMY_BESTIARY`, and a `CFG.kill.shardColors` tint. It is not boss-summonable via `appearFromWave` alone: add it to the `candidates` list in `GameScene.bossSummonPool` if bosses should summon it.
 
 ### 12.4 Add a new pickup type
 
