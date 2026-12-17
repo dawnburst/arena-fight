@@ -24,7 +24,7 @@ import {
   bossLoadOrder,
   isBossSpriteId,
 } from '../bossArt.js';
-import { pickGravityWellCenter } from '../bossGeometry.js';
+import { chargeStop, pickGravityWellCenter } from '../bossGeometry.js';
 import {
   bossHitCues,
   markerAllowed,
@@ -2568,8 +2568,22 @@ export default class GameScene extends Phaser.Scene {
 
     const charge = CFG.boss.powers.charge;
 
-    // Mid-charge: keep the launched velocity, do nothing else.
-    if (now < boss.chargeEndsAt) return;
+    // Mid-charge: keep the launched velocity, do nothing else, unless this
+    // frame's step would carry the boss centre past the arena edge: stop at the
+    // edge so the slam below lands in view (never a frame outside the bounds).
+    if (now < boss.chargeEndsAt) {
+      const dt = this.game.loop.delta / 1000;
+      const stop = chargeStop({
+        x: boss.x + boss.body.velocity.x * dt,
+        y: boss.y + boss.body.velocity.y * dt,
+        arenaW: this.arenaW,
+        arenaH: this.arenaH,
+        pad: charge.edgePad,
+      });
+      if (!stop) return;
+      boss.body.reset(stop.x, stop.y);
+      boss.chargeEndsAt = now;
+    }
     if (boss.chargeEndsAt !== 0) {
       boss.chargeEndsAt = 0;
       this.bossSlam(boss);

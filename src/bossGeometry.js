@@ -45,3 +45,12 @@ export function pickGravityWellCenter({
   }
   return best;
 }
+
+// A boss charge ends early once its centre reaches the arena edge, so the
+// slam lands in view instead of off-screen. Returns null while the centre is
+// inside [pad, arenaW - pad] x [pad, arenaH - pad], else the clamped centre.
+export function chargeStop({ x, y, arenaW, arenaH, pad }) {
+  const cx = clamp(x, pad, arenaW - pad);
+  const cy = clamp(y, pad, arenaH - pad);
+  return cx === x && cy === y ? null : { x: cx, y: cy };
+}
