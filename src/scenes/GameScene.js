@@ -4444,6 +4444,7 @@ export default class GameScene extends Phaser.Scene {
         walletSaved: saved.wallet,
         summary,
         newAchievements,
+        cause: this.lastDamageSource,
       });
     });
   }
