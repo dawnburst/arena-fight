@@ -3261,6 +3261,16 @@ export default class GameScene extends Phaser.Scene {
       });
   }
 
+  // On a real boss kill, drop in-flight enemy bullets so a dead boss cannot
+  // hurt the player or reset the combo. Mirrors clearBossAdds: every bullet
+  // when adds are cleared, else only the boss's own. Destroyed immediately
+  // (no hit-capable leftovers, no orphans).
+  clearBossProjectiles(all) {
+    for (const p of this.enemyProjectiles.getChildren().slice()) {
+      if (all || p.sourceType === 'boss') p.destroy();
+    }
+  }
+
   payBossReward(x, y) {
     const tier = this.boss?.bossTier || 1;
     const r = CFG.boss.reward;
@@ -4045,6 +4055,7 @@ export default class GameScene extends Phaser.Scene {
       this.payBossReward(x, y);
       this.bossDeathBurst(x, y);
       if (CFG.boss.clearAddsOnBossDeath) this.clearBossAdds();
+      this.clearBossProjectiles(CFG.boss.clearAddsOnBossDeath);
       // Genuine boss defeat → advance the persistent checkpoint. Recorded here
       // (not in teardownBossState, which jumpToWave/player-death also hit) so
       // only a real kill moves it. setCheckpointWave is monotonic + capped.
