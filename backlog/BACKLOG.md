@@ -10,7 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
-| AF-0136 | bug | Store and Loadout lose the active tab and cursor on a mobile resize (URL bar show/hide) | approved | 20 | auto | P3 | — |
+| AF-0136 | bug | Store and Loadout lose the active tab and cursor on a mobile resize (URL bar show/hide) | done | 20 | auto | P3 | #419 |
 | AF-0135 | bug | Pause freezes the clock and physics but not tweens (wave/boss banners fade while paused) | done | 21 | auto | P3 | #418 |
 | AF-0134 | tech | Legendary gate "25" is hardcoded in StoreScene | rejected | 17 | auto | P3 | — |
 | AF-0133 | ux | Coin goal is invisible outside the Store | rejected | 14 | auto | P3 | — |
