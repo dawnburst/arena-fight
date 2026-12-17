@@ -2690,6 +2690,9 @@ export default class GameScene extends Phaser.Scene {
   // Enemy types the boss may summon: only kinds that have already appeared in
   // earlier waves (appearFromWave strictly below the boss's own wave). So a
   // wave-20 boss can summon wave-1..19 enemies, but nothing from wave 20+.
+  // The list below is fixed, not derived from appearFromWave: healer, summoner
+  // and egg are omitted, and a new enemy type must be added here
+  // to be summonable (see CODEBASE.md, Wave-gated summons).
   bossSummonPool(wave) {
     const candidates = [
       'swarmer',
