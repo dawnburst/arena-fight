@@ -1663,7 +1663,11 @@ export default class GameScene extends Phaser.Scene {
     this.player.dashDir = { x: dx, y: dy };
     this.player.dashEndsAt = time + CFG.player.dashDurationMs;
     this.player.dashReadyAt = time + this.runtime.dashCooldownMs;
-    this.player.invulnerableUntil = this.player.dashEndsAt;
+    // Never shorten i-frames already granted (post-hit / shield-block window).
+    this.player.invulnerableUntil = Math.max(
+      this.player.invulnerableUntil || 0,
+      this.player.dashEndsAt,
+    );
     this.tutorialDashed = true;
     playSfx(this, 'dash');
 
