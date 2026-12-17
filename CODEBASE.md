@@ -232,7 +232,7 @@ IntroScene ──tap/Enter──▶ MainMenuScene ◀─────────
 ```
 
 Notes:
-- On death, `GameScene.endGame()` calls `finalizeRun()` (records the run + achievements) immediately, then after 400ms `scene.start('MainMenuScene', { gameOver: true, score, wave, coinsEarned, walletSaved, summary, newAchievements })`.
+- On death, `GameScene.endGame()` calls `finalizeRun()` (records the run + achievements) immediately, then after 400ms `scene.start('MainMenuScene', { gameOver: true, score, wave, coinsEarned, walletSaved, summary, newAchievements, cause })`.
 - `MainMenuScene` keeps that payload as `gameOverData` and forwards it (plus `returnScene`, `startWave`) to Store/Loadout/Achievements so returning re-renders the game-over view. Nothing is persisted on re-entry, so there is no double-credit risk.
 - `LoadoutScene` saves the loadout on every change (`cycle()` → `Save.setLoadout`), so `B`/`Esc`/BACK and resize restarts keep the picks; `Enter` then starts `GameScene` with `{ tutorial: false, startWave }`.
 - `GameScene.create(data)` reads the loadout (`computeRuntime`) and `data.startWave` / `data.tutorial` / `data.demo`.
@@ -388,7 +388,7 @@ The HUD's top-right "N left" bar tracks wave progress (hidden on boss waves).
 
 - `endGame()`: `gameOver = true`, cancel slow-mo, `exitBossMusic` + `exitBossBackground`, cancel boss action, `lose` SFX + death pose, pause physics, despawn pickups, end shield, `finalizeRun()`.
 - `finalizeRun()`: `buildRunSummary()` (wave, score, coins, duration, kills by type, bosses, longest combo, shots fired/hit, boss no-hit) → `Save.recordRun(...)` (stats only) → `evaluateAchievements` → `Save.unlockAchievements(new)`. The one persisted-state achievement (Arsenal) is also evaluated in `StoreScene` right after a weapon purchase (`evaluateStoreUnlocks`, no run ctx, so run-only ids cannot fire); the Store flashes the unlock in its hint line for 2.5 s.
-- After 400ms → `MainMenuScene` with `{ gameOver: true, score, wave, coinsEarned, walletSaved, summary, newAchievements }`. `MainMenuScene.createGameOverDetails` renders the results, the checkpoint line ("You'll continue from Wave N"), and the grey→colour badge reveal; its first button reads RETRY (or CONTINUE/NEW GAME when a checkpoint exists).
+- After 400ms → `MainMenuScene` with `{ gameOver: true, score, wave, coinsEarned, walletSaved, summary, newAchievements, cause }`. `MainMenuScene.createGameOverDetails` renders the results, a "Killed by: <label>" subtitle (`src/deathCause.js` `deathCauseLabel(cause)`, from `lastDamageSource`; unknown/test sources keep "run ended"), the checkpoint line ("You'll continue from Wave N"), and the grey→colour badge reveal; its first button reads RETRY (or CONTINUE/NEW GAME when a checkpoint exists).
 - Leaving mid-run via the pause menu's QUIT (`exitToMainMenu`) also records the run (skipped in tutorial/demo).
 
 ### 6.12 Store
@@ -613,7 +613,7 @@ Cross-tab: `Save` refreshes its cache on `storage` events for the save key, adop
 - `MainMenuScene` → `GameScene`: `{ tutorial, startWave }` (CONTINUE: `checkpointWave + 1`; START/RETRY/NEW GAME: `1`; TUTORIAL: `{ tutorial: true }`).
 - `MainMenuScene` → `StoreScene` / `LoadoutScene` / `AchievementsScene`: `{ returnScene: 'MainMenuScene', startWave, ...gameOverData }`; their Back calls `scene.start(data.returnScene, data)`, restoring the game-over view.
 - `LoadoutScene` → `GameScene`: `{ tutorial: false, startWave }`.
-- `GameScene` → `MainMenuScene` (death): `{ gameOver: true, score, wave, coinsEarned, walletSaved, summary, newAchievements }`; (pause QUIT / tutorial exit): no data.
+- `GameScene` → `MainMenuScene` (death): `{ gameOver: true, score, wave, coinsEarned, walletSaved, summary, newAchievements, cause }`; (pause QUIT / tutorial exit): no data.
 - `MonstersScene` → `GameScene`: `{ demo: true, demoEnemyId, returnScene: 'MonstersScene' }`.
 - `SettingsScene` / `MonstersScene` → `MainMenuScene`: no data.
 
