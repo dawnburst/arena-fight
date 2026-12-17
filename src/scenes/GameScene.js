@@ -3497,7 +3497,7 @@ export default class GameScene extends Phaser.Scene {
         target.hp = Math.min(target.maxHp, target.hp + CFG.healer.healAmount);
         target.setTint(0x69f0ae);
         this.time.delayedCall(140, () => {
-          if (target.active && target.type !== 'dasher') target.clearTint();
+          if (target.active) this.applyDamageTint(target);
         });
         healed = true;
       }
