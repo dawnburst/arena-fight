@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0138 | bug | Boss projectiles outlive the boss and can still hurt the player or reset the combo | approved | 20 | auto | P3 | — |
 | AF-0137 | bug | Quitting or restarting from the pause menu unlocks achievements with no feedback | rejected | 16 | auto | P3 | — |
 | AF-0136 | bug | Store and Loadout lose the active tab and cursor on a mobile resize (URL bar show/hide) | done | 20 | auto | P3 | #419 |
 | AF-0135 | bug | Pause freezes the clock and physics but not tweens (wave/boss banners fade while paused) | done | 21 | auto | P3 | #418 |
