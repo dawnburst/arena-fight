@@ -328,6 +328,39 @@ function makeControl(game) {
       const body = gs?.player.sprite.body;
       return body ? { x: body.center.x, y: body.center.y } : null;
     },
+    // AF-0135 pause/tween freeze probe: engine pause flags plus the wave banner,
+    // so a spec can check that tweens follow the game clock while frozen.
+    probePause() {
+      const gs = activeGameScene(game);
+      if (!gs) return null;
+      return {
+        paused: gs.paused,
+        timePaused: gs.time.paused,
+        tweensPaused: gs.tweens.paused,
+        cheatPrompt: gs.cheatPromptActive,
+        bannerText: gs.waveBanner ? gs.waveBanner.text : null,
+        bannerAlpha: gs.waveBanner ? gs.waveBanner.alpha : null,
+      };
+    },
+    togglePause() {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.togglePause();
+      return true;
+    },
+    // No-op in production builds (cheats are DEV-only); returns whether it opened.
+    openCheat() {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.openCheat();
+      return gs.cheatPromptActive === true;
+    },
+    closeCheat() {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.closeCheat();
+      return true;
+    },
     // Returns and clears the gameplay event buffer (kills, damage, waves…).
     drainEvents() {
       const gs = activeGameScene(game);
