@@ -24,6 +24,7 @@ function makeScene(over = {}) {
     time: { now: 5000, paused: false },
     physics: { resume: vi.fn() },
     input: { setDefaultCursor: vi.fn() },
+    tweens: { resumeAll: vi.fn() },
     scene: { start: vi.fn() },
     gameOver: false,
     leaving: false,
@@ -181,5 +182,68 @@ describe('GameScene flushRun', () => {
     expect(src).toContain('visibilitychange');
     expect(src).toContain('pagehide');
     expect(src).toContain('removeEventListener');
+  });
+});
+
+describe('game-over reveal after a mid-run flush (AF-0073 follow-up)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    Save._clearCache();
+  });
+
+  function dyingScene() {
+    const s = makeScene({
+      recordTestEvent: () => {},
+      exitBossBackground: () => {},
+      playerFrameKey: () => 'k',
+      player: { facing: 'south', sprite: { setTexture: vi.fn() }, barrel: { setVisible: vi.fn() } },
+      physics: { resume: vi.fn(), pause: vi.fn() },
+      time: { now: 5000, paused: false, delayedCall: (_ms, fn) => fn() },
+    });
+    s.endGame = P.endGame;
+    return s;
+  }
+  const payload = (s) => s.scene.start.mock.calls.at(-1)[1].newAchievements;
+
+  it('lists a badge unlocked by the flush exactly once, flushed first', () => {
+    const s = dyingScene();
+    grow(s);
+    s.flushRun();
+    const flushed = Save.get().achievements.slice();
+    expect(flushed).toContain('wave-climber-1');
+    s.endGame();
+    const ids = payload(s);
+    expect(ids.filter((i) => i === 'wave-climber-1')).toHaveLength(1);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.slice(0, flushed.length)).toEqual(flushed);
+  });
+
+  it('does not duplicate ids present in both the flush and the final set', () => {
+    const s = dyingScene();
+    grow(s);
+    s.flushRun();
+    s.wave = 30;
+    s.flushRun();
+    s.endGame();
+    const ids = payload(s);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toContain('wave-climber-1');
+  });
+
+  it('without a flush the payload is just the final unlocks', () => {
+    const s = dyingScene();
+    grow(s);
+    s.endGame();
+    const ids = payload(s);
+    expect(ids).toContain('wave-climber-1');
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('leaving a run after a flush still just starts the target scene', () => {
+    const s = dyingScene();
+    grow(s);
+    s.flushRun();
+    s.exitToMainMenu();
+    expect(s.scene.start).toHaveBeenCalled();
   });
 });
