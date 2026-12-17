@@ -41,6 +41,8 @@ test.describe('pause freezes tweens', () => {
     await game.waitForState(() => window.__arena.control.probePause().bannerText === null);
   });
 
+  // Skips under the production preview (cheats are DEV-only); it only runs when
+  // the page is served by `vite dev`. Unit coverage: test/pauseTweens.test.js.
   test('cheat prompt (dev builds only) respects the pause state', async ({ game }) => {
     test.setTimeout(60_000);
     await startMidFade(game);
