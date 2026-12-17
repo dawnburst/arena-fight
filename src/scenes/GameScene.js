@@ -367,6 +367,8 @@ export default class GameScene extends Phaser.Scene {
     // AF-0073: persist the run's progress when the page is hidden, so a reload,
     // tab close or mobile discard no longer loses it.
     this.runId = Save.newRunId();
+    // In-memory only: badges a flush unlocked, still owed to the game-over reveal.
+    this.unannouncedAchievements = [];
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') this.flushRun();
     };
@@ -4445,7 +4447,9 @@ export default class GameScene extends Phaser.Scene {
     if (this.shieldPickup) this.despawnShieldBonus();
     if (this.giftPickup) this.despawnGift();
     if (this.shieldActive) this.endShield();
-    const { saved, summary, newAchievements } = this.finalizeRun();
+    const { saved, summary, newAchievements: finalNew } = this.finalizeRun();
+    // Flushed badges first (unlock order), then the final ones, de-duplicated.
+    const newAchievements = [...new Set([...(this.unannouncedAchievements || []), ...finalNew])];
     this.time.delayedCall(400, () => {
       this.scene.start('MainMenuScene', {
         gameOver: true,
@@ -4489,7 +4493,9 @@ export default class GameScene extends Phaser.Scene {
   // exit already in progress.
   flushRun() {
     if (this.tutorial || this.demo || this.gameOver || this.leaving) return;
-    this.finalizeRun();
+    const { newAchievements } = this.finalizeRun();
+    if (!this.unannouncedAchievements) this.unannouncedAchievements = [];
+    this.unannouncedAchievements.push(...newAchievements);
   }
 
   buildRunSummary() {
