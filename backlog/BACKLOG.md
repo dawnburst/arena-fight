@@ -10,6 +10,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0146 | bug | Pausing during an active boss gravity well or dot cancels it | rejected | 16 | auto | P2 | — |
+| AF-0145 | bug | Boss charge overshoots the arena: boss off-screen ~5 s, unhittable, slam misses | approved | 18 | owner | P3 | — |
 | AF-0144 | ux | Monsters grid: ArrowUp/ArrowDown move one card sideways instead of a row | done | 20 | auto | P3 | #431 |
 | AF-0143 | bug | Tutorial: pressing Space to dismiss the DASH panel also dashes and completes the step | done | 21 | auto | P3 | #430 |
 | AF-0142 | bug | A healer's heal clears the target's damage tint | done | 21 | auto | P3 | #428 |
