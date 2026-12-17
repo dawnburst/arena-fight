@@ -633,7 +633,7 @@ Coins are added to the wallet live during play, and `finalizeRun()` records the 
 - **Lucky Charm's double-drop** doubles the *count* of 1¢ coin objects spawned (more visual chaos). It also applies to the wave-clear bonus (`payWaveClearBonus`), which is credited straight to the wallet (no coin objects) with its own `luckyChance` roll.
 - **`magnetRangeMult` is always 1** (no mod changes it since Magnet Boots became Rocket Boots) but is still multiplied into the magnet radius; `CFG.player.fireRateMs` and `CFG.firecaster.preferredRange` are legacy values nothing reads (firecaster AI uses only `minRange`/`maxRange`).
 - **Glass Cannon + Steel Plate** net to `maxHp 3`; deltas are additive so order doesn't matter. Max HP is clamped to ≥ 1.
-- **Menu scenes restart on resize** (only `GameScene` reflows live).
+- **Menu scenes restart on resize** (only `GameScene` reflows live). Store and Loadout carry their tab/selection and slot cursor through the restart via a one-shot `resumeUi` key (`src/scenes/resizeState.js`); a fresh entry opens at the defaults and confirm prompts are dropped.
 - **`GameScene.js` is ~5,300 lines** and hosts gameplay, bosses, tutorial, demo, HUD and pause; read it with grep + line ranges.
 
 ---
