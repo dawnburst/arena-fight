@@ -5,6 +5,7 @@ import { MODS, MODS_BY_ID, TIER_COLORS, WEAPONS, WEAPONS_BY_ID } from '../catalo
 import { Save } from '../save.js';
 import { getSkin, skinsByPrice, skinThumb } from '../skins.js';
 import { loadoutHint, loadoutKeyAction, loadoutNoSecondaryText } from './menuHints.js';
+import { takeLoadoutResume } from './resizeState.js';
 import { addTouchButton, isTouchMode } from './sceneUtils.js';
 
 const SLOT_LABELS = ['WEAPON 1', 'WEAPON 2', 'EQUIPMENT 1', 'EQUIPMENT 2', 'SKIN'];
@@ -49,7 +50,9 @@ export default class LoadoutScene extends Phaser.Scene {
   }
 
   create() {
-    this.slotIndex = 0; // 0 = weapon1, 1 = weapon2, 2 = mod1, 3 = mod2
+    // 0 = weapon1, 1 = weapon2, 2 = mod1, 3 = mod2, 4 = skin. Carried only by
+    // onResize's restart (consumed here); a fresh entry starts at WEAPON 1.
+    this.slotIndex = takeLoadoutResume(this.scene.settings.data, SLOT_LABELS.length).slotIndex;
 
     const save = Save.get();
     this.weaponIds = [
@@ -113,7 +116,11 @@ export default class LoadoutScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.shutdown, this);
 
     // Stateless layout: rebuild on a mobile rotate / fullscreen toggle.
-    this.onResize = () => this.scene.restart(this.scene.settings.data);
+    this.onResize = () =>
+      this.scene.restart({
+        ...this.scene.settings.data,
+        resumeUi: { slotIndex: this.slotIndex },
+      });
     this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this);
 
     this.createTouchControls();

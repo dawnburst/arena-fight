@@ -6,6 +6,7 @@ import { MODS, TIER_COLORS, TIERS, WEAPONS } from '../catalog.js';
 import { Save } from '../save.js';
 import { skinsByPrice, skinThumb } from '../skins.js';
 import { storeHint } from './menuHints.js';
+import { takeStoreResume } from './resizeState.js';
 import { addTouchButton, isTouchMode, menuFont, sceneMenuScale } from './sceneUtils.js';
 
 const ROW_HEIGHT = 30;
@@ -40,8 +41,10 @@ export default class StoreScene extends Phaser.Scene {
   }
 
   create() {
-    this.tab = 'weapons';
-    this.selectedIndex = 0;
+    // Carried only by onResize's restart (consumed here); a fresh entry gets defaults.
+    const resume = takeStoreResume(this.scene.settings.data);
+    this.tab = resume.tab;
+    this.selectedIndex = resume.selectedIndex;
     this.confirmReset = false;
     this.menuScale = sceneMenuScale(this);
 
@@ -139,7 +142,11 @@ export default class StoreScene extends Phaser.Scene {
     this.input.keyboard.on('keydown', this.onKey, this);
 
     // Stateless layout: rebuild on a mobile rotate / fullscreen toggle.
-    this.onResize = () => this.scene.restart(this.scene.settings.data);
+    this.onResize = () =>
+      this.scene.restart({
+        ...this.scene.settings.data,
+        resumeUi: { tab: this.tab, selectedIndex: this.selectedIndex },
+      });
     this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this);
 
     this.createTouchControls();
