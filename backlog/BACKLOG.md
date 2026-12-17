@@ -10,7 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
-| AF-0142 | bug | A healer's heal clears the target's damage tint | approved | 21 | auto | P3 | — |
+| AF-0142 | bug | A healer's heal clears the target's damage tint | done | 21 | auto | P3 | #428 |
 | AF-0141 | bug | Pause and the cheat prompt expire the player's own cooldowns and i-frames | rejected | 16 | auto | P2 | — |
 | AF-0140 | bug | Dashing right after a hit shortens the post-hit invulnerability (400 → 230 ms) | done | 21 | auto | P3 | #426 |
 | AF-0139 | balance | Piercing Boomerang hits a non-boss enemy every physics step (one throw kills a Tank) | needs-owner | 17 | owner | P3 | — |
