@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { playSfx, preloadSfx } from '../audio.js';
 import { CFG } from '../config.js';
 import { ENEMY_BESTIARY, ENEMY_SPRITES } from '../enemies.js';
+import { gridMove } from '../gridNav.js';
 import { addTouchButton, isTouchMode, menuFont, sceneMenuScale } from './sceneUtils.js';
 
 const STYLE = {
@@ -138,7 +139,7 @@ export default class MonstersScene extends Phaser.Scene {
     const rowGap = 16;
     const columns = 5;
 
-    const grid = { entries, cards: [], zones: [], index: 0, container: parent };
+    const grid = { entries, cards: [], zones: [], index: 0, container: parent, columns };
 
     entries.forEach((entry, index) => {
       const col = index % columns;
@@ -323,16 +324,19 @@ export default class MonstersScene extends Phaser.Scene {
     }
 
     if (k === 'b' || event.key === 'Escape') this.back();
-    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') this.selectActive(-1);
-    else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') this.selectActive(1);
+    else if (event.key === 'ArrowLeft') this.selectActive('left');
+    else if (event.key === 'ArrowRight') this.selectActive('right');
+    else if (event.key === 'ArrowUp') this.selectActive('up');
+    else if (event.key === 'ArrowDown') this.selectActive('down');
     else if (event.key === 'Enter' || event.key === ' ' || event.code === 'Space')
       this.activate(this.activeGrid, this.activeGrid.index);
   }
 
-  selectActive(delta) {
+  selectActive(dir) {
     const grid = this.activeGrid;
-    const next = Phaser.Math.Wrap(grid.index + delta, 0, grid.entries.length);
-    if (next !== grid.index) playSfx(this, 'uiMove');
+    const next = gridMove(grid.index, grid.entries.length, grid.columns, dir);
+    if (next === grid.index) return;
+    playSfx(this, 'uiMove');
     grid.index = next;
     this.refreshGrid(grid);
   }
