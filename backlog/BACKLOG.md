@@ -10,7 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
-| AF-0174 | ux | Boss body and shield hits, and the shield shatter, make no sound | approved | 20 | auto | P2 | — |
+| AF-0174 | ux | Boss body and shield hits, and the shield shatter, make no sound | in-review | 20 | auto | P2 | — |
 | AF-0173 | bug | Boss bar is a fixed 560 px and covers Combo and MENU on narrow touch canvases | approved | 21 | auto | P3 | — |
 | AF-0172 | bug | Touch MENU can pause the game during the death delay; RESTART and QUIT then do nothing | done | 21 | auto | P1 | #466 |
 | AF-0171 | bug | RESTART RUN drops startWave and restarts a tutorial as a normal run | rejected | — | — | — | — |
