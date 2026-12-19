@@ -2647,6 +2647,8 @@ export default class GameScene extends Phaser.Scene {
         boss.shield = 0;
         boss.shieldUp = false;
         this.bossShieldShatter(boss);
+      } else {
+        playSfx(this, 'enemyHit');
       }
       this.updateBossBar(boss);
       return amount;
@@ -2660,6 +2662,7 @@ export default class GameScene extends Phaser.Scene {
       this.killBoss(boss);
       return amount;
     }
+    if (!hitWeak) playSfx(this, 'enemyHit');
     this.bossTryPhaseChange(boss);
     this.updateBossBar(boss);
     return amount;
@@ -3200,6 +3203,7 @@ export default class GameScene extends Phaser.Scene {
       onComplete: () => ring.destroy(),
     });
     this.cameras.main.shake(120, 0.004);
+    playSfx(this, 'enemyDeath');
     this.updateBossBar(boss);
   }
 
