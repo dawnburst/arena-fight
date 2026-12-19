@@ -362,10 +362,13 @@ directions plus a dash, for the ideator to inspect (wrong facing, clipped art).
 ### 5.6 Baselines and smoke gate
 
 - `scripts/play/baselines/smoke.json`: expected ranges for a fixed suite
-  (fighter, seeds 1–5, pistol, desktop, speed 4, max wave 12; crawler desktop+mobile).
+  (fighter, seeds 1–3, pistol, desktop, speed 4, max wave 8, gameMs ±30 %;
+  crawler desktop+mobile).
 - `npm run play:smoke` passes iff: zero console errors; no stuck waves; crawler
   finds no new overlaps/dead buttons; metrics within tolerance (default
-  `waveReached ±2`, `durationMs ±25 %`, `fps p5 ≥ 45`).
+  `waveReached ±2`, `gameMs ±30 %`); each session's `endReason` must equal the
+  baseline's (a baseline without one is not checked), and when the baseline
+  `endReason` is `maxWave` the `waveReached` must match exactly (no ±2).
 - Intentional gameplay changes update the baseline **in the same PR**, in its own
   commit (`test(play): update smoke baseline for <ID>`), with the reason.
 
