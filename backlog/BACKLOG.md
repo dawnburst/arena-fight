@@ -18,7 +18,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0164 | bug | Fire cadence rounds up to the frame step: Quick Draw does nothing for Beam and Rapid at 60 Hz | approved | 19 | owner | P2 | — |
 | AF-0163 | bug | A gifted Steel Plate adds only an empty heart | approved | 20 | owner | P3 | — |
 | AF-0162 | bug | Sniper laser never hits boss weak points (and its hit spark draws on the player) | needs-owner | 15 | owner | P3 | — |
-| AF-0161 | bug | Plasma splash skips the enemy right after one it kills | in-review | 19 | auto | P3 | — |
+| AF-0161 | bug | Plasma splash skips the enemy right after one it kills | done | 19 | auto | P3 | #462 |
 | AF-0160 | ux | Mobile: the right-thumb controls cover the right edge of the arena | rejected | 12 | — | — | — |
 | AF-0159 | bug | The touch-controls setting half-applies before the reload its label asks for | done | 20 | auto | P3 | #458 |
 | AF-0158 | bug | Monsters keeps your place across a resize and a demo, and a held Back steps one level | done | 19 | auto | P3 | #457 |
