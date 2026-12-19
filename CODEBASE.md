@@ -293,7 +293,7 @@ All inside `GameScene.js` unless noted.
 ### 6.2 Aiming & firing
 
 - `updateAim()` sets `this.aimAngle` toward the pointer (or right stick); the held weapon art (`weapon-held-<id>`, fallback `player-rifle`) rotates and flips when aiming left. Desktop uses a custom reticle cursor in the arena.
-- `handleFire(time)` is gated by `player.nextFireAt`:
+- `handleFire(time, delta)` is gated by `player.nextFireAt`. All fire timers (normal, hitscan, burst cooldown and intra-delay) are set by one helper, `nextFireDue`, which carries the sub-frame remainder: a shot that fell due inside this frame schedules the next at `due + interval` (never in the past, still at most one shot per frame), otherwise (idle, hitch, weapon swap) at `time + interval`. So the catalog `rateMs` is the real cadence at any refresh rate and Quick Draw applies in full:
   - **Burst** (`fire.burst`): salvo state machine (`burstShotsRemaining`, `burstNextAt`), then `cooldownMs`.
   - **Hitscan** (`bulletMods.hitscan`, Sniper): `fireLaser()` damages every enemy whose body intersects the aim line across the arena (`bulletMods.damage`), drawing a fading blue beam.
   - **Normal**: fire every angle in `fire.angles`, then `nextFireAt = time + rateMs × runtime.fireRateMult`.
