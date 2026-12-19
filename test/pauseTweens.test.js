@@ -89,3 +89,17 @@ describe('pause and cheat prompt freeze tweens', () => {
     expect(s.time.paused).toBe(false);
   });
 });
+
+// AF-0172: no pause once the run is over or leaving (death delay).
+describe('togglePause after the run ends', () => {
+  for (const flag of ['gameOver', 'leaving']) {
+    it(`ignores togglePause when ${flag} is set`, () => {
+      const s = makeScene();
+      s[flag] = true;
+      s.togglePause();
+      expect(s.paused).toBeFalsy();
+      expect(s.time.paused).toBe(false);
+      expect(s.tweens.pauseAll).not.toHaveBeenCalled();
+    });
+  }
+});
