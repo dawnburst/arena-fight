@@ -11,7 +11,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
 | AF-0177 | tech | Deduplicate damagePlayer and onPlayerHitEnemy | rejected | 13 | — | — | — |
-| AF-0176 | tech | Flaky e2e: pauseTweens resumes and probes in two round-trips | in-review | 19 | auto | P3 | — |
+| AF-0176 | tech | Flaky e2e: pauseTweens resumes and probes in two round-trips | done | 19 | auto | P3 | #472 |
 | AF-0175 | bug | Holding F in game toggles fullscreen on every key repeat | done | 21 | auto | P3 | #471 |
 | AF-0174 | ux | Boss body and shield hits, and the shield shatter, make no sound | done | 20 | auto | P2 | #468 |
 | AF-0173 | bug | Boss bar is a fixed 560 px and covers Combo and MENU on narrow touch canvases | done | 21 | auto | P3 | #469 |
