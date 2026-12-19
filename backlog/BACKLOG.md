@@ -19,7 +19,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0181 | tech | Harness: report wave stats count error sessions | approved | 19 | auto | P3 | — |
 | AF-0180 | tech | Harness: Ctrl-C or a timeout kill orphans the preview server | rejected | 15 | — | — | — |
 | AF-0179 | tech | Harness: a session never started spins forever (no wall-clock cap) | rejected | 18 | — | — | — |
-| AF-0178 | bug | Smoke gate never compares endReason, so an early death passes | in-review | 22 | auto | P2 | — |
+| AF-0178 | bug | Smoke gate never compares endReason, so an early death passes | done | 22 | auto | P2 | #474 |
 | AF-0177 | tech | Deduplicate damagePlayer and onPlayerHitEnemy | rejected | 13 | — | — | — |
 | AF-0176 | tech | Flaky e2e: pauseTweens resumes and probes in two round-trips | done | 19 | auto | P3 | #472 |
 | AF-0175 | bug | Holding F in game toggles fullscreen on every key repeat | done | 21 | auto | P3 | #471 |
