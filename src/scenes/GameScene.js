@@ -152,6 +152,17 @@ function bossBarWidth(w) {
   return Math.max(0, Math.min(bar.width, w - 2 * (bar.sideClearance + 3)));
 }
 
+// Next time a fire timer comes due. A shot that fell due inside this frame
+// (0 <= time - due < delta) keeps its sub-frame overshoot, so the real cadence
+// matches the catalog interval instead of rounding up to whole frames. After
+// idle, a hitch, a weapon swap or without a delta, the timer restarts from
+// `time`. Never schedules in the past: at most one shot per frame, no catch-up.
+function nextFireDue(due, time, delta, interval) {
+  const late = time - due;
+  if (delta > 0 && late >= 0 && late < delta && due + interval > time) return due + interval;
+  return time + interval;
+}
+
 export default class GameScene extends Phaser.Scene {
   constructor() {
     super('GameScene');
@@ -1553,7 +1564,7 @@ export default class GameScene extends Phaser.Scene {
 
     this.updateAim();
     this.handleMovementAndDash(time);
-    this.handleFire(time);
+    this.handleFire(time, delta);
     this.updatePlayerVisuals(time);
     this.updateEnemies();
     this.updateBossEffects(time);
@@ -1821,7 +1832,7 @@ export default class GameScene extends Phaser.Scene {
     });
   }
 
-  handleFire(time) {
+  handleFire(time, delta) {
     let firing;
     if (this.testInput) firing = !!this.testInput.fire;
     else firing = this.touch ? this.touch.isFiring() : this.input.activePointer.isDown;
@@ -1829,41 +1840,43 @@ export default class GameScene extends Phaser.Scene {
 
     const weapon = this.weaponDef;
     const burst = weapon.fire.burst;
+    const rateMult = this.runtime.fireRateMult;
 
     // Burst weapons: pace shots independently of pointer state
     if (burst) {
-      if (this.burstShotsRemaining > 0) {
-        if (time < this.burstNextAt) return;
-        this.fireWeaponShot(time);
-        this.burstShotsRemaining -= 1;
-        this.burstNextAt = time + burst.intraDelayMs;
-        if (this.burstShotsRemaining === 0) {
-          this.player.nextFireAt = time + burst.cooldownMs * this.runtime.fireRateMult;
-        }
-        return;
+      if (this.burstShotsRemaining === 0) {
+        if (!firing) return;
+        if (time < this.player.nextFireAt) return;
+        // Arm the salvo; the first shot fires this same frame.
+        this.burstShotsRemaining = burst.count;
+        this.burstNextAt = this.player.nextFireAt;
       }
-      if (!firing) return;
-      if (time < this.player.nextFireAt) return;
-      this.burstShotsRemaining = burst.count;
-      this.burstNextAt = time;
+      if (time < this.burstNextAt) return;
+      const due = this.burstNextAt;
+      this.fireWeaponShot(time);
+      this.burstShotsRemaining -= 1;
+      if (this.burstShotsRemaining === 0) {
+        this.player.nextFireAt = nextFireDue(due, time, delta, burst.cooldownMs * rateMult);
+      } else {
+        this.burstNextAt = nextFireDue(due, time, delta, burst.intraDelayMs);
+      }
       return;
     }
 
-    if (time < this.player.nextFireAt) return;
+    const due = this.player.nextFireAt;
+    if (time < due) return;
 
     const weaponMods = weapon.fire.bulletMods;
     if (weaponMods?.hitscan) {
       this.fireLaser(time);
-      this.player.nextFireAt = time + weapon.fire.rateMs * this.runtime.fireRateMult;
-      return;
+    } else {
+      for (const offsetDeg of weapon.fire.angles) {
+        this.fireBullet(time, offsetDeg);
+      }
+      this.spawnMuzzleFlash();
+      this.playWeaponSfx(time);
     }
-
-    for (const offsetDeg of weapon.fire.angles) {
-      this.fireBullet(time, offsetDeg);
-    }
-    this.spawnMuzzleFlash();
-    this.playWeaponSfx(time);
-    this.player.nextFireAt = time + weapon.fire.rateMs * this.runtime.fireRateMult;
+    this.player.nextFireAt = nextFireDue(due, time, delta, weapon.fire.rateMs * rateMult);
   }
 
   fireLaser(time) {
