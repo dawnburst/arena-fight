@@ -11,7 +11,7 @@ lastGreenSha: 75f25e7  # last main commit whose health run passed
 current: null               # { item, phase, attempt, branch } while an item is in flight
 openOwnerPRs: [398, 389, 421, 395, 434, 460, 464]            # PR numbers waiting for the owner (at 10, only auto items are built)
 failures: {}                # item → failed attempts
-autoMergedSinceLastRevert: 92
+autoMergedSinceLastRevert: 93
 lastDigestWeek: 2026-W51  # YYYY-Www
 flakyTests:                 # e2e specs that failed once then passed 3/3 (evidence for triage)
   - e2e/projectileHitbox.spec.js "art facing left flipX true" (failed once in a full e2e run on 2026-12-19 during AF-0173, unrelated change; the file then passed 8/8)
