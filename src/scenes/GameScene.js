@@ -365,7 +365,20 @@ export default class GameScene extends Phaser.Scene {
     // Reflow live (no restart) when the canvas resizes — mobile rotate or a
     // fullscreen toggle. Cleaned up on shutdown so it never fires on a dead scene.
     this.scale.on(Phaser.Scale.Events.RESIZE, this.handleResize, this);
+    // AF-0073: persist the run's progress when the page is hidden, so a reload,
+    // tab close or mobile discard no longer loses it.
+    this.runId = Save.newRunId();
+    // In-memory only: badges a flush unlocked, still owed to the game-over reveal.
+    this.unannouncedAchievements = [];
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') this.flushRun();
+    };
+    const onPageHide = () => this.flushRun();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onPageHide);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onPageHide);
       if (this.boss) this.cancelBossAction(this.boss);
       // Belt-and-suspenders: never let the boss track leak into a menu scene.
       exitBossMusic(this);
@@ -4465,7 +4478,9 @@ export default class GameScene extends Phaser.Scene {
     if (this.shieldPickup) this.despawnShieldBonus();
     if (this.giftPickup) this.despawnGift();
     if (this.shieldActive) this.endShield();
-    const { saved, summary, newAchievements } = this.finalizeRun();
+    const { saved, summary, newAchievements: finalNew } = this.finalizeRun();
+    // Flushed badges first (unlock order), then the final ones, de-duplicated.
+    const newAchievements = [...new Set([...(this.unannouncedAchievements || []), ...finalNew])];
     this.time.delayedCall(400, () => {
       this.scene.start('MainMenuScene', {
         gameOver: true,
@@ -4490,6 +4505,7 @@ export default class GameScene extends Phaser.Scene {
       score: this.score,
       coinsEarned: this.coinsThisRun,
       persistCoins: false,
+      runId: this.runId,
       longestCombo: summary.longestCombo,
       kills: summary.kills,
       bosses: summary.bosses,
@@ -4500,6 +4516,17 @@ export default class GameScene extends Phaser.Scene {
     );
     if (newAchievements.length) Save.unlockAchievements(newAchievements);
     return { saved, summary, newAchievements };
+  }
+
+  // Best-effort checkpoint of the run when the page is hidden (tab switch, app
+  // backgrounded, pagehide). Idempotent per run via this.runId, never touches the
+  // wallet and never pauses the game. Not for the tutorial, demo, game over or an
+  // exit already in progress.
+  flushRun() {
+    if (this.tutorial || this.demo || this.gameOver || this.leaving) return;
+    const { newAchievements } = this.finalizeRun();
+    if (!this.unannouncedAchievements) this.unannouncedAchievements = [];
+    this.unannouncedAchievements.push(...newAchievements);
   }
 
   buildRunSummary() {
