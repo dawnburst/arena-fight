@@ -516,7 +516,7 @@ Behavior notes:
 | ID | Name | Tier | Price | Effect |
 |---|---|---|---|---|
 | `quick-draw` | Quick Draw | common | 600 | `fireRateMult *= 0.9` |
-| `pocket-wallet` | Pocket Wallet | common | 900 | `coinDropMult *= 1.2` |
+| `pocket-wallet` | Pocket Wallet | common | 900 | `coinDropMult *= 1.2` (kill and wave-clear coins; not the boss reward coin) |
 | `stride` | Stride | common | 650 | `moveSpeedMult *= 1.1` |
 | `steel-plate` | Steel Plate | uncommon | 1500 | `maxHpDelta += 1` |
 | `rocket-boots` | Rocket Boots | uncommon | 1400 | `dashSpeedMult *= 1.35` (dash faster/farther) |
@@ -524,7 +524,7 @@ Behavior notes:
 | `extra-dash` | Extra Dash | rare | 3600 | `dashCooldownMult *= 0.5` (800→400ms) |
 | `eagle-eye` | Eagle Eye | epic | 6800 | bullet speed and lifetime ×1.25 (Shotgun/Beam: speed only, fixed lifetime; no effect on Sniper) |
 | `glass-cannon` | Glass Cannon | epic | 8000 | −1 max HP, `fireRateMult *= 1/1.4` |
-| `lucky-charm` | Lucky Charm | legendary | 15000 | `luckyChance = 0.3` (double kill and wave-clear coins), `giftRateMult *= 0.9` |
+| `lucky-charm` | Lucky Charm | legendary | 15000 | `luckyChance = 0.3` (double kill and wave-clear coins, not the boss reward), `giftRateMult *= 0.9` |
 | `phoenix` | Phoenix | legendary | 18000 | `phoenixCharges += 1` (revive + blast + shield) |
 
 Mods on the same field stack multiplicatively; the loadout disallows the same mod twice. `magnetRangeMult` remains in the context but no mod uses it now.
