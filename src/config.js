@@ -388,6 +388,9 @@ export const CFG = {
       y: 44,
       nameY: 66,
       width: 560,
+      // Min free px on each side of the bar (MENU button, Combo / "N left" text);
+      // the bar shrinks below `width` on canvases narrower than width + 2 * this.
+      sideClearance: 112,
       height: 16,
       // Outline + soft drop shadow for the boss name and "PHASE n/3" labels so
       // they read over the hell-arena lava (fill colours are unchanged).
