@@ -10,6 +10,16 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0187 | bug | iOS Safari: 100vh and viewport-fit=cover without safe-area insets | rejected | — | — | — | — |
+| AF-0186 | balance | Epic Beam beats Legendary Plasma at the wave-20 boss | rejected | 13 | — | — | — |
+| AF-0185 | balance | A boss kill scores the same as a swarmer kill | approved | 20 | owner | P3 | — |
+| AF-0184 | bug | Missing background texture fills the screen with Phaser's placeholder; resolveBackground accepts prototype keys | rejected | 16 | — | — | — |
+| AF-0183 | ux | Settings: the backdrop does not follow the chosen background | approved | 20 | auto | P3 | — |
+| AF-0182 | tech | Harness: reject an unknown bot, an unknown viewport and an empty seed list | approved | 19 | auto | P3 | — |
+| AF-0181 | tech | Harness: report wave stats count error sessions | approved | 19 | auto | P3 | — |
+| AF-0180 | tech | Harness: Ctrl-C or a timeout kill orphans the preview server | rejected | 15 | — | — | — |
+| AF-0179 | tech | Harness: a session never started spins forever (no wall-clock cap) | rejected | 18 | — | — | — |
+| AF-0178 | bug | Smoke gate never compares endReason, so an early death passes | approved | 22 | auto | P2 | — |
 | AF-0177 | tech | Deduplicate damagePlayer and onPlayerHitEnemy | rejected | 13 | — | — | — |
 | AF-0176 | tech | Flaky e2e: pauseTweens resumes and probes in two round-trips | done | 19 | auto | P3 | #472 |
 | AF-0175 | bug | Holding F in game toggles fullscreen on every key repeat | done | 21 | auto | P3 | #471 |
