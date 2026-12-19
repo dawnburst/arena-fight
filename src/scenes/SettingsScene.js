@@ -40,7 +40,7 @@ export default class SettingsScene extends Phaser.Scene {
       ARENA_BACKGROUNDS.findIndex((bg) => bg.id === current.id),
     );
 
-    coverBackground(this, backgroundKey(current.id)).setDepth(-20);
+    this.backdrop = coverBackground(this, backgroundKey(current.id)).setDepth(-20);
     this.add.rectangle(0, 0, this.scale.width, this.scale.height, 0x000000, 0.48).setOrigin(0);
 
     this.add.text(26, 18, 'SETTINGS', { ...style, fontSize: '30px', color: '#ffffff' });
@@ -210,7 +210,9 @@ export default class SettingsScene extends Phaser.Scene {
 
   applySelection(index) {
     this.selectedIndex = Phaser.Math.Wrap(index, 0, ARENA_BACKGROUNDS.length);
-    Save.setBackground(ARENA_BACKGROUNDS[this.selectedIndex].id);
+    const applied = ARENA_BACKGROUNDS[this.selectedIndex];
+    Save.setBackground(applied.id);
+    if (this.backdrop) coverBackground(this, backgroundKey(applied.id), this.backdrop);
     playSfx(this, 'uiConfirm');
     this.refresh();
   }
