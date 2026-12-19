@@ -6,9 +6,10 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { findLayoutIssues, missingTextureIssues } from './issues.mjs';
+import { VIEWPORTS } from './names.mjs';
 import { holdKey, pauseCycle, pollUntil } from './pageWait.mjs';
 import { installHarnessRuntime } from './runtime.js';
-import { bootPage, VIEWPORTS, watchAssetFailures } from './session.mjs';
+import { bootPage, watchAssetFailures } from './session.mjs';
 import { captureSpriteSheet } from './sprites.mjs';
 
 export async function crawl(browser, url, { viewport = 'desktop', shotsDir, seed = 1 }) {
