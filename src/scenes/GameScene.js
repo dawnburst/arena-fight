@@ -5341,6 +5341,7 @@ export default class GameScene extends Phaser.Scene {
     }
     if (!this.cheatPromptActive && (event.key === 'f' || event.key === 'F')) {
       event.preventDefault?.();
+      if (event.repeat) return; // AF-0175: a held F must not flicker fullscreen
       toggleFullscreen(this);
       return;
     }
