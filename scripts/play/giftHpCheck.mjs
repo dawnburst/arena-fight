@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // Gift max-HP penalty check (backlog AF-0084, docs/autodev/DESIGN.md §5.8).
 //
+// AF-0163: a Steel Plate gift adds a temporary heart that soaks hits first and
+// is removed at expiry (3/3 -> 4/4 -> 3/3; 2/3 -> 3/4 -> 2/3).
+//
 //   node scripts/play/giftHpCheck.mjs [--seed 31] [--port 4313] [--no-build]
 //
 // Under the fake clock (enemies cleared every step) a 30 s gift mod is granted
@@ -149,7 +152,7 @@ const cases = [
     },
   },
   {
-    name: 'steel-plate gift unchanged (AC6)',
+    name: 'steel-plate gift at full hp (AF-0163)',
     spec: 'pistol',
     async run(page) {
       const a = await hp(page);
@@ -157,7 +160,78 @@ const cases = [
       const b = await hp(page);
       await step(page, GIFT_MS + 500);
       const c = await hp(page);
-      return { trace: [a, b, c], ok: seq(a, b, c) === '3/3,3/4,3/3' };
+      return { trace: [a, b, c], ok: seq(a, b, c) === '3/3,4/4,3/3' };
+    },
+  },
+  {
+    name: 'steel-plate gift at 2/3 is no permanent heal (AF-0163)',
+    spec: 'pistol',
+    async run(page) {
+      await ctl(page, 'setPlayerHp', 2);
+      const a = await hp(page);
+      await ctl(page, 'grantGiftMod', 'steel-plate');
+      const b = await hp(page);
+      await step(page, GIFT_MS + 500);
+      const c = await hp(page);
+      return { trace: [a, b, c], ok: seq(a, b, c) === '2/3,3/4,2/3' };
+    },
+  },
+  {
+    name: 'steel-plate gift: one hit, two hits (AF-0163)',
+    spec: 'pistol',
+    async run(page) {
+      await ctl(page, 'grantGiftMod', 'steel-plate');
+      await ctl(page, 'hurtPlayer', 1);
+      const a = await hp(page);
+      await step(page, GIFT_MS + 500);
+      const b = await hp(page);
+      await startRun(page, 'pistol');
+      await ctl(page, 'grantGiftMod', 'steel-plate');
+      await ctl(page, 'hurtPlayer', 2);
+      const c = await hp(page);
+      await step(page, GIFT_MS + 500);
+      const d = await hp(page);
+      return { trace: [a, b, c, d], ok: seq(a, b, c, d) === '3/4,3/3,2/4,2/3' };
+    },
+  },
+  {
+    name: 'glass-cannon loadout + steel-plate gift (AF-0163)',
+    spec: 'pistol+glass-cannon',
+    async run(page) {
+      const a = await hp(page);
+      await ctl(page, 'grantGiftMod', 'steel-plate');
+      const b = await hp(page);
+      await step(page, GIFT_MS + 500);
+      const c = await hp(page);
+      return { trace: [a, b, c], ok: seq(a, b, c) === '2/2,3/3,2/2' };
+    },
+  },
+  {
+    name: 'phoenix revive during the steel-plate gift (AF-0163)',
+    spec: 'pistol+phoenix',
+    async run(page) {
+      await ctl(page, 'grantGiftMod', 'steel-plate');
+      await ctl(page, 'hurtPlayer', 4);
+      const c = await hp(page);
+      await step(page, GIFT_MS + 500);
+      const d = await hp(page);
+      return { trace: [c, d], ok: !c.gameOver && seq(d) === '1/3' };
+    },
+  },
+  {
+    name: 'steel-plate gift pause shifts expiry (AF-0163)',
+    spec: 'pistol',
+    async run(page) {
+      await ctl(page, 'grantGiftMod', 'steel-plate');
+      await step(page, 10_000);
+      await tapKey(page, 'p');
+      await step(page, 10_000);
+      await tapKey(page, 'p');
+      await step(page, 15_000);
+      const b = await hp(page);
+      await step(page, 6000);
+      const c = await hp(page);
+      return { trace: [b, c], ok: seq(b, c) === '4/4,3/3' && b.tempMod && !c.tempMod };
     },
   },
   {
@@ -174,7 +248,7 @@ const cases = [
       const e = await hp(page);
       return {
         trace: [b, c, d, e],
-        ok: seq(b, c, d, e) === '2/2,2/2,3/4,3/3' && c.debt === 1 && d.debt === 0,
+        ok: seq(b, c, d, e) === '2/2,2/2,4/4,3/3' && c.debt === 1 && d.debt === 0,
       };
     },
   },
