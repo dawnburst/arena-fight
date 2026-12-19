@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { installOrientationLock } from './input/orientationLock.js';
-import { touchActive } from './input/touchMode.js';
+import { lockTouchModeAtBoot } from './input/touchMode.js';
 import AchievementsScene from './scenes/AchievementsScene.js';
 import GameScene from './scenes/GameScene.js';
 import IntroScene from './scenes/IntroScene.js';
@@ -14,7 +14,7 @@ import { installViewport, resolveInitialScaleConfig } from './viewport.js';
 
 // Resolved once at boot. When false (desktop/web), the scale stays NONE 800x600
 // and no orientation lock is installed, so the existing experience is unchanged.
-const touch = touchActive();
+const touch = lockTouchModeAtBoot();
 
 // Gate the fill CSS (index.html) to mobile so the desktop windowed canvas keeps
 // its flex-centered 800x600 box.
