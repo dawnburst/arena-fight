@@ -505,6 +505,19 @@ export function installTestHooks(game) {
     missingTextures() {
       return readMissingTextures(game);
     },
+    // AF-0173: read-only boss bar geometry (null while the bar is hidden).
+    bossBarInfo() {
+      const gs = activeGameScene(game);
+      if (!gs?.bossBarBg?.visible) return null;
+      const b = gs.bossBarBg.getBounds();
+      const box = (o) => ({ x: o.x, w: o.displayWidth, visible: o.visible });
+      return {
+        bg: { x: b.x, y: b.y, w: b.width, h: b.height },
+        hp: box(gs.bossHpFill),
+        shield: box(gs.bossShieldFill),
+        scaleX: { hp: gs.bossHpFill.scaleX, shield: gs.bossShieldFill.scaleX },
+      };
+    },
     // Every direction × pose of the equipped skin, checked up front (a walk
     // frame shows only every other 140 ms, so screenshots alone miss gaps).
     missingPlayerFrames() {
