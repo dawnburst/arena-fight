@@ -321,7 +321,7 @@ Replaces the old green-bonus fire-rate ladder (no `CFG.bonus`/`buffLevel` code r
 
 - Visual: pink box (`CFG.gift.color 0xff80ab`, radius 13) with a gold ribbon cross, pulsing.
 - Cadence: `scheduleNextGift()` waits `Between(45000, 90000)ms × runtime.giftRateMult` (Lucky Charm ×0.9). One at a time; arena lifetime 6s, blinks for the last 1.5s; respawn is rescheduled on pickup or despawn.
-- `pickupGift()` → `grantRandomMod()`: picks a random mod not in the loadout, not the current temp mod, and **not Legendary**, then `activateTempMod(mod)`: `computeRuntime(mod.id)`, clamp HP to the new max, show the mod icon + countdown in the gift HUD for `CFG.gift.durationMs` (30s). `updateTempMod` → `expireTempMod()` recomputes runtime without it. (Temp Phoenix charges are tracked via `tempPhoenixActive`/`clearTempPhoenix`.)
+- `pickupGift()` → `grantRandomMod()`: picks a random mod not in the loadout, not the current temp mod, and **not Legendary**, then `activateTempMod(mod)`: `computeRuntime(mod.id)`, clamp HP to the new max (a max-HP penalty such as Glass Cannon is held as `tempModHpDebt` and refunded at expiry, AF-0084; a max-HP gain such as Steel Plate adds that many real HP as `tempModHpBonus`, which soaks hits first and whose unspent part expiry removes, capping HP at the HP the player had at pickup, AF-0163), show the mod icon + countdown in the gift HUD for `CFG.gift.durationMs` (30s). `updateTempMod` → `expireTempMod()` recomputes runtime without it. (Temp Phoenix charges are tracked via `tempPhoenixActive`/`clearTempPhoenix`.)
 
 ### 6.5 Shield (gold star pickup)
 
