@@ -27,3 +27,23 @@ export function takeLoadoutResume(data, slotCount) {
   if (!r || typeof r !== 'object') return { slotIndex: 0 };
   return { slotIndex: clampIndex(r.slotIndex, slotCount) };
 }
+
+// AF-0153: Achievements carries its category tab, tile cursor and open detail
+// popup (read-only) through a resize restart. selectedIndex is re-clamped by
+// refresh() against the real tile count; the category is validated here.
+export function takeAchievementsResume(data, categoryCount) {
+  const r = data?.resumeUi;
+  if (data) delete data.resumeUi;
+  if (!r || typeof r !== 'object') return { categoryIndex: 0, selectedIndex: 0, popupOpen: false };
+  return {
+    categoryIndex: clampCategory(r.categoryIndex, categoryCount),
+    selectedIndex: clampIndex(r.selectedIndex, Number.MAX_SAFE_INTEGER),
+    popupOpen: r.popupOpen === true,
+  };
+}
+
+// Out-of-range categories reset to the first tab rather than clamping to the last.
+function clampCategory(value, count) {
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 0 && n < count ? n : 0;
+}
