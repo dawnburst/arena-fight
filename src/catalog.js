@@ -127,7 +127,7 @@ export const MODS = [
     name: 'Pocket Wallet',
     tier: 'common',
     price: 900,
-    description: '+20% coin drops.',
+    description: '+20% coins from kills and wave clears; not the boss reward coin.',
     apply: (ctx) => {
       ctx.coinDropMult *= 1.2;
     },
@@ -209,7 +209,8 @@ export const MODS = [
     name: 'Lucky Charm',
     tier: 'legendary',
     price: 15000,
-    description: '30% chance to double kill and wave-clear coins; gifts come 10% sooner.',
+    description:
+      '30% chance to double kill and wave-clear coins (not the boss reward); gifts come 10% sooner.',
     apply: (ctx) => {
       ctx.luckyChance = 0.3;
       ctx.giftRateMult *= 0.9; // shorter gift spawn delay => more frequent gifts
