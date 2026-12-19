@@ -25,6 +25,7 @@ export function aggregate(sessions) {
     if (!groups[key]) {
       groups[key] = {
         runs: 0,
+        errorRuns: 0,
         waves: [],
         scores: [],
         gameMs: [],
@@ -40,20 +41,26 @@ export function aggregate(sessions) {
     g.bossHits.push(r.bossHits);
     g.timelines.push(r.damageTimeline);
     g.runs += 1;
-    g.waves.push(r.waveReached);
-    g.scores.push(r.score);
-    g.gameMs.push(r.gameMs);
+    // A session that errored has no real wave, score or duration (boot errors
+    // read as wave 0); keep it out of those stats and count it separately.
+    if (r.endReason === 'error') g.errorRuns += 1;
+    else {
+      g.waves.push(r.waveReached);
+      g.scores.push(r.score);
+      g.gameMs.push(r.gameMs);
+    }
     g.endReasons[r.endReason] = (g.endReasons[r.endReason] || 0) + 1;
     if (r.deathCause) g.deathCauses[r.deathCause] = (g.deathCauses[r.deathCause] || 0) + 1;
     addInto(g.damageBySource, r.damageBySource);
     addInto(g.killsByType, r.killsByType);
   }
   for (const g of Object.values(groups)) {
-    g.waveMedian = median(g.waves);
-    g.waveMin = Math.min(...g.waves);
-    g.waveMax = Math.max(...g.waves);
-    g.scoreMedian = median(g.scores);
-    g.gameMinutesMedian = Math.round(median(g.gameMs) / 600) / 100;
+    const any = g.waves.length > 0; // null (shown as "—") when every session errored
+    g.waveMedian = any ? median(g.waves) : null;
+    g.waveMin = any ? Math.min(...g.waves) : null;
+    g.waveMax = any ? Math.max(...g.waves) : null;
+    g.scoreMedian = any ? median(g.scores) : null;
+    g.gameMinutesMedian = any ? Math.round(median(g.gameMs) / 600) / 100 : null;
     g.bossHits = summarizeBossHits(g.bossHits.map((bossHits) => ({ bossHits })));
     g.bossTimeline = summarizeBossTimeline(g.timelines);
     delete g.timelines;
@@ -180,8 +187,10 @@ export function summaryMarkdown(report, comparison) {
   L.push('| Group | Runs | Wave med (min–max) | Score med | Game min | End | Death causes |');
   L.push('|---|---|---|---|---|---|---|');
   for (const [k, g] of Object.entries(report.groups)) {
+    const runs = g.errorRuns > 0 ? `${g.runs} (${g.errorRuns} error)` : `${g.runs}`;
+    const wave = g.waveMedian == null ? '—' : `${g.waveMedian} (${g.waveMin}–${g.waveMax})`;
     L.push(
-      `| ${k} | ${g.runs} | ${g.waveMedian} (${g.waveMin}–${g.waveMax}) | ${g.scoreMedian} | ${g.gameMinutesMedian} | ${fmtMap(g.endReasons)} | ${fmtMap(g.deathCauses)} |`,
+      `| ${k} | ${runs} | ${wave} | ${g.scoreMedian ?? '—'} | ${g.gameMinutesMedian ?? '—'} | ${fmtMap(g.endReasons)} | ${fmtMap(g.deathCauses)} |`,
     );
   }
   L.push('', '### Damage taken by source', '');
