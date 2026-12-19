@@ -12,9 +12,9 @@ Rules: `docs/autodev/DESIGN.md` §7.
 |----|------|-------|--------|-------|-------|-----|----|
 | AF-0169 | tech | Status line: write one usage cache per session so the gate can take the maximum | needs-owner | — | owner | P2 | — |
 | AF-0168 | bug | Usage gate: keep the highest reading per window so a stale session cannot lower it | done | 19 | auto | P2 | #461 |
-| AF-0167 | ux | Phoenix text omits the 1 HP revive and the 5-hit shield cap | in-review | 19 | auto | P3 | — |
+| AF-0167 | ux | Phoenix text omits the 1 HP revive and the 5-hit shield cap | done | 19 | auto | P3 | #463 |
 | AF-0166 | ux | Eggs can spawn under the touch controls | rejected | 18 | — | — | — |
-| AF-0165 | bug | Pocket Wallet and Lucky Charm texts imply they boost the boss coin; they do not | in-review | 20 | auto | P3 | — |
+| AF-0165 | bug | Pocket Wallet and Lucky Charm texts imply they boost the boss coin; they do not | done | 20 | auto | P3 | #463 |
 | AF-0164 | bug | Fire cadence rounds up to the frame step: Quick Draw does nothing for Beam and Rapid at 60 Hz | approved | 19 | owner | P2 | — |
 | AF-0163 | bug | A gifted Steel Plate adds only an empty heart | approved | 20 | owner | P3 | — |
 | AF-0162 | bug | Sniper laser never hits boss weak points (and its hit spark draws on the player) | needs-owner | 15 | owner | P3 | — |
