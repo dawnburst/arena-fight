@@ -95,9 +95,13 @@ export function compareToBaseline(current, baseline) {
       failures.push(`${b.label}: errors ${JSON.stringify(c.errors.slice(0, 2))}`);
     if (c.endReason === 'stuck' || c.endReason === 'error')
       failures.push(`${b.label}: ${c.endReason}`);
-    if (Math.abs(c.waveReached - b.waveReached) > tol.waveReached) {
+    if (b.endReason && c.endReason !== b.endReason)
+      failures.push(`${b.label}: endReason ${c.endReason} vs baseline ${b.endReason}`);
+    // A run that hit the wave cap must hit it at exactly the same wave.
+    const waveTol = b.endReason === 'maxWave' ? 0 : tol.waveReached;
+    if (Math.abs(c.waveReached - b.waveReached) > waveTol) {
       failures.push(
-        `${b.label}: waveReached ${c.waveReached} vs baseline ${b.waveReached} (±${tol.waveReached})`,
+        `${b.label}: waveReached ${c.waveReached} vs baseline ${b.waveReached} (±${waveTol})`,
       );
     }
     if (b.gameMs > 0 && Math.abs(c.gameMs - b.gameMs) / b.gameMs > tol.gameMsFraction) {
