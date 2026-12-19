@@ -14,7 +14,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0173 | bug | Boss bar is a fixed 560 px and covers Combo and MENU on narrow touch canvases | approved | 21 | auto | P3 | — |
 | AF-0172 | bug | Touch MENU can pause the game during the death delay; RESTART and QUIT then do nothing | done | 21 | auto | P1 | #466 |
 | AF-0171 | bug | RESTART RUN drops startWave and restarts a tutorial as a normal run | rejected | — | — | — | — |
-| AF-0170 | bug | Pause menu: the Space that resumes also dashes, and a held Enter repeats pause actions | in-review | 21 | auto | P2 | — |
+| AF-0170 | bug | Pause menu: the Space that resumes also dashes, and a held Enter repeats pause actions | done | 21 | auto | P2 | #467 |
 | AF-0169 | tech | Status line: write one usage cache per session so the gate can take the maximum | needs-owner | — | owner | P2 | — |
 | AF-0168 | bug | Usage gate: keep the highest reading per window so a stale session cannot lower it | done | 19 | auto | P2 | #461 |
 | AF-0167 | ux | Phoenix text omits the 1 HP revive and the 5-hit shield cap | done | 19 | auto | P3 | #463 |
