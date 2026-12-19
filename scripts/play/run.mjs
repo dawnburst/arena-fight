@@ -114,7 +114,14 @@ export async function runPlay(o, { log = console.log } = {}) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
-  runPlay(parseArgs(process.argv.slice(2))).catch((err) => {
+  let options;
+  try {
+    options = parseArgs(process.argv.slice(2));
+  } catch (err) {
+    console.error(`play: ${err.message}`);
+    process.exit(1);
+  }
+  runPlay(options).catch((err) => {
     console.error(err);
     process.exit(1);
   });
