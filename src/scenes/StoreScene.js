@@ -315,13 +315,17 @@ export default class StoreScene extends Phaser.Scene {
   }
 
   onKey(event) {
+    // Held action keys must not re-fire on auto-repeat (AF-0154); arrows and Tab repeat.
+    const repeat = event.repeat === true;
     if (this.pendingBuy) {
+      if (repeat) return;
       if (event.key === 'y' || event.key === 'Y' || event.key === 'Enter') this.confirmBuy();
       else if (event.key === 'n' || event.key === 'N' || event.key === 'Escape')
         this.hideBuyConfirm();
       return;
     }
     if (this.confirmReset) {
+      if (repeat) return;
       if (event.key === 'y' || event.key === 'Y') {
         Save.reset();
         this.setResetPrompt(false);
@@ -332,10 +336,12 @@ export default class StoreScene extends Phaser.Scene {
       return;
     }
     if (event.key === 'b' || event.key === 'B' || event.key === 'Escape') {
+      if (repeat) return;
       this.back();
       return;
     }
     if (event.key === 'r' || event.key === 'R') {
+      if (repeat) return;
       this.setResetPrompt(true);
       return;
     }
@@ -353,6 +359,7 @@ export default class StoreScene extends Phaser.Scene {
       return;
     }
     if (event.key === 'Enter') {
+      if (repeat) return;
       this.tryBuy();
       return;
     }
