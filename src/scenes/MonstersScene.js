@@ -3,6 +3,7 @@ import { playSfx, preloadSfx } from '../audio.js';
 import { CFG } from '../config.js';
 import { ENEMY_BESTIARY, ENEMY_SPRITES } from '../enemies.js';
 import { gridMove } from '../gridNav.js';
+import { takeMonstersResume } from './resizeState.js';
 import { addTouchButton, isTouchMode, menuFont, sceneMenuScale } from './sceneUtils.js';
 
 const STYLE = {
@@ -83,13 +84,50 @@ export default class MonstersScene extends Phaser.Scene {
     this.input.keyboard.on('keydown', this.onKey, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.shutdown, this);
 
-    // Stateless grids: rebuild on a mobile rotate / fullscreen toggle.
-    this.onResize = () => this.scene.restart();
+    // Rebuild on a mobile rotate / fullscreen toggle, carrying the player's place.
+    this.onResize = () => this.scene.restart({ resumeUi: this.snapshotUi() });
     this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this);
 
     this.createTouchControls();
     this.setGridZones(this.bossGrid, false);
     this.refreshGrid(this.mainGrid);
+    this.restoreUi(
+      takeMonstersResume(
+        this.scene.settings.data,
+        this.mainGrid.entries.length,
+        this.bossGrid.entries.length,
+        {
+          regular: REGULAR_MONSTERS.map((e) => e.id),
+          boss: BOSS_MONSTERS.map((e) => e.id),
+        },
+      ),
+    );
+  }
+
+  // AF-0158: the player's place, for a resize restart or a DEMO round trip.
+  snapshotUi() {
+    return {
+      mode: this.mode,
+      mainIndex: this.mainGrid.index,
+      bossIndex: this.bossGrid.index,
+      detailId: this.mode === 'detail' ? this.detailEntry?.id : null,
+      detailReturn: this.detailReturn,
+    };
+  }
+
+  // Silent restore (no UI sounds); the validated state comes from takeMonstersResume.
+  restoreUi(ui) {
+    this.mainGrid.index = ui.mainIndex;
+    this.bossGrid.index = ui.bossIndex;
+    if (ui.mode === 'bossGallery') this.showBossGallery();
+    else if (ui.mode === 'detail') {
+      const entry = ENEMY_BESTIARY.find((e) => e.id === ui.detailId);
+      this.detailReturn = ui.detailReturn;
+      this.activeGrid = ui.detailReturn === 'bossGallery' ? this.bossGrid : this.mainGrid;
+      this.refreshGrid(this.mainGrid);
+      this.refreshGrid(this.bossGrid);
+      this.openDetail(entry, ui.detailReturn, true);
+    } else this.refreshGrid(this.mainGrid);
   }
 
   // Touch BACK: cards already tap to inspect and the detail screen has a tappable
@@ -299,6 +337,7 @@ export default class MonstersScene extends Phaser.Scene {
       demo: true,
       demoEnemyId: enemy.id,
       returnScene: 'MonstersScene',
+      returnData: { resumeUi: this.snapshotUi() },
     });
   }
 
@@ -314,8 +353,9 @@ export default class MonstersScene extends Phaser.Scene {
     }
 
     if (this.mode === 'detail') {
-      if (k === 'b' || event.key === 'Escape') this.back();
-      else if (
+      if (k === 'b' || event.key === 'Escape') {
+        if (!event.repeat) this.back();
+      } else if (
         !event.repeat &&
         (event.key === 'Enter' || event.key === ' ' || event.code === 'Space')
       )
@@ -323,8 +363,9 @@ export default class MonstersScene extends Phaser.Scene {
       return;
     }
 
-    if (k === 'b' || event.key === 'Escape') this.back();
-    else if (event.key === 'ArrowLeft') this.selectActive('left');
+    if (k === 'b' || event.key === 'Escape') {
+      if (!event.repeat) this.back();
+    } else if (event.key === 'ArrowLeft') this.selectActive('left');
     else if (event.key === 'ArrowRight') this.selectActive('right');
     else if (event.key === 'ArrowUp') this.selectActive('up');
     else if (event.key === 'ArrowDown') this.selectActive('down');
@@ -366,6 +407,7 @@ export default class MonstersScene extends Phaser.Scene {
   activate(grid, index) {
     const entry = grid.entries[index];
     if (!entry) return;
+    grid.index = index;
     if (entry.bossesTile) this.openBossGallery();
     else this.openDetail(entry, this.mode);
   }
@@ -376,8 +418,8 @@ export default class MonstersScene extends Phaser.Scene {
     this.showBossGallery();
   }
 
-  openDetail(entry, fromMode) {
-    playSfx(this, 'uiConfirm');
+  openDetail(entry, fromMode, silent = false) {
+    if (!silent) playSfx(this, 'uiConfirm');
     this.detailEntry = entry;
     this.detailReturn = fromMode === 'bossGallery' ? 'bossGallery' : 'gallery';
     this.mode = 'detail';

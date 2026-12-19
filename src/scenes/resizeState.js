@@ -42,6 +42,47 @@ export function takeAchievementsResume(data, categoryCount) {
   };
 }
 
+// AF-0158: Monsters carries its screen (main grid, BOSSES grid or a detail
+// view), both grid cursors and the open entry through a resize restart and a
+// DEMO round trip. Anything stale or malformed resets the whole state to the
+// main grid at card 0 rather than half-restoring it.
+export const MONSTERS_MODES = ['gallery', 'bossGallery', 'detail'];
+
+const monstersDefault = () => ({
+  mode: 'gallery',
+  mainIndex: 0,
+  bossIndex: 0,
+  detailId: null,
+  detailReturn: 'gallery',
+});
+
+const inRange = (v, count) => Number.isInteger(v) && v >= 0 && v < count;
+
+// detailIds: { regular: string[], boss: string[] } of the valid ids per grid.
+export function takeMonstersResume(data, mainCount, bossCount, detailIds) {
+  const r = data?.resumeUi;
+  if (data) delete data.resumeUi;
+  if (!r || typeof r !== 'object') return monstersDefault();
+  if (!MONSTERS_MODES.includes(r.mode)) return monstersDefault();
+  if (!inRange(r.mainIndex, mainCount) || !inRange(r.bossIndex, bossCount)) {
+    return monstersDefault();
+  }
+  const out = {
+    ...monstersDefault(),
+    mode: r.mode,
+    mainIndex: r.mainIndex,
+    bossIndex: r.bossIndex,
+  };
+  if (r.mode === 'detail') {
+    const from = r.detailReturn === 'bossGallery' ? 'bossGallery' : 'gallery';
+    const ids = from === 'bossGallery' ? detailIds?.boss : detailIds?.regular;
+    if (typeof r.detailId !== 'string' || !ids?.includes(r.detailId)) return monstersDefault();
+    out.detailId = r.detailId;
+    out.detailReturn = from;
+  }
+  return out;
+}
+
 // Out-of-range categories reset to the first tab rather than clamping to the last.
 function clampCategory(value, count) {
   const n = Number(value);
