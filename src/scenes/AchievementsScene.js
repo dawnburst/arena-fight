@@ -338,6 +338,8 @@ export default class AchievementsScene extends Phaser.Scene {
   onKey(event) {
     const k = event.key?.toLowerCase();
     if (this.popup) {
+      // Auto-repeat must not close the popup and then leave the scene (AF-0154).
+      if (event.repeat) return;
       if (k === 'escape' || k === 'b' || k === 'enter' || k === ' ') this.closeDetail();
       return;
     }
@@ -349,6 +351,8 @@ export default class AchievementsScene extends Phaser.Scene {
     else if (event.key === 'Tab') {
       event.preventDefault?.();
       this.setCategory(this.categoryIndex + (event.shiftKey ? -1 : 1));
+    } else if (event.repeat) {
+      // Action keys ignore auto-repeat (AF-0154); arrows and Tab above keep repeating.
     } else if (k === 'enter' || k === ' ') this.openDetail(this.selectedIndex);
     else if (k === 'escape' || k === 'b') this.back();
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k))

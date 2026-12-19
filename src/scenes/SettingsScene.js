@@ -142,7 +142,10 @@ export default class SettingsScene extends Phaser.Scene {
   }
 
   onKey(event) {
+    // Held action keys must not re-fire on auto-repeat (AF-0154); arrows and volume keys repeat.
+    const repeat = event.repeat === true;
     if (event.key === 'b' || event.key === 'B' || event.key === 'Escape') {
+      if (repeat) return;
       playSfx(this, 'uiCancel');
       this.scene.start('MainMenuScene');
       return;
@@ -159,26 +162,31 @@ export default class SettingsScene extends Phaser.Scene {
     }
     if (event.key === 'Enter' || event.key === ' ' || event.code === 'Space') {
       event.preventDefault?.();
+      if (repeat) return;
       this.applySelection(this.selectedIndex);
       return;
     }
     if (event.key === 'm' || event.key === 'M') {
       event.preventDefault?.();
+      if (repeat) return;
       this.toggleMusic();
       return;
     }
     if (event.key === 's' || event.key === 'S') {
       event.preventDefault?.();
+      if (repeat) return;
       this.toggleSfx();
       return;
     }
     if (event.key === 't' || event.key === 'T') {
       event.preventDefault?.();
+      if (repeat) return;
       this.cycleTouchControls();
       return;
     }
     if (event.key === 'f' || event.key === 'F') {
       event.preventDefault?.();
+      if (repeat) return;
       this.toggleFullscreenSetting();
       return;
     }
