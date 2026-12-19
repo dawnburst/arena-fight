@@ -1746,13 +1746,19 @@ export default class GameScene extends Phaser.Scene {
 
     const dmg = this.weaponDef.fire.bulletMods?.damage || 1;
     const pad = CFG.bullet.radius + 4;
+    let hitAny = false;
     const targets = this.enemies.getChildren().slice();
     for (const enemy of targets) {
       if (!enemy.active) continue;
       const r = (enemy.body?.radius ? enemy.body.radius : 12) + pad;
       if (this.pointToSegmentDistance(enemy.x, enemy.y, px, py, ex, ey) <= r) {
-        this.damageEnemy(enemy, px, py, dmg);
+        if (this.damageEnemy(enemy, px, py, dmg) > 0) hitAny = true;
       }
+    }
+    // One shot per laser; one hit if any target took damage (piercing counts once).
+    if (!this.demo) {
+      this.runStats.shotsFired += 1;
+      if (hitAny) this.runStats.shotsHit += 1;
     }
     this.maybeStartNextWave();
 
