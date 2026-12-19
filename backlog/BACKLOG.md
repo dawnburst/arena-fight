@@ -12,7 +12,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 |----|------|-------|--------|-------|-------|-----|----|
 | AF-0177 | tech | Deduplicate damagePlayer and onPlayerHitEnemy | rejected | 13 | — | — | — |
 | AF-0176 | tech | Flaky e2e: pauseTweens resumes and probes in two round-trips | approved | 19 | auto | P3 | — |
-| AF-0175 | bug | Holding F in game toggles fullscreen on every key repeat | approved | 21 | auto | P3 | — |
+| AF-0175 | bug | Holding F in game toggles fullscreen on every key repeat | in-review | 21 | auto | P3 | — |
 | AF-0174 | ux | Boss body and shield hits, and the shield shatter, make no sound | done | 20 | auto | P2 | #468 |
 | AF-0173 | bug | Boss bar is a fixed 560 px and covers Combo and MENU on narrow touch canvases | done | 21 | auto | P3 | #469 |
 | AF-0172 | bug | Touch MENU can pause the game during the death delay; RESTART and QUIT then do nothing | done | 21 | auto | P1 | #466 |
