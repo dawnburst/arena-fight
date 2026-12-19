@@ -11,7 +11,7 @@ lastGreenSha: 75f25e7  # last main commit whose health run passed
 current: null               # { item, phase, attempt, branch } while an item is in flight
 openOwnerPRs: [398, 389, 421, 395, 434, 460, 464]            # PR numbers waiting for the owner (at 10, only auto items are built)
 failures: {}                # item → failed attempts
-autoMergedSinceLastRevert: 97
+autoMergedSinceLastRevert: 98
 lastDigestWeek: 2026-W51  # YYYY-Www
 flakyTests:                 # e2e specs that failed once then passed 3/3 (evidence for triage)
   - e2e/pauseTweens.spec.js "wave banner alpha is frozen across a pause and fades after resume" (failed once in a full-suite --repeat-each 3 on 2026-12-19 with a captured error, 0.059 vs 0.05: resume and probe are two round-trips; fixed by AF-0176 — resolved)
