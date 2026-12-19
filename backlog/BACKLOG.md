@@ -10,7 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
-| AF-0150 | bug | Settings FULLSCREEN toggle can save the opposite of what it does | in-review | 18 | auto | P3 | — |
+| AF-0150 | bug | Settings FULLSCREEN toggle can save the opposite of what it does | done | 18 | auto | P3 | #447 |
 | AF-0149 | ux | Dasher tint 0x2e7d32 renders near-black (Monsters card unreadable) | rejected | 17 | — | — | — |
 | AF-0148 | bug | Panda skin: repaint the 30 front and side frames without fur holes | approved | — | auto | P2 | — |
 | AF-0147 | bug | Panda skin shows its face when moving up: back-view frames | done | — | auto | P2 | #439 |
