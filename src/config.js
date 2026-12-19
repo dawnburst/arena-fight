@@ -254,6 +254,10 @@ export const CFG = {
   },
   boss: {
     everyNWaves: 10, // boss appears on waves 10, 20, 30, ...
+    // Flat score for a real boss kill, x floor(wave / everyNWaves), on top of the
+    // normal per-kill score and not multiplied by combo. Anchor: about one normal
+    // wave's score (a wave-10 pistol run is ~316,800 by wave 10).
+    scorePerTier: 30000,
     finalWave: 100, // The Annihilator (final boss) appears here; beyond it repeats, harder
     radius: 46, // visual body radius (large)
     hitRadius: 66, // physics overlap radius; covers the orbiting weak points
