@@ -115,3 +115,76 @@ test('Achievements keeps category, cursor and popup across a resize', async ({
   expect(await texts(page)).not.toContain('tap / B to close');
   await context.close();
 });
+
+// AF-0158: Monsters keeps its screen and cursor across a resize and a DEMO round trip.
+const press = async (page, key, n = 1) => {
+  for (let i = 0; i < n; i++) await page.keyboard.press(key);
+  await page.waitForTimeout(250);
+};
+const inScene = (page, s) => page.evaluate((k) => window.__arena.activeSceneKeys.includes(k), s);
+
+test('Monsters keeps the main grid cursor across a resize', async ({ browser, baseURL }) => {
+  const { context, page } = await boot(browser, baseURL);
+  await open(page, 'MonstersScene');
+  await press(page, 'ArrowRight', 6);
+  await resize(page, 334);
+  expect(await texts(page)).toContain('select a monster to inspect its power');
+  await press(page, 'Enter');
+  expect(await texts(page)).toContain('Poison Slime');
+  await context.close();
+});
+
+test('Monsters keeps BOSSES and a boss detail across a resize', async ({ browser, baseURL }) => {
+  const { context, page } = await boot(browser, baseURL);
+  await open(page, 'MonstersScene');
+  await press(page, 'ArrowDown', 2);
+  await press(page, 'ArrowRight', 3);
+  await press(page, 'Enter');
+  await press(page, 'ArrowRight', 2);
+  expect(await texts(page)).toContain('select a boss to inspect its power');
+  await resize(page, 334);
+  expect(await texts(page)).toContain('select a boss to inspect its power');
+  await press(page, 'Enter');
+  expect(await texts(page)).toContain('boss details');
+  const name = (await texts(page)).find((t) => t.startsWith('The '));
+  await resize(page, 390);
+  expect(await texts(page)).toContain('boss details');
+  expect(await texts(page)).toContain(name);
+  await press(page, 'Escape');
+  expect(await texts(page)).toContain('select a boss to inspect its power');
+  await press(page, 'Enter');
+  expect(await texts(page)).toContain(name);
+  await press(page, 'Escape');
+  await press(page, 'Escape');
+  expect(await texts(page)).toContain('select a monster to inspect its power');
+  await press(page, 'Enter'); // BOSSES tile is still selected
+  expect(await texts(page)).toContain('select a boss to inspect its power');
+  await context.close();
+});
+
+test('Monsters keeps a monster detail across a resize and a DEMO round trip', async ({
+  browser,
+  baseURL,
+}) => {
+  const { context, page } = await boot(browser, baseURL);
+  await open(page, 'MonstersScene');
+  await press(page, 'ArrowRight');
+  await press(page, 'Enter');
+  expect(await texts(page)).toContain('Tank');
+  await resize(page, 334);
+  expect(await texts(page)).toContain('monster details');
+  expect(await texts(page)).toContain('Tank');
+  await press(page, 'Enter'); // DEMO
+  await page.waitForFunction(() => window.__arena.activeSceneKeys.includes('GameScene'));
+  await page.waitForTimeout(600);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => window.__arena.activeSceneKeys.includes('MonstersScene'));
+  await page.waitForTimeout(600);
+  expect(await inScene(page, 'GameScene')).toBe(false);
+  expect(await texts(page)).toContain('monster details');
+  expect(await texts(page)).toContain('Tank');
+  await press(page, 'Escape');
+  await press(page, 'Enter');
+  expect(await texts(page)).toContain('Tank');
+  await context.close();
+});
