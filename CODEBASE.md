@@ -145,7 +145,8 @@ controls: left stick moves, right stick aims and auto-fires, plus dash, pause, a
 a weapon-switch (SW) button that shows only with a two-weapon loadout. The game is landscape-only there — a "rotate your device"
 overlay shows and the game loop sleeps while held in portrait. Desktop/web is
 unchanged. Touch mode is auto-detected (`pointer: coarse`) and overridable in
-`SettingsScene` (Auto / On / Off, persisted as `Save.settings.touchControls`).
+`SettingsScene` (Auto / On / Off, persisted as `Save.settings.touchControls`);
+the value is latched at boot (`lockTouchModeAtBoot()`), so a change applies on reload.
 See `src/input/touchMode.js`, `src/input/touchControls.js`, and
 `src/input/orientationLock.js`.
 
