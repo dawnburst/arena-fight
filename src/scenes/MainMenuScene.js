@@ -514,6 +514,8 @@ export default class MainMenuScene extends Phaser.Scene {
       this.selectAction(this.actionIndex - 1);
     else if (event.key === 'ArrowDown' || event.key === 'ArrowRight')
       this.selectAction(this.actionIndex + 1);
+    // Auto-repeat from a key held at death must not trigger shortcuts (AF-0151).
+    else if (event.repeat) return;
     else if (event.key === 'Enter' || event.key === ' ' || event.code === 'Space')
       this.activateAction(this.actionIndex);
     else if (k === 'n') this.scene.start('GameScene', { tutorial: false, startWave: 1 });
