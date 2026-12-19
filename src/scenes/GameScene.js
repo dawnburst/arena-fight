@@ -4595,6 +4595,10 @@ export default class GameScene extends Phaser.Scene {
   }
 
   togglePause() {
+    // AF-0172: the run is over (death delay) or already leaving; pausing would
+    // freeze the pending game-over transition under a PAUSED overlay. Un-pausing
+    // stays allowed so a run can never be left stuck paused.
+    if ((this.gameOver || this.leaving) && !this.paused) return;
     this.cancelSlowMo();
     this.paused = !this.paused;
     this.touch?.setPaused(this.paused);
