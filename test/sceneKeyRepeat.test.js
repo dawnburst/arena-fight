@@ -1,0 +1,194 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('phaser', () => ({
+  default: {
+    Scene: class {},
+    Scenes: { Events: {} },
+    Scale: { Events: {} },
+    Display: {},
+    Math: {
+      Wrap: (v, min, max) => ((((v - min) % (max - min)) + (max - min)) % (max - min)) + min,
+      Clamp: (v, min, max) => Math.min(max, Math.max(min, v)),
+    },
+  },
+}));
+vi.mock('../src/audio.js', () => ({
+  playSfx: vi.fn(),
+  preloadSfx: vi.fn(),
+  preloadMusic: vi.fn(),
+  syncMusic: vi.fn(),
+}));
+
+const { default: SettingsScene } = await import('../src/scenes/SettingsScene.js');
+const { default: AchievementsScene } = await import('../src/scenes/AchievementsScene.js');
+const { default: StoreScene } = await import('../src/scenes/StoreScene.js');
+
+const key = (props, repeat = false) => ({ preventDefault: vi.fn(), repeat, ...props });
+
+function stub(scene, names) {
+  for (const n of names) scene[n] = vi.fn();
+}
+
+describe('SettingsScene.onKey key repeat (AF-0154)', () => {
+  let scene;
+  beforeEach(() => {
+    scene = new SettingsScene();
+    scene.selectedIndex = 0;
+    scene.scene = { start: vi.fn() };
+    stub(scene, [
+      'toggleMusic',
+      'toggleSfx',
+      'cycleTouchControls',
+      'toggleFullscreenSetting',
+      'applySelection',
+      'select',
+      'setSfxVolume',
+      'setMusicVolume',
+    ]);
+  });
+
+  it.each([
+    ['m', 'toggleMusic'],
+    ['s', 'toggleSfx'],
+    ['t', 'cycleTouchControls'],
+    ['f', 'toggleFullscreenSetting'],
+    ['Enter', 'applySelection'],
+    [' ', 'applySelection'],
+  ])('%s fires once, repeats ignored', (k, method) => {
+    scene.onKey(key({ key: k }));
+    scene.onKey(key({ key: k }, true));
+    scene.onKey(key({ key: k }, true));
+    expect(scene[method]).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['b', 'Escape'])('%s repeat does not leave the scene', (k) => {
+    scene.onKey(key({ key: k }, true));
+    expect(scene.scene.start).not.toHaveBeenCalled();
+    scene.onKey(key({ key: k }));
+    expect(scene.scene.start).toHaveBeenCalledTimes(1);
+  });
+
+  it('arrow repeats still move the selection', () => {
+    scene.onKey(key({ key: 'ArrowDown' }, true));
+    expect(scene.select).toHaveBeenCalledWith(1);
+  });
+
+  it('volume key repeats still change the volume', () => {
+    scene.onKey(key({ key: '=' }, true));
+    scene.onKey(key({ key: '-' }, true));
+    expect(scene.setMusicVolume.mock.calls.length + scene.setSfxVolume.mock.calls.length).toBe(2);
+  });
+});
+
+describe('AchievementsScene.onKey key repeat (AF-0154)', () => {
+  let scene;
+  beforeEach(() => {
+    scene = new AchievementsScene();
+    scene.popup = null;
+    scene.selectedIndex = 0;
+    scene.categoryIndex = 0;
+    scene.scene = { start: vi.fn(), settings: { data: {} } };
+    stub(scene, ['openDetail', 'back', 'moveSelection', 'setCategory']);
+    scene.closeDetail = vi.fn(() => {
+      scene.popup = null;
+    });
+    scene.currentTiers = () => [1, 2, 3];
+  });
+
+  it('Enter opens once; an Enter repeat is ignored', () => {
+    scene.onKey(key({ key: 'Enter' }));
+    scene.onKey(key({ key: 'Enter' }, true));
+    expect(scene.openDetail).toHaveBeenCalledTimes(1);
+  });
+
+  it('an Enter repeat with the popup open leaves it open', () => {
+    scene.popup = {};
+    scene.onKey(key({ key: 'Enter' }, true));
+    expect(scene.closeDetail).not.toHaveBeenCalled();
+  });
+
+  it('Escape closes the popup once and a repeat does not call back()', () => {
+    scene.popup = {};
+    scene.onKey(key({ key: 'Escape' }));
+    scene.onKey(key({ key: 'Escape' }, true));
+    expect(scene.closeDetail).toHaveBeenCalledTimes(1);
+    expect(scene.back).not.toHaveBeenCalled();
+  });
+
+  it.each(['Escape', 'b'])('%s repeat does not call back()', (k) => {
+    scene.onKey(key({ key: k }, true));
+    expect(scene.back).not.toHaveBeenCalled();
+    scene.onKey(key({ key: k }));
+    expect(scene.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('arrow and Tab repeats still navigate', () => {
+    scene.onKey(key({ key: 'ArrowRight' }, true));
+    scene.onKey(key({ key: 'ArrowDown' }, true));
+    scene.onKey(key({ key: 'Tab' }, true));
+    expect(scene.moveSelection).toHaveBeenCalledTimes(2);
+    expect(scene.setCategory).toHaveBeenCalledWith(1);
+  });
+});
+
+describe('StoreScene.onKey key repeat (AF-0154)', () => {
+  let scene;
+  beforeEach(() => {
+    scene = new StoreScene();
+    scene.pendingBuy = null;
+    scene.confirmReset = false;
+    scene.scene = { start: vi.fn() };
+    stub(scene, [
+      'tryBuy',
+      'back',
+      'setResetPrompt',
+      'confirmBuy',
+      'hideBuyConfirm',
+      'moveSelection',
+      'switchTab',
+      'refresh',
+    ]);
+  });
+
+  it('Enter calls tryBuy once; repeats ignored', () => {
+    scene.onKey(key({ key: 'Enter' }));
+    scene.onKey(key({ key: 'Enter' }, true));
+    expect(scene.tryBuy).toHaveBeenCalledTimes(1);
+  });
+
+  it('R and B/Escape ignore repeats', () => {
+    for (const k of ['r', 'R', 'b', 'B', 'Escape']) scene.onKey(key({ key: k }, true));
+    expect(scene.setResetPrompt).not.toHaveBeenCalled();
+    expect(scene.back).not.toHaveBeenCalled();
+    scene.onKey(key({ key: 'r' }));
+    scene.onKey(key({ key: 'Escape' }));
+    expect(scene.setResetPrompt).toHaveBeenCalledTimes(1);
+    expect(scene.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('buy prompt keys ignore repeats', () => {
+    scene.pendingBuy = {};
+    for (const k of ['y', 'Y', 'Enter', 'n', 'N', 'Escape']) scene.onKey(key({ key: k }, true));
+    expect(scene.confirmBuy).not.toHaveBeenCalled();
+    expect(scene.hideBuyConfirm).not.toHaveBeenCalled();
+    scene.onKey(key({ key: 'y' }));
+    scene.onKey(key({ key: 'n' }));
+    expect(scene.confirmBuy).toHaveBeenCalledTimes(1);
+    expect(scene.hideBuyConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it('reset prompt keys ignore repeats', () => {
+    scene.confirmReset = true;
+    for (const k of ['y', 'Y', 'n', 'N', 'Escape']) scene.onKey(key({ key: k }, true));
+    expect(scene.setResetPrompt).not.toHaveBeenCalled();
+    scene.onKey(key({ key: 'n' }));
+    expect(scene.setResetPrompt).toHaveBeenCalledWith(false);
+  });
+
+  it('arrow and Tab repeats still navigate', () => {
+    scene.onKey(key({ key: 'ArrowDown' }, true));
+    scene.onKey(key({ key: 'Tab' }, true));
+    expect(scene.moveSelection).toHaveBeenCalledWith(1);
+    expect(scene.switchTab).toHaveBeenCalledWith(1);
+  });
+});
