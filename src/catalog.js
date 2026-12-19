@@ -221,7 +221,7 @@ export const MODS = [
     name: 'Phoenix',
     tier: 'legendary',
     price: 18000,
-    description: 'Revive once per run: a blast destroys nearby enemies, plus a 20s shield.',
+    description: 'Revive once per run at 1 HP: blast clears nearby foes; shield for 20s or 5 hits.',
     apply: (ctx) => {
       ctx.phoenixCharges += 1;
     },

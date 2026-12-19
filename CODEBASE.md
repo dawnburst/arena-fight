@@ -525,7 +525,7 @@ Behavior notes:
 | `eagle-eye` | Eagle Eye | epic | 6800 | bullet speed and lifetime ×1.25 (Shotgun/Beam: speed only, fixed lifetime; no effect on Sniper) |
 | `glass-cannon` | Glass Cannon | epic | 8000 | −1 max HP, `fireRateMult *= 1/1.4` |
 | `lucky-charm` | Lucky Charm | legendary | 15000 | `luckyChance = 0.3` (double kill and wave-clear coins, not the boss reward), `giftRateMult *= 0.9` |
-| `phoenix` | Phoenix | legendary | 18000 | `phoenixCharges += 1` (revive + blast + shield) |
+| `phoenix` | Phoenix | legendary | 18000 | `phoenixCharges += 1` (revive at 1 HP + blast + shield for 20s or 5 hits) |
 
 Mods on the same field stack multiplicatively; the loadout disallows the same mod twice. `magnetRangeMult` remains in the context but no mod uses it now.
 
