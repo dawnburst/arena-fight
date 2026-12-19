@@ -227,7 +227,9 @@ export default class MainMenuScene extends Phaser.Scene {
   createGameOverDetails(style) {
     const data = this.gameOverData;
     const summary = data.summary || {};
-    const walletSaved = data.walletSaved ?? Save.get().wallet;
+    // Live balance, not the death-time snapshot: Store/Loadout hand the game-over
+    // data back, so a snapshot would go stale after a purchase or reset.
+    const wallet = Save.get().wallet;
 
     this.add.text(62, 158, 'GAME OVER', {
       ...style,
@@ -298,7 +300,7 @@ export default class MainMenuScene extends Phaser.Scene {
         color: '#d7c4f5',
       },
     );
-    this.add.text(62, this.scale.height - 66, `Wallet saved: ${walletSaved}`, {
+    this.add.text(62, this.scale.height - 66, `Wallet: ${wallet}`, {
       ...style,
       fontSize: '14px',
       color: '#d0d0d0',
