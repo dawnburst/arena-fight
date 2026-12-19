@@ -82,3 +82,36 @@ test('fresh entry opens at the defaults after visiting another tab', async ({
   expect(marked).toContain('WEAPON 1');
   await context.close();
 });
+
+// AF-0153: Achievements keeps its category, cursor and open popup on a resize.
+test('Achievements keeps category, cursor and popup across a resize', async ({
+  browser,
+  baseURL,
+}) => {
+  const { context, page } = await boot(browser, baseURL);
+  await open(page, 'AchievementsScene');
+  await page.keyboard.press('Tab');
+  await page.waitForTimeout(200);
+  expect(await texts(page)).toContain('[ Progression ]');
+  const tiles = async () => (await texts(page)).filter((t) => !t.startsWith('[')).join('|');
+  await resize(page, 334);
+  expect(await texts(page)).toContain('[ Progression ]');
+  const before = await tiles();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(200);
+  expect(await texts(page)).toContain('tap / B to close');
+  await resize(page, 390);
+  expect(await texts(page)).toContain('[ Progression ]');
+  expect(await texts(page)).toContain('tap / B to close');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  expect(await texts(page)).not.toContain('tap / B to close');
+  expect(await tiles()).toBe(before);
+  // Fresh entry after the resized visit opens at the defaults.
+  await open(page, 'AchievementsScene');
+  expect(await texts(page)).not.toContain('[ Progression ]');
+  expect(await texts(page)).not.toContain('tap / B to close');
+  await context.close();
+});
