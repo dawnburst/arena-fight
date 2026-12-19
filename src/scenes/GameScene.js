@@ -4614,6 +4614,9 @@ export default class GameScene extends Phaser.Scene {
       this.tweens.resumeAll();
       this.endFreeze();
       this.setPauseMenuVisible(false);
+      // AF-0170: a Space that activated RESUME (or was held through a P/Esc
+      // resume) is still a pending dash edge; consume it so it is not a dash.
+      Phaser.Input.Keyboard.JustDown(this.keys.dash);
     }
   }
 
@@ -5311,6 +5314,7 @@ export default class GameScene extends Phaser.Scene {
       (event.key === 'Enter' || event.key === ' ' || event.code === 'Space')
     ) {
       event.preventDefault?.();
+      if (event.repeat) return; // AF-0170: a held key must not ack twice
       this.acknowledgeTutorial();
       return;
     }
@@ -5346,6 +5350,7 @@ export default class GameScene extends Phaser.Scene {
       }
       if (event.key === 'Enter' || event.key === ' ' || event.code === 'Space') {
         event.preventDefault?.();
+        if (event.repeat) return; // AF-0170: a held Enter must not repeat actions
         this.activatePauseSelection();
         return;
       }
