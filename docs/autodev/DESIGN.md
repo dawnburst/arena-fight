@@ -449,6 +449,32 @@ exit 0
 Thresholds are constants at the top of the script (`WEEKLY_MAX_USED=50`,
 `FIVE_HOUR_MAX_USED=80`, `STALE_SEC=600`).
 
+**High-water merge (AF-0168).** Several Claude Code sessions overwrite the same
+cache, and a stale session can report a lower reading (or omit `five_hour`)
+with a fresh `capturedAt`. Before `evaluate()`, the pure
+`mergeHighWater(cache, state, now)` combines the cache with a remembered state
+`{ seven_day, five_hour }` of `{ used_percentage, resets_at }`, per window:
+
+- same `resets_at` → the higher reading wins;
+- later `resets_at` → the cache replaces the state (a new window, even if lower);
+- earlier `resets_at` than an unexpired state → the state is kept (a higher raw
+  reading still counts, under the state's later `resets_at`);
+- cache window absent → the state is used while its `resets_at` is in the future;
+- state `resets_at` ≤ now → dropped, so §6.1's absent-window-is-0 rule applies
+  after the merge.
+
+The merge only makes the gate stricter. The state lives in the git-ignored
+`.autodev/usage-high-water.json` of the checkout that runs the gate (override:
+`AUTODEV_USAGE_STATE`); deleting it resets the memory, e.g. after a plan change
+lowers the percentage mid-window.
+
+The effective reading is never below the raw one, so the gate can only get
+stricter. The state lives at `.autodev/usage-high-water.json` in the repo root
+(git-ignored; override with `AUTODEV_USAGE_STATE`), is written atomically (temp
+file + rename) and only from a fresh cache. A missing, corrupt or unwritable
+state file falls back to the plain gate; there is no new exit path. Nothing is
+written under `~/.claude`.
+
 ### 6.3 How the orchestrator uses it
 
 - On each wake, the orchestrator's first message triggers a status-line refresh;
