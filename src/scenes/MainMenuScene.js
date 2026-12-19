@@ -92,6 +92,20 @@ export default class MainMenuScene extends Phaser.Scene {
       fontSize: '54px',
       color: '#ffd54f',
     });
+    // A save from a newer build is left untouched; progress is session-only.
+    if (Save.isReadOnly()) {
+      this.add.text(
+        62,
+        30,
+        'Save from a newer version - progress this session will not be saved. Reload to update.',
+        {
+          ...style,
+          fontSize: '12px',
+          color: '#ffab40',
+          wordWrap: { width: Math.min(676, this.scale.width - 124) },
+        },
+      );
+    }
     if (this.gameOverData) {
       const cause = deathCauseLabel(this.gameOverData.cause);
       this.add.text(62, 132, cause ? `Killed by: ${cause}` : 'run ended', {

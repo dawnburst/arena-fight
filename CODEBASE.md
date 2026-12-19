@@ -418,6 +418,7 @@ The HUD's top-right "N left" bar tracks wave progress (hidden on boss waves).
 - Progress: `recordRun({ wave, score, coinsEarned, persistCoins = true, longestCombo, kills, bosses })` (updates stats; adds coins only if `persistCoins`), `unlockAchievements(ids)`, `markTutorialSeen` / `resetTutorial`, `getCheckpointWave` / `setCheckpointWave` (monotonic, boss-wave-validated, capped at `CFG.boss.finalWave`) / `resetCheckpoint`, `reset()`.
 
 Storage key `arenaFight.save.v1`; pre-migration backup `arenaFight.save.backup`.
+- `isReadOnly()`: true when the stored save is from a newer build (`version > CURRENT_VERSION`). `write()` then updates only the in-memory cache and never touches `arenaFight.save.v1`, so progress that session is lost on reload; `MainMenuScene` shows a one-line notice.
 
 ### 6.15 HUD
 
@@ -598,7 +599,7 @@ Defaults on first launch: `wallet 0`, `ownedWeapons ['pistol']`, `ownedMods []`,
 
 Migrations (`MIGRATIONS`, keyed by source version): `v1 → v2` two-slot `weapons` array; `v2 → v3` adds `progress`; `v3 → v4` remaps flat achievement ids to tiers (recomputed from stats); `v4 → v5` backfills skins; `v5 → v6` turns the old stored `fullscreen: false` default into `null` (device default; explicit `true` kept). `CURRENT_VERSION` is **6**.
 
-Resilience: corrupt JSON, a too-new `version`, or a missing migration → defaults with a `console.warn` (raw bytes backed up to `arenaFight.save.backup` before migrating). All known fields are deep-merged against defaults.
+Resilience: corrupt JSON, a non-object, or a missing/failed migration → defaults with a `console.warn`; the unreadable raw bytes are kept in `arenaFight.save.backup` (written before any migration; for corrupt/non-object saves **write-once**: an existing backup that still parses is never replaced). A too-new `version` → defaults in memory plus **read-only mode** (see `isReadOnly()`); the stored bytes are never overwritten. `Save.reset()` is unchanged (no backup). Nothing reads the backup back; restoring is manual. All known fields are deep-merged against defaults.
 
 Compatibility rule: the format is frozen at version 6 and grows only by adding optional fields (see `CLAUDE.md`, enforced by `test/saveCompat.test.js`), so an older open tab can read and rewrite a newer save without loss.
 
