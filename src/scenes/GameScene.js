@@ -3248,6 +3248,10 @@ export default class GameScene extends Phaser.Scene {
   }
 
   killBoss(boss) {
+    // Several hits in one frame (shotgun pellets, beam) can each see hp <= 0;
+    // the kill, its score bonus and runStats.bosses must happen once per boss.
+    if (boss.killed) return;
+    boss.killed = true;
     const ex = boss.x;
     const ey = boss.y;
     this.playBossDeathAnimation(boss);
@@ -4088,6 +4092,8 @@ export default class GameScene extends Phaser.Scene {
     } else if (type === 'boss') {
       playSfx(this, 'bossDefeat');
       this.payBossReward(x, y);
+      // Flat bonus on top of the per-kill score, never multiplied by combo.
+      this.score += CFG.boss.scorePerTier * Math.floor(this.wave / CFG.boss.everyNWaves);
       this.bossDeathBurst(x, y);
       if (CFG.boss.clearAddsOnBossDeath) this.clearBossAdds();
       this.clearBossProjectiles(CFG.boss.clearAddsOnBossDeath);
