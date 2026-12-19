@@ -3,7 +3,13 @@ import GameScene from '../src/scenes/GameScene.js';
 
 vi.mock('phaser', () => {
   class Scene {}
-  const stub = { Scene, Math: {}, Display: {}, Utils: {} };
+  const stub = {
+    Scene,
+    Math: {},
+    Display: {},
+    Utils: {},
+    Input: { Keyboard: { JustDown: () => false } },
+  };
   return { default: stub, ...stub };
 });
 vi.mock('../src/audio.js', () => ({
@@ -36,6 +42,7 @@ function makeScene() {
     physics: { pause: vi.fn(), resume: vi.fn() },
     tweens,
     touch: { setPaused: () => {} },
+    keys: { dash: {} },
     paused: false,
     gameOver: false,
     cheatPromptActive: false,
