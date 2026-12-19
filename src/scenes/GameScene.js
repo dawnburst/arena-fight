@@ -188,6 +188,7 @@ export default class GameScene extends Phaser.Scene {
     this.demo = !!data.demo;
     this.demoEnemyId = data.demoEnemyId || 'swarmer';
     this.demoReturn = data.returnScene || 'MonstersScene';
+    this.demoReturnData = data.returnData;
     // Tutorial mode: a real (waved) run where the player can't die and every
     // onboarding hint is forced. Distinct from `demo` (the Monsters sandbox,
     // which freezes wave progression and scoring).
@@ -1190,7 +1191,7 @@ export default class GameScene extends Phaser.Scene {
         label: 'MENU',
         fontSize: '14px',
         onClick: () => {
-          if (this.demo) this.scene.start(this.demoReturn);
+          if (this.demo) this.scene.start(this.demoReturn, this.demoReturnData);
           else this.togglePause();
         },
       });
@@ -1387,7 +1388,7 @@ export default class GameScene extends Phaser.Scene {
       this.touch?.consumePause()
     ) {
       if (this.demo) {
-        this.scene.start(this.demoReturn);
+        this.scene.start(this.demoReturn, this.demoReturnData);
         return;
       }
       if (this.tutorial) {
