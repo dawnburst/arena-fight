@@ -12,7 +12,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 |----|------|-------|--------|-------|-------|-----|----|
 | AF-0160 | ux | Mobile: the right-thumb controls cover the right edge of the arena | rejected | 12 | — | — | — |
 | AF-0159 | bug | The touch-controls setting half-applies before the reload its label asks for | approved | 20 | auto | P3 | — |
-| AF-0158 | bug | Monsters keeps your place across a resize and a demo, and a held Back steps one level | in-review | 19 | auto | P3 | — |
+| AF-0158 | bug | Monsters keeps your place across a resize and a demo, and a held Back steps one level | done | 19 | auto | P3 | #457 |
 | AF-0157 | bug | Pausing lets dash, i-frame, boss-telegraph and enemy-fire deadlines run out | rejected | 13 | — | — | — |
 | AF-0156 | bug | Pausing longer than the coin lifetime deletes the floor coins | done | 20 | auto | P3 | #456 |
 | AF-0155 | bug | Music goes silent after a same-scene restart during a track crossfade | done | 19 | auto | P3 | #454 |
