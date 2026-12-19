@@ -95,6 +95,14 @@ const weaponHeldKey = (id) => `weapon-held-${id}`;
 const OVERLORD_MISSILE_KEY = 'boss-overlord-missile';
 const OVERLORD_MISSILE_PATH = assetPath('assets/enemies/boss/overlord/overlord_missile.png');
 
+// Boss bar width for a canvas `w` px wide: CFG.boss.bar.width, shrunk (centred)
+// so the bar plus its 3 px frame keeps `sideClearance` px free each side for the
+// touch MENU button and the right-aligned Combo / "N left" text.
+function bossBarWidth(w) {
+  const bar = CFG.boss.bar;
+  return Math.max(0, Math.min(bar.width, w - 2 * (bar.sideClearance + 3)));
+}
+
 export default class GameScene extends Phaser.Scene {
   constructor() {
     super('GameScene');
@@ -1107,24 +1115,25 @@ export default class GameScene extends Phaser.Scene {
     this.createLoadoutIcons(style);
 
     const bar = CFG.boss.bar;
-    const barLeft = bar.x - bar.width / 2;
+    const barW = bossBarWidth(this.arenaW);
+    const barLeft = this.arenaW / 2 - barW / 2;
     this.bossBarBg = this.add
-      .rectangle(bar.x, bar.y, bar.width + 6, bar.height + 6, 0x000000, 0.6)
+      .rectangle(this.arenaW / 2, bar.y, barW + 6, bar.height + 6, 0x000000, 0.6)
       .setStrokeStyle(2, 0xffffff, 0.5)
       .setDepth(20)
       .setVisible(false);
     this.bossHpFill = this.add
-      .rectangle(barLeft, bar.y, bar.width, bar.height, 0xd32f2f)
+      .rectangle(barLeft, bar.y, barW, bar.height, 0xd32f2f)
       .setOrigin(0, 0.5)
       .setDepth(21)
       .setVisible(false);
     this.bossShieldFill = this.add
-      .rectangle(barLeft, bar.y - bar.height / 2 - 4, bar.width, 5, CFG.boss.shieldColor)
+      .rectangle(barLeft, bar.y - bar.height / 2 - 4, barW, 5, CFG.boss.shieldColor)
       .setOrigin(0, 0.5)
       .setDepth(21)
       .setVisible(false);
     this.bossName = this.add
-      .text(bar.x, bar.nameY, '', {
+      .text(this.arenaW / 2, bar.nameY, '', {
         ...style,
         fontSize: '18px',
         color: '#ff5252',
@@ -1136,7 +1145,7 @@ export default class GameScene extends Phaser.Scene {
       .setDepth(21)
       .setVisible(false);
     this.bossPips = this.add
-      .text(bar.x + bar.width / 2, bar.nameY, '', {
+      .text(this.arenaW / 2 + barW / 2, bar.nameY, '', {
         ...style,
         fontSize: '13px',
         color: '#ffd54f',
@@ -1345,12 +1354,14 @@ export default class GameScene extends Phaser.Scene {
     this.tutObjective?.setPosition(w / 2, h - 96);
 
     const bar = CFG.boss.bar;
-    const barLeft = w / 2 - bar.width / 2;
-    this.bossBarBg?.setPosition(w / 2, bar.y);
-    this.bossHpFill?.setPosition(barLeft, bar.y);
-    this.bossShieldFill?.setPosition(barLeft, bar.y - bar.height / 2 - 4);
+    const barW = bossBarWidth(w);
+    const barLeft = w / 2 - barW / 2;
+    // Resize (not just move): the fills animate via scaleX of the base width.
+    this.bossBarBg?.setSize(barW + 6, bar.height + 6).setPosition(w / 2, bar.y);
+    this.bossHpFill?.setSize(barW, bar.height).setPosition(barLeft, bar.y);
+    this.bossShieldFill?.setSize(barW, 5).setPosition(barLeft, bar.y - bar.height / 2 - 4);
     this.bossName?.setPosition(w / 2, bar.nameY);
-    this.bossPips?.setPosition(w / 2 + bar.width / 2, bar.nameY);
+    this.bossPips?.setPosition(w / 2 + barW / 2, bar.nameY);
 
     if (this.cheatBg) {
       this.cheatBg.setPosition(w / 2, h / 2);
