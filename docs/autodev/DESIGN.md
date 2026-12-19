@@ -329,6 +329,9 @@ Bots act on **game time** reported by the hook, so `--speed` doesn't change deci
   0-indexed: the HUD shows N + 1, so `boss-phase1` is "PHASE 2/3" (AF-0029).
 - `summary.md` — aggregates, **diff vs baseline**, anomaly list first
   (errors, stuck waves, fps p5 < 45, death-cause spikes, overlaps flagged by the crawler).
+  The Gameplay table leaves `endReason: error` sessions out of wave, score and minutes
+  stats (they still count in Runs, shown as `10 (1 error)`; an all-error group shows `—`);
+  `stuck` sessions still count (AF-0181).
 - `shots/` — screenshots at: each menu state, wave-start frames (waves 1/5/10, or
   `--start-wave N` with N > 1: N, N+4, N+9; AF-0039), each boss
   phase, every death, every anomaly. The death shot is taken at the moment of
