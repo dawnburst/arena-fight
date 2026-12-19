@@ -21,6 +21,7 @@ vi.mock('../src/audio.js', () => ({
 
 const { default: SettingsScene } = await import('../src/scenes/SettingsScene.js');
 const { default: AchievementsScene } = await import('../src/scenes/AchievementsScene.js');
+const { default: MonstersScene } = await import('../src/scenes/MonstersScene.js');
 const { default: StoreScene } = await import('../src/scenes/StoreScene.js');
 
 const key = (props, repeat = false) => ({ preventDefault: vi.fn(), repeat, ...props });
@@ -190,5 +191,31 @@ describe('StoreScene.onKey key repeat (AF-0154)', () => {
     scene.onKey(key({ key: 'Tab' }, true));
     expect(scene.moveSelection).toHaveBeenCalledWith(1);
     expect(scene.switchTab).toHaveBeenCalledWith(1);
+  });
+});
+
+describe('MonstersScene.onKey key repeat (AF-0158)', () => {
+  let scene;
+  beforeEach(() => {
+    scene = new MonstersScene();
+    scene.back = vi.fn();
+    scene.openDemo = vi.fn();
+    scene.selectActive = vi.fn();
+  });
+
+  it.each(['gallery', 'bossGallery', 'detail'])('%s: B/Escape repeats do nothing', (mode) => {
+    scene.mode = mode;
+    ['b', 'Escape'].forEach((k, i) => {
+      scene.onKey(key({ key: k }, true));
+      expect(scene.back).toHaveBeenCalledTimes(i);
+      scene.onKey(key({ key: k }));
+      expect(scene.back).toHaveBeenCalledTimes(i + 1);
+    });
+  });
+
+  it('arrow repeats still move the cursor', () => {
+    scene.mode = 'gallery';
+    scene.onKey(key({ key: 'ArrowRight' }, true));
+    expect(scene.selectActive).toHaveBeenCalledWith('right');
   });
 });
