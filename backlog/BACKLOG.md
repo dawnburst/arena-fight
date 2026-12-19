@@ -16,7 +16,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0184 | bug | Missing background texture fills the screen with Phaser's placeholder; resolveBackground accepts prototype keys | rejected | 16 | — | — | — |
 | AF-0183 | ux | Settings: the backdrop does not follow the chosen background | approved | 20 | auto | P3 | — |
 | AF-0182 | tech | Harness: reject an unknown bot, an unknown viewport and an empty seed list | approved | 19 | auto | P3 | — |
-| AF-0181 | tech | Harness: report wave stats count error sessions | approved | 19 | auto | P3 | — |
+| AF-0181 | tech | Harness: report wave stats count error sessions | in-review | 19 | auto | P3 | — |
 | AF-0180 | tech | Harness: Ctrl-C or a timeout kill orphans the preview server | rejected | 15 | — | — | — |
 | AF-0179 | tech | Harness: a session never started spins forever (no wall-clock cap) | rejected | 18 | — | — | — |
 | AF-0178 | bug | Smoke gate never compares endReason, so an early death passes | done | 22 | auto | P2 | #474 |
