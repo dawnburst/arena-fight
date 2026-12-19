@@ -171,6 +171,23 @@ export function requestFullscreenIfEnabled(scene) {
   }
 }
 
+// Move the real fullscreen state toward a just-saved preference (never away).
+// Call from a user-gesture handler.
+export function applyFullscreenPreference(scene, on) {
+  const scale = scene?.scale;
+  if (!scale) return;
+  try {
+    if (on && !scale.isFullscreen && scale.fullscreen?.available) {
+      scale.startFullscreen();
+      lockLandscape();
+    } else if (!on && scale.isFullscreen) {
+      scale.stopFullscreen();
+    }
+  } catch (_) {
+    /* fullscreen denied — ignore */
+  }
+}
+
 // Toggle fullscreen from a user-gesture handler.
 export function toggleFullscreen(scene) {
   if (!scene?.scale) return;
