@@ -233,6 +233,8 @@ export default class GameScene extends Phaser.Scene {
     this.tempMod = null;
     this.tempModEndsAt = 0;
     this.tempModHpDebt = 0; // HP the gift's max-HP penalty clamped away; refunded at expiry (AF-0084)
+    this.tempModHpBonus = 0; // HP a max-HP gift added; soaks hits first, removed at expiry (AF-0163)
+    this.tempModHpBase = 0; // HP the player had when that gift landed (expiry ceiling)
     this.tempPhoenixActive = false;
     this.computeRuntime();
     this.phoenixCharges = this.modStats.phoenixCharges;
@@ -4322,6 +4324,7 @@ export default class GameScene extends Phaser.Scene {
         this.phoenixCharges -= 1;
         this.player.hp = 1;
         this.tempModHpDebt = 0; // HP lost before a revive is never refunded
+        this.tempModHpBonus = 0;
         this.phoenixBlast();
         this.activateShield();
         this.showFloatingText(
@@ -4413,6 +4416,7 @@ export default class GameScene extends Phaser.Scene {
         this.phoenixCharges -= 1;
         this.player.hp = 1;
         this.tempModHpDebt = 0; // HP lost before a revive is never refunded
+        this.tempModHpBonus = 0;
         this.phoenixBlast();
         this.activateShield();
         this.showFloatingText(
@@ -4448,6 +4452,7 @@ export default class GameScene extends Phaser.Scene {
   endGame() {
     this.gameOver = true;
     this.tempModHpDebt = 0;
+    this.tempModHpBonus = 0;
     this.recordTestEvent('gameOver', {
       wave: this.wave,
       score: this.score,
@@ -5249,8 +5254,13 @@ export default class GameScene extends Phaser.Scene {
     this.tempMod = mod;
     this.tempModEndsAt = this.time.now + CFG.gift.durationMs;
     const hpBefore = this.player.hp;
+    const maxBefore = this.runtime.maxHp;
     this.computeRuntime(mod.id);
-    this.player.hp = Math.min(hpBefore, this.runtime.maxHp);
+    // A max-HP gift adds that many real HP; they soak hits first and expiry
+    // removes whatever is left, so the gift is never a permanent heal (AF-0163).
+    this.tempModHpBonus = Math.max(0, this.runtime.maxHp - maxBefore);
+    this.tempModHpBase = hpBefore;
+    this.player.hp = Math.min(hpBefore + this.tempModHpBonus, this.runtime.maxHp);
     this.tempModHpDebt = Math.max(0, hpBefore - this.player.hp);
     if (mod.id === 'phoenix') {
       this.phoenixCharges += 1;
@@ -5283,6 +5293,12 @@ export default class GameScene extends Phaser.Scene {
     // Give back only what the grant clamp removed, capped at the new max.
     this.player.hp = Math.min(this.player.hp + this.tempModHpDebt, this.runtime.maxHp);
     this.tempModHpDebt = 0;
+    if (this.tempModHpBonus > 0) {
+      // Hits taken ate the bonus first: only the unspent part is removed.
+      this.player.hp = Math.max(1, Math.min(this.player.hp, this.tempModHpBase));
+      this.tempModHpBonus = 0;
+    }
+    this.player.hp = Math.min(this.player.hp, this.runtime.maxHp);
     this.giftIcon.setVisible(false);
     this.giftHud.setVisible(false);
   }
@@ -5646,6 +5662,7 @@ export default class GameScene extends Phaser.Scene {
         weapon: this.weaponDef?.id,
         tempMod: this.tempMod?.id || null,
         tempModHpDebt: this.tempModHpDebt,
+        tempModHpBonus: this.tempModHpBonus,
         aim: this.aimAngle,
       },
       enemies,
