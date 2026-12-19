@@ -3338,44 +3338,50 @@ export default class GameScene extends Phaser.Scene {
     const px = this.player.sprite.x;
     const py = this.player.sprite.y;
     const now = this.time.now;
-    this.enemies.getChildren().forEach((enemy) => {
-      if (enemy.type === 'boss') {
-        this.updateBoss(enemy, px, py, now);
-        return;
-      }
-      if (enemy.type === 'missile') {
-        this.updateMissile(enemy, px, py, now);
-        return;
-      }
-      if (enemy.type === 'decoy') {
-        this.updateDecoy(enemy, px, py, now);
-        return;
-      }
-      this.faceEnemy(enemy, px < enemy.x);
-      if (enemy.type === 'dasher') {
-        this.updateDasher(enemy, px, py, now);
-      } else if (enemy.type === 'firecaster') {
-        this.updateFirecaster(enemy, px, py, now);
-      } else if (enemy.type === 'bomber') {
-        this.updateBomber(enemy, px, py, now);
-      } else if (enemy.type === 'healer') {
-        this.updateHealer(enemy, px, py, now);
-      } else if (enemy.type === 'summoner') {
-        this.updateSummoner(enemy, px, py, now);
-      } else if (enemy.type === 'shielded') {
-        this.updateShielded(enemy, px, py);
-      } else if (enemy.type === 'teleporter') {
-        this.updateTeleporter(enemy, px, py, now);
-      } else if (enemy.type === 'sniper') {
-        this.updateSniper(enemy, px, py, now);
-      } else if (enemy.type === 'egg') {
-        this.updateEgg(enemy, now);
-      } else if (enemy.type === 'slime') {
-        this.updateSlime(enemy, px, py, now);
-      } else {
-        this.chasePlayer(enemy, px, py, enemy.speed);
-      }
-    });
+    // Copy: an update can destroy enemies, and Phaser splices them out of the
+    // live array, which would skip the next entry.
+    this.enemies
+      .getChildren()
+      .slice()
+      .forEach((enemy) => {
+        if (!enemy.active) return;
+        if (enemy.type === 'boss') {
+          this.updateBoss(enemy, px, py, now);
+          return;
+        }
+        if (enemy.type === 'missile') {
+          this.updateMissile(enemy, px, py, now);
+          return;
+        }
+        if (enemy.type === 'decoy') {
+          this.updateDecoy(enemy, px, py, now);
+          return;
+        }
+        this.faceEnemy(enemy, px < enemy.x);
+        if (enemy.type === 'dasher') {
+          this.updateDasher(enemy, px, py, now);
+        } else if (enemy.type === 'firecaster') {
+          this.updateFirecaster(enemy, px, py, now);
+        } else if (enemy.type === 'bomber') {
+          this.updateBomber(enemy, px, py, now);
+        } else if (enemy.type === 'healer') {
+          this.updateHealer(enemy, px, py, now);
+        } else if (enemy.type === 'summoner') {
+          this.updateSummoner(enemy, px, py, now);
+        } else if (enemy.type === 'shielded') {
+          this.updateShielded(enemy, px, py);
+        } else if (enemy.type === 'teleporter') {
+          this.updateTeleporter(enemy, px, py, now);
+        } else if (enemy.type === 'sniper') {
+          this.updateSniper(enemy, px, py, now);
+        } else if (enemy.type === 'egg') {
+          this.updateEgg(enemy, now);
+        } else if (enemy.type === 'slime') {
+          this.updateSlime(enemy, px, py, now);
+        } else {
+          this.chasePlayer(enemy, px, py, enemy.speed);
+        }
+      });
   }
 
   chasePlayer(enemy, px, py, speed) {
@@ -3937,16 +3943,20 @@ export default class GameScene extends Phaser.Scene {
         duration: 200,
         onComplete: () => splash.destroy(),
       });
-      this.enemies.getChildren().forEach((e) => {
-        const d = Phaser.Math.Distance.Squared(ex, ey, e.x, e.y);
-        if (d <= rSq) {
-          // A shield must be judged from the shooter's side (the impact point),
-          // not from the hit enemy's own centre (a zero-length, always-east
-          // angle). Other enemies and bosses keep the centre as their source.
-          if (e.type === 'shielded') this.damageEnemy(e, bx, by, 1);
-          else this.damageEnemy(e, ex, ey, 1);
-        }
-      });
+      // Copy: a splash kill splices the enemy out of the live array.
+      this.enemies
+        .getChildren()
+        .slice()
+        .forEach((e) => {
+          const d = Phaser.Math.Distance.Squared(ex, ey, e.x, e.y);
+          if (d <= rSq) {
+            // A shield must be judged from the shooter's side (the impact point),
+            // not from the hit enemy's own centre (a zero-length, always-east
+            // angle). Other enemies and bosses keep the centre as their source.
+            if (e.type === 'shielded') this.damageEnemy(e, bx, by, 1);
+            else this.damageEnemy(e, ex, ey, 1);
+          }
+        });
     } else if (enemy.active) {
       return;
     }
