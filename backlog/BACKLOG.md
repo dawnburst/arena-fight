@@ -11,7 +11,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
 | AF-0169 | tech | Status line: write one usage cache per session so the gate can take the maximum | needs-owner | — | owner | P2 | — |
-| AF-0168 | bug | Usage gate: keep the highest reading per window so a stale session cannot lower it | in-review | 19 | auto | P2 | — |
+| AF-0168 | bug | Usage gate: keep the highest reading per window so a stale session cannot lower it | done | 19 | auto | P2 | #461 |
 | AF-0167 | ux | Phoenix text omits the 1 HP revive and the 5-hit shield cap | approved | 19 | auto | P3 | — |
 | AF-0166 | ux | Eggs can spawn under the touch controls | rejected | 18 | — | — | — |
 | AF-0165 | bug | Pocket Wallet and Lucky Charm texts imply they boost the boss coin; they do not | approved | 20 | auto | P3 | — |
