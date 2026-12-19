@@ -224,6 +224,72 @@ describe('play harness: report', () => {
     expect(group.killsByType).toEqual({ swarmer: 20 });
   });
 
+  describe('error sessions (AF-0181)', () => {
+    const KEY = 'fighter · pistol · desktop · from w1';
+    const errored = (over) =>
+      session({
+        waveReached: 0,
+        score: 0,
+        gameMs: 0,
+        endReason: 'error',
+        errors: ['boom'],
+        ...over,
+      });
+
+    it('leaves error sessions out of wave, score and minutes stats', () => {
+      const g = aggregate([
+        session({ waveReached: 10, score: 100, gameMs: 60_000 }),
+        session({ waveReached: 12, score: 300, gameMs: 120_000 }),
+        errored(),
+      ])[KEY];
+      expect(g).toMatchObject({
+        runs: 3,
+        errorRuns: 1,
+        waveMedian: 11,
+        waveMin: 10,
+        waveMax: 12,
+        scoreMedian: 200,
+        gameMinutesMedian: 1.5,
+      });
+      expect(g.endReasons.error).toBe(1);
+    });
+
+    it('still counts stuck sessions in the wave stats', () => {
+      const g = aggregate([
+        session({ waveReached: 10 }),
+        session({ waveReached: 2, endReason: 'stuck' }),
+      ])[KEY];
+      expect(g).toMatchObject({ errorRuns: 0, waveMin: 2, waveMax: 10 });
+    });
+
+    it('shows the error count in the Runs cell only when above zero', () => {
+      const base = { generatedAt: 't', commit: 'c', wallMs: 0, crawls: [], anomalies: [] };
+      const mixed = [session(), errored()];
+      const md = summaryMarkdown({ ...base, sessions: mixed, groups: aggregate(mixed) });
+      expect(md).toMatch(/\| 2 \(1 error\) \| 8 \(8–8\)/);
+      const clean = [session()];
+      const md2 = summaryMarkdown({ ...base, sessions: clean, groups: aggregate(clean) });
+      expect(md2).not.toMatch(/error\)/);
+    });
+
+    it('renders an all-error group with dashes, never Infinity or NaN', () => {
+      const sessions = [errored(), errored()];
+      const groups = aggregate(sessions);
+      const md = summaryMarkdown({
+        generatedAt: 't',
+        commit: 'c',
+        wallMs: 0,
+        sessions,
+        crawls: [],
+        anomalies: [],
+        groups,
+      });
+      expect(md).not.toMatch(/Infinity|NaN/);
+      expect(md).toMatch(/\| 2 \(2 error\) \| — \| — \| — \|/);
+      expect(JSON.stringify(groups)).not.toMatch(/Infinity|NaN/);
+    });
+  });
+
   it('passes a run that matches its own baseline', () => {
     const report = {
       sessions: [session()],
