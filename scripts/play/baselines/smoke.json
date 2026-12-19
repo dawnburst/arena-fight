@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T21:30:11.777Z",
+  "generatedAt": "2026-12-19T06:52:47.203Z",
   "tolerance": {
     "waveReached": 2,
     "gameMsFraction": 0.3
@@ -8,19 +8,19 @@
     {
       "label": "fighter|pistol|desktop|w1|s1",
       "waveReached": 8,
-      "gameMs": 102048,
+      "gameMs": 100000,
       "endReason": "maxWave"
     },
     {
       "label": "fighter|pistol|desktop|w1|s2",
       "waveReached": 8,
-      "gameMs": 103072,
+      "gameMs": 101008,
       "endReason": "maxWave"
     },
     {
       "label": "fighter|pistol|desktop|w1|s3",
       "waveReached": 8,
-      "gameMs": 105056,
+      "gameMs": 102064,
       "endReason": "maxWave"
     }
   ],
