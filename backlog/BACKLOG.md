@@ -14,7 +14,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0186 | balance | Epic Beam beats Legendary Plasma at the wave-20 boss | rejected | 13 | — | — | — |
 | AF-0185 | balance | A boss kill scores the same as a swarmer kill | approved | 20 | owner | P3 | — |
 | AF-0184 | bug | Missing background texture fills the screen with Phaser's placeholder; resolveBackground accepts prototype keys | rejected | 16 | — | — | — |
-| AF-0183 | ux | Settings: the backdrop does not follow the chosen background | approved | 20 | auto | P3 | — |
+| AF-0183 | ux | Settings: the backdrop does not follow the chosen background | in-review | 20 | auto | P3 | — |
 | AF-0182 | tech | Harness: reject an unknown bot, an unknown viewport and an empty seed list | done | 19 | auto | P3 | #476 |
 | AF-0181 | tech | Harness: report wave stats count error sessions | done | 19 | auto | P3 | #475 |
 | AF-0180 | tech | Harness: Ctrl-C or a timeout kill orphans the preview server | rejected | 15 | — | — | — |
