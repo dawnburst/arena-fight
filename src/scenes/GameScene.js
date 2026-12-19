@@ -558,10 +558,10 @@ export default class GameScene extends Phaser.Scene {
         this.tutorialLastPos = { x: startX, y: startY };
         this.spawnCoins(cx, cy, Math.max(1, step.goal.amount));
         // Tutorial coins must wait for the player instead of timing out, so the
-        // step is always completable. Clear the despawn deadline set by
+        // step is always completable. Clear the despawn countdown set by
         // spawnCoins (mirrors keepTutorialPickup for gift/shield pickups).
         this.coins.getChildren().forEach((coin) => {
-          coin.expiresAt = null;
+          coin.lifeMs = null;
         });
         break;
       }
@@ -1509,7 +1509,7 @@ export default class GameScene extends Phaser.Scene {
     return best;
   }
 
-  updateCoins(time, _delta) {
+  updateCoins(time, delta) {
     const px = this.player.sprite.x;
     const py = this.player.sprite.y;
     const magnetRadius = this.runtime.magnetRadius;
@@ -1520,9 +1520,11 @@ export default class GameScene extends Phaser.Scene {
     this.coins.getChildren().forEach((coin) => {
       // Small kill-drop coins despawn after CFG.coin.lifetimeMs so the arena does
       // not fill up with uncollected coins. Big boss-reward coins have no
-      // expiresAt and never time out.
-      if (coin.expiresAt != null) {
-        const remaining = coin.expiresAt - time;
+      // lifeMs (null) and never time out. The countdown runs on live-frame
+      // deltas only, so a pause or other freeze does not consume coin life.
+      if (coin.lifeMs != null) {
+        coin.lifeMs -= Math.min(delta, 100);
+        const remaining = coin.lifeMs;
         if (remaining <= 0) {
           coin.destroy();
           return;
@@ -4192,7 +4194,7 @@ export default class GameScene extends Phaser.Scene {
       coin.body.setCircle(CFG.coin.radius);
       coin.body.setVelocity(Math.cos(angle) * sp, Math.sin(angle) * sp);
       coin.value = 1;
-      coin.expiresAt = this.time.now + CFG.coin.lifetimeMs;
+      coin.lifeMs = CFG.coin.lifetimeMs;
     }
   }
 
