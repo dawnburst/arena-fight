@@ -14,5 +14,6 @@ failures: {}                # item → failed attempts
 autoMergedSinceLastRevert: 90
 lastDigestWeek: 2026-W51  # YYYY-Www
 flakyTests:                 # e2e specs that failed once then passed 3/3 (evidence for triage)
+  - e2e/coinPause.spec.js "after a pause the coin despawns about its remaining life after resume" (AF-0156 spec; failed once in a full e2e run on 2026-12-19 during AF-0170, then passed 12/12 with --repeat-each 3; likely the 100 ms per-frame clamp stretching coin life under parallel load)
   - e2e/harness.spec.js:52-53 "bot input drives a seeded run" (failed once 2026-12-01 in the AF-0002 implementer run; confirmed flaky 2026-12-02: --repeat-each 3 passed 3/3; failed again twice in a full-suite --repeat-each 20 on 2026-12-04, drainEvents() not empty at line 74; 2026-12-09 at main deca43e: not reproduced — 10/10 isolated --repeat-each 10, 170/170 full-suite --repeat-each 10)
 ```
