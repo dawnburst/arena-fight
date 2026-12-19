@@ -24,8 +24,10 @@ test.describe('pause freezes tweens', () => {
   test('wave banner alpha is frozen across a pause and fades after resume', async ({ game }) => {
     test.setTimeout(60_000);
     await startMidFade(game);
-    await game.page.evaluate(() => window.__arena.control.togglePause());
-    const a0 = await probe(game);
+    const a0 = await game.page.evaluate(() => {
+      window.__arena.control.togglePause();
+      return window.__arena.control.probePause();
+    });
     expect(a0.paused).toBe(true);
     expect(a0.tweensPaused).toBe(true);
     await sleep(game, 1800);
@@ -33,8 +35,10 @@ test.describe('pause freezes tweens', () => {
     expect(a1.bannerText).toBe('WAVE 1');
     expect(Math.abs(a1.bannerAlpha - a0.bannerAlpha)).toBeLessThanOrEqual(0.01);
 
-    await game.page.evaluate(() => window.__arena.control.togglePause());
-    const r = await probe(game);
+    const r = await game.page.evaluate(() => {
+      window.__arena.control.togglePause();
+      return window.__arena.control.probePause();
+    });
     expect(r.tweensPaused).toBe(false);
     expect(r.bannerText).toBe('WAVE 1');
     expect(Math.abs(r.bannerAlpha - a0.bannerAlpha)).toBeLessThanOrEqual(0.05);
