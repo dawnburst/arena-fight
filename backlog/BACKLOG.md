@@ -10,7 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
-| AF-0153 | bug | Achievements loses its tab, cursor and open popup on a mobile resize | in-review | 21 | auto | P3 | — |
+| AF-0153 | bug | Achievements loses its tab, cursor and open popup on a mobile resize | done | 21 | auto | P3 | #451 |
 | AF-0152 | bug | "Wallet saved" on the game-over screen is stale after a Store purchase or reset | done | 20 | auto | P3 | #450 |
 | AF-0151 | bug | Holding A or S at death skips the game-over screen (main menu ignores key repeat) | done | 22 | auto | P2 | #449 |
 | AF-0150 | bug | Settings FULLSCREEN toggle can save the opposite of what it does | done | 18 | auto | P3 | #447 |
