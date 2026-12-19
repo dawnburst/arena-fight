@@ -149,6 +149,11 @@ function makeControl(game) {
       startScene(game, 'GameScene', { startWave });
       return true;
     },
+    // Persists the TOUCH setting the way the Settings row does (no reload).
+    setTouchControls(value) {
+      Save.setTouchControls(value);
+      return true;
+    },
     startScene(key, data) {
       startScene(game, key, data);
       return true;
