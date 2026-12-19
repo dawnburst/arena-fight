@@ -21,6 +21,7 @@ import { achievementStatRight } from '../badgeLayout.js';
 import { CFG } from '../config.js';
 import { Save } from '../save.js';
 import { achievementsHint } from './menuHints.js';
+import { takeAchievementsResume } from './resizeState.js';
 import { addBadge, addTouchButton, coverBackground, isTouchMode } from './sceneUtils.js';
 
 const FONT = 'ui-monospace, Menlo, Consolas, monospace';
@@ -53,8 +54,9 @@ export default class AchievementsScene extends Phaser.Scene {
   }
 
   create() {
-    this.categoryIndex = 0;
-    this.selectedIndex = 0;
+    const resume = takeAchievementsResume(this.scene.settings.data, CATEGORIES.length);
+    this.categoryIndex = resume.categoryIndex;
+    this.selectedIndex = resume.selectedIndex;
     this.popup = null;
 
     const style = { fontFamily: FONT, color: '#ffffff' };
@@ -97,11 +99,20 @@ export default class AchievementsScene extends Phaser.Scene {
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.shutdown, this);
     this.input.keyboard.on('keydown', this.onKey, this);
-    this.onResize = () => this.scene.restart(this.scene.settings.data);
+    this.onResize = () =>
+      this.scene.restart({
+        ...this.scene.settings.data,
+        resumeUi: {
+          categoryIndex: this.categoryIndex,
+          selectedIndex: this.selectedIndex,
+          popupOpen: !!this.popup,
+        },
+      });
     this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this);
 
     this.createTouchControls();
     this.refresh();
+    if (resume.popupOpen) this.openDetail(this.selectedIndex);
   }
 
   createTabs(style) {
