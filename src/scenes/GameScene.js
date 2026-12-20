@@ -65,6 +65,26 @@ const BOOMERANG_MAX_LIFETIME_MS = 2500;
 // centroid of the 64x64 frames is about (31.8, 31.4); body centre is (32, 31)).
 // See scripts/probe/player-hitbox.mjs.
 const PLAYER_HITBOX = { width: 18, height: 26, offsetX: 23, offsetY: 18 };
+// AF-0191: the world-bounds clamp applies to the small body above, so the 64 px
+// frame used to hang off-canvas at the walls. PLAYER_ART_MARGIN is the smallest
+// transparent margin (frame px, alpha > 32) on each side across every gameplay
+// frame (8 directions x idle/walk/dash/hit, default body + all skins), measured
+// from public/assets/player. PLAYER_BOUNDS_INSET is the resulting distance (world
+// px) the body must keep from each canvas edge so the visible pixels stay inside.
+const PLAYER_FRAME_SIZE = 64;
+const PLAYER_ART_MARGIN = { left: 0, right: 1, top: 3, bottom: 2 };
+const PLAYER_BOUNDS_INSET = {
+  left: (PLAYER_HITBOX.offsetX - PLAYER_ART_MARGIN.left) * PLAYER_BODY_SCALE,
+  right:
+    (PLAYER_FRAME_SIZE - PLAYER_ART_MARGIN.right - (PLAYER_HITBOX.offsetX + PLAYER_HITBOX.width)) *
+    PLAYER_BODY_SCALE,
+  top: (PLAYER_HITBOX.offsetY - PLAYER_ART_MARGIN.top) * PLAYER_BODY_SCALE,
+  bottom:
+    (PLAYER_FRAME_SIZE -
+      PLAYER_ART_MARGIN.bottom -
+      (PLAYER_HITBOX.offsetY + PLAYER_HITBOX.height)) *
+    PLAYER_BODY_SCALE,
+};
 const ENEMY_MONSTER_SCALE = 0.58;
 const DASHER_MONSTER_SCALE = 0.64;
 const FIRECASTER_SCALE = 0.58;
@@ -828,6 +848,10 @@ export default class GameScene extends Phaser.Scene {
     sprite.body.setCollideWorldBounds(true);
     sprite.body.setSize(PLAYER_HITBOX.width, PLAYER_HITBOX.height);
     sprite.body.setOffset(PLAYER_HITBOX.offsetX, PLAYER_HITBOX.offsetY);
+    // Player-only bounds: inset so the drawn art, not just the body, stays on canvas.
+    this.playerBounds = new Phaser.Geom.Rectangle();
+    this.updatePlayerBounds();
+    sprite.body.setBoundsRectangle(this.playerBounds);
 
     const barrel = this.add.image(cx, cy, 'player-rifle');
     barrel.setOrigin(0.28, 0.54);
@@ -1372,6 +1396,31 @@ export default class GameScene extends Phaser.Scene {
     this.waveBanner?.setPosition(w / 2, 60);
   }
 
+  // Resizes the player-only bounds rectangle to the current arena (AF-0191).
+  updatePlayerBounds() {
+    const i = PLAYER_BOUNDS_INSET;
+    this.playerBounds.setTo(
+      i.left,
+      i.top,
+      this.arenaW - i.left - i.right,
+      this.arenaH - i.top - i.bottom,
+    );
+  }
+
+  // Pulls the player body back inside the (new) bounds after a resize.
+  clampPlayerToBounds() {
+    const body = this.player?.sprite?.body;
+    if (!body || !this.playerBounds) return;
+    const b = this.playerBounds;
+    const x = Phaser.Math.Clamp(body.x, b.x, Math.max(b.x, b.right - body.width));
+    const y = Phaser.Math.Clamp(body.y, b.y, Math.max(b.y, b.bottom - body.height));
+    if (x !== body.x || y !== body.y) {
+      this.player.sprite.x += x - body.x;
+      this.player.sprite.y += y - body.y;
+      body.updateFromGameObject();
+    }
+  }
+
   // Live resize handler (mobile rotate / fullscreen toggle). Updates the arena
   // dimensions, world bounds, background fit, HUD and touch-control anchors in
   // place — no scene restart, so an in-progress run is never lost.
@@ -1379,6 +1428,10 @@ export default class GameScene extends Phaser.Scene {
     this.arenaW = this.scale.width;
     this.arenaH = this.scale.height;
     this.physics.world.setBounds(0, 0, this.arenaW, this.arenaH);
+    if (this.playerBounds) {
+      this.updatePlayerBounds();
+      this.clampPlayerToBounds();
+    }
     if (this.bgImage) coverBackground(this, this.bgImage.texture.key, this.bgImage);
     if (this.bossBgImage) coverBackground(this, this.bossBgImage.texture.key, this.bossBgImage);
     if (this.updateHudScale()) this.applyHudScale();
