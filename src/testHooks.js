@@ -196,6 +196,21 @@ function makeControl(game) {
       gs.player.invulnerableUntil = 0;
       return true;
     },
+    // AF-0190: park the player on a spot WITHOUT clearing i-frames (placePlayer
+    // resets them), to hold it inside the boss overlap between contact hits.
+    holdPlayerAt(x, y) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.player.sprite.setPosition(x, y);
+      gs.player.sprite.body?.reset(x, y);
+      return true;
+    },
+    grantShield() {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.activateShield(true);
+      return true;
+    },
     hazardBodies() {
       const gs = activeGameScene(game);
       if (!gs?.hazards) return [];

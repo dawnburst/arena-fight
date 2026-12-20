@@ -4284,6 +4284,7 @@ export default class GameScene extends Phaser.Scene {
         enemy.destroy();
       }
       this.shieldHitsRemaining -= 1;
+      this.recordTestEvent('shieldBlock', { source: `contact:${enemy.type}` });
       playSfx(this, 'shieldBlock');
       this.player.invulnerableUntil = this.time.now + 200;
       this.tweens.add({
