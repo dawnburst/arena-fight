@@ -286,7 +286,7 @@ All inside `GameScene.js` unless noted.
 ### 6.1 Player movement
 
 - Visual: a directional sprite (8 directions × 6 poses, key `player-<dir>-<pose>` or the equipped skin's `player-skin-<id>-<dir>-<pose>` via `playerFrameKey()`), plus a held-weapon overlay (`player.barrel`). Pose/facing updated in `updatePlayerVisuals()`.
-- Physics: Arcade body sized by `PLAYER_HITBOX` (18x26, centred on the drawn character per the opaque-pixel centroid, AF-0112; check with `node scripts/probe/player-hitbox.mjs`), collides with world bounds (`arenaW × arenaH`).
+- Physics: Arcade body sized by `PLAYER_HITBOX` (18x26, centred on the drawn character per the opaque-pixel centroid, AF-0112; check with `node scripts/probe/player-hitbox.mjs`), collides with a player-only bounds rectangle (`body.setBoundsRectangle`): the arena inset per side by `PLAYER_BOUNDS_INSET` (from `PLAYER_ART_MARGIN`, the tightest opaque margin across all skins × `PLAYER_BODY_SCALE`) so the drawn character never leaves the canvas (AF-0191); `handleResize` resizes it and clamps the player back inside.
 - Movement: `handleMovementAndDash(time)` reads WASD/ZQSD/arrows (or the touch stick), normalizes diagonals, multiplies by `runtime.playerSpeed`.
 - Dash (`tryDash`): on `Space` when `time >= dashReadyAt`; direction = movement intent or aim if idle; sets `dashEndsAt`, `dashReadyAt` (`runtime.dashCooldownMs`), `invulnerableUntil = dashEndsAt`; velocity = `dashDir × runtime.dashSpeed` for `CFG.player.dashDurationMs`.
 
