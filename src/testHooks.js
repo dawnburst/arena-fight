@@ -91,6 +91,25 @@ export function opaqueCentroid(px, width, height) {
   return { x: sx / n, y: sy / n };
 }
 
+// AF-0191: bounding box of the opaque pixels (alpha > 32) in a frame, in frame px.
+export function opaqueBounds(px, width, height) {
+  let x0 = width;
+  let y0 = height;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (px[(y * width + x) * 4 + 3] > 32) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  return { x0, y0, x1: x1 + 1, y1: y1 + 1 };
+}
+
 function activeGameScene(game) {
   const gs = game.scene.getScene('GameScene');
   return gs?.scene.isActive() ? gs : null;
@@ -535,6 +554,35 @@ export function installTestHooks(game) {
       if (!world.debugGraphic) world.createDebugGraphic();
       world.drawDebug = true;
       return true;
+    },
+    // AF-0191: shrink/grow the logical canvas (fires the live RESIZE path).
+    resizeGameTo(w, h) {
+      game.scale.setGameSize(w, h);
+    },
+    // AF-0191: world-px bounding box of the drawn player's opaque pixels, plus the
+    // canvas size, so a spec can assert the art never leaves the canvas.
+    playerVisibleBounds() {
+      const gs = activeGameScene(game);
+      const sprite = gs?.player?.sprite;
+      if (!sprite?.body) return null;
+      const img = sprite.texture.getSourceImage();
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const px = ctx.getImageData(0, 0, img.width, img.height).data;
+      const b = opaqueBounds(px, img.width, img.height);
+      const wx = (u) => sprite.x + (u - img.width / 2) * sprite.scaleX;
+      const wy = (v) => sprite.y + (v - img.height / 2) * sprite.scaleY;
+      return {
+        left: wx(b.x0),
+        right: wx(b.x1),
+        top: wy(b.y0),
+        bottom: wy(b.y1),
+        width: gs.scale.width,
+        height: gs.scale.height,
+      };
     },
     // AF-0112: player body centre vs the opaque-pixel centroid of the drawn frame.
     // Real Arcade geometry plus the texture's pixels; all values are world px.
