@@ -266,6 +266,9 @@ export const CFG = {
     // Hard-pixel outline on the player while the dark hell-arena floor is up (AF-0052).
     // Colour is deliberately distinct from shield 0x80d8ff/0x40c4ff, bullets 0xfff3b0, weak points 0xffeb3b.
     playerRim: { enabled: true, color: 0xff9af2, thickness: 2 },
+    // I-frames after a boss touch (HP hit or shield block). Normal contact is
+    // hitFlashMs * 2 = 400 ms, which let one overlap take two hearts (AF-0190).
+    contactInvulnMs: 700,
     transitionMs: 700, // per-phase telegraph window (boss invulnerable-ish, idle)
     pierceHitCooldownMs: 120, // throttles piercing bullets re-hitting the big body
     clearAddsOnBossDeath: true, // boss death clears remaining summoned minions

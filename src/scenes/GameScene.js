@@ -4286,7 +4286,7 @@ export default class GameScene extends Phaser.Scene {
       this.shieldHitsRemaining -= 1;
       this.recordTestEvent('shieldBlock', { source: `contact:${enemy.type}` });
       playSfx(this, 'shieldBlock');
-      this.player.invulnerableUntil = this.time.now + 200;
+      this.player.invulnerableUntil = this.time.now + (isBoss ? CFG.boss.contactInvulnMs : 200);
       this.tweens.add({
         targets: this.shieldRing,
         alpha: { from: 0.3, to: 1 },
@@ -4317,7 +4317,8 @@ export default class GameScene extends Phaser.Scene {
     this.bossHitTaken = true;
     this.breakCombo();
     playSfx(this, 'playerHit');
-    this.player.invulnerableUntil = this.time.now + CFG.player.hitFlashMs * 2;
+    this.player.invulnerableUntil =
+      this.time.now + (isBoss ? CFG.boss.contactInvulnMs : CFG.player.hitFlashMs * 2);
     this.player.hitUntil = this.time.now + CFG.player.hitFlashMs;
 
     this.tweens.add({
