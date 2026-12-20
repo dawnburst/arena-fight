@@ -240,6 +240,15 @@ function makeControl(game) {
       gs.player.invulnerableUntil = 0;
       return true;
     },
+    // AF-0190: park the player on a spot WITHOUT clearing i-frames (placePlayer
+    // resets them), to hold it inside the boss overlap between contact hits.
+    holdPlayerAt(x, y) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.player.sprite.setPosition(x, y);
+      gs.player.sprite.body?.reset(x, y);
+      return true;
+    },
     hazardBodies() {
       const gs = activeGameScene(game);
       if (!gs?.hazards) return [];
@@ -264,12 +273,13 @@ function makeControl(game) {
       gs.damagePlayer(amount, 'test');
       return true;
     },
-    // AF-0236: raise the real shield, or set the Phoenix charges, so a spec can
-    // check the player-hit cues for an absorbed hit and for a revive.
-    grantShield() {
+    // AF-0236 / AF-0190: raise the real shield, or set the Phoenix charges, so a
+    // spec can check absorbed hits, boss contact and a revive. `fromPickup` marks
+    // it as a gold-star shield (unused hits pay a reward at expiry).
+    grantShield(fromPickup = false) {
       const gs = activeGameScene(game);
       if (!gs) return false;
-      gs.activateShield();
+      gs.activateShield(fromPickup);
       return true;
     },
     setPhoenixCharges(count) {
