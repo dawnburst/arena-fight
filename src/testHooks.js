@@ -281,17 +281,21 @@ function makeControl(game) {
     spawnProbeEnemy(x, y) {
       const gs = activeGameScene(game);
       if (!gs) return false;
+      const before = new Set(gs.enemies.getChildren());
       gs.createSwarmer(x, y);
+      // Tag the new swarmer so probeEnemyBodies ignores natural wave spawns
+      // (they can be mid-flip, with a stale body centre).
+      for (const o of gs.enemies.getChildren()) if (!before.has(o)) o.isProbe = true;
       return true;
     },
-    // Art centroid (world) vs real body centre of every swarmer, with facing.
+    // Art centroid (world) vs real body centre of the tagged probe swarmer, with facing.
     probeEnemyBodies() {
       const gs = activeGameScene(game);
       if (!gs) return [];
       const c = ENEMY_BODY_CENTER.monster;
       return gs.enemies
         .getChildren()
-        .filter((o) => o.active && o.body && o.type === 'swarmer')
+        .filter((o) => o.active && o.body && o.isProbe && o.type === 'swarmer')
         .map((o) => ({
           flipX: o.flipX,
           bodyX: o.body.center.x,
