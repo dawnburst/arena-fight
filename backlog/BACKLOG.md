@@ -11,7 +11,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
 | AF-0191 | bug | Player can stand half off-canvas at the arena edges | approved | 20 | auto | P3 | — |
-| AF-0190 | balance | Boss contact: 400 ms i-frames let one overlap take two hearts | approved | 18 | owner | P3 | — |
+| AF-0190 | balance | Boss contact: 400 ms i-frames let one overlap take two hearts | in-review | 18 | owner | P3 | #483 |
 | AF-0189 | tech | e2e projectileHitbox: facing test asserts on natural swarmers mid-flip | done | 19 | auto | P3 | #482 |
 | AF-0188 | tech | e2e coinPause: remaining-life test asserts wall-clock time | rejected | 15 | — | — | — |
 | AF-0187 | bug | iOS Safari: 100vh and viewport-fit=cover without safe-area insets | rejected | — | — | — | — |
