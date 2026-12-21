@@ -19,14 +19,26 @@ describe('assistAngle', () => {
     expect(assistAngle(0.3, P, [], CFG)).toBe(0.3);
   });
 
-  it('bends toward a target inside the cone by strength', () => {
-    const out = assistAngle(0, P, [at(8, 200)], CFG);
-    expect(out).toBeCloseTo(rad(8 * 0.6), 5);
+  it('bends by full strength in the inner half of the cone', () => {
+    expect(assistAngle(0, P, [at(5, 200)], CFG)).toBeCloseTo(rad(5 * 0.6), 5);
   });
 
-  it('bends the other way for a target on the other side', () => {
-    const out = assistAngle(0, P, [at(-8, 200)], CFG);
-    expect(out).toBeCloseTo(rad(-8 * 0.6), 5);
+  it('fades the pull toward the cone edge (8 of 12 deg: 2/3 strength)', () => {
+    expect(assistAngle(0, P, [at(8, 200)], CFG)).toBeCloseTo(rad(8 * 0.6 * (2 / 3)), 5);
+    expect(assistAngle(0, P, [at(-8, 200)], CFG)).toBeCloseTo(rad(-8 * 0.6 * (2 / 3)), 5);
+  });
+
+  it('has no jump at the cone edge', () => {
+    expect(Math.abs(assistAngle(0, P, [at(11.9, 200)], CFG))).toBeLessThan(rad(0.2));
+  });
+
+  it('ignores mirror-clone decoys (they take no damage)', () => {
+    expect(assistAngle(0, P, [at(4, 200, { type: 'decoy' })], CFG)).toBe(0);
+    const real = at(6, 200, { type: 'boss' });
+    expect(assistAngle(0, P, [at(2, 200, { type: 'decoy' }), real], CFG)).toBeCloseTo(
+      rad(6 * 0.6),
+      5,
+    );
   });
 
   it('ignores targets outside the cone or beyond range', () => {
