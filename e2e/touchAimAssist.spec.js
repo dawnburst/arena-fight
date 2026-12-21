@@ -61,8 +61,9 @@ test('touch aim bends toward an enemy 8 deg off the stick, and the crosshair fol
   s = await state(page);
   const raw = s.touchAim;
   expect(Math.abs(raw)).toBeLessThan(0.02);
-  // Moved toward the enemy (positive), by roughly strength * 8 deg, not a snap.
-  expect(s.player.aim - raw).toBeGreaterThan(0.05);
+  // Moved toward the enemy (positive), by about strength * 8 deg * 2/3 (the
+  // pull fades in the outer half of the cone), not a snap.
+  expect(s.player.aim - raw).toBeGreaterThan(0.03);
   expect(s.player.aim - raw).toBeLessThan(DEG8 * 0.9);
   // The crosshair is drawn at the assisted angle.
   expect(Math.abs(s.aimReticle.y - (s.player.y + 160 * Math.sin(s.player.aim)))).toBeLessThan(2);
