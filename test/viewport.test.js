@@ -226,3 +226,76 @@ describe('installViewport (touch) parent-bounds refresh', () => {
     expect(scale.refresh).not.toHaveBeenCalled();
   });
 });
+
+describe('visibleViewportSize / containerBox (AF-0193)', async () => {
+  const { visibleViewportSize, containerBox } = await import('../src/viewport.js');
+
+  it('prefers visualViewport over the (toolbar-inflated) window size', () => {
+    const win = { innerWidth: 844, innerHeight: 390, visualViewport: { width: 780, height: 320 } };
+    expect(visibleViewportSize(win)).toEqual({ width: 780, height: 320 });
+  });
+
+  it('falls back to the window size without a usable visualViewport', () => {
+    expect(visibleViewportSize({ innerWidth: 844, innerHeight: 390 })).toEqual({
+      width: 844,
+      height: 390,
+    });
+    const bad = { innerWidth: 700, innerHeight: 500, visualViewport: { width: 0, height: NaN } };
+    expect(visibleViewportSize(bad)).toEqual({ width: 700, height: 500 });
+  });
+
+  it('subtracts safe-area insets and adds the visual viewport offset', () => {
+    const box = containerBox(
+      { width: 800, height: 300 },
+      { top: 0, right: 47, bottom: 21, left: 47 },
+      { left: 2, top: 3 },
+    );
+    expect(box).toEqual({ left: 49, top: 3, width: 706, height: 279 });
+  });
+
+  it('ignores invalid insets and never returns a zero size', () => {
+    expect(containerBox({ width: 10, height: 10 }, { left: -5, top: NaN })).toEqual({
+      left: 0,
+      top: 0,
+      width: 10,
+      height: 10,
+    });
+    expect(containerBox({ width: 10, height: 10 }, { left: 20, right: 20 }).width).toBe(1);
+  });
+});
+
+describe('fullscreen and pinch-zoom handling (AF-0193)', async () => {
+  const { containerBox, visibleViewportSize, visualViewportOffset } = await import(
+    '../src/viewport.js'
+  );
+
+  it('containerBox ignores insets and offsets in fullscreen', () => {
+    const box = containerBox(
+      { width: 844, height: 390 },
+      { top: 0, right: 47, bottom: 21, left: 47 },
+      { left: 5, top: 5 },
+      true,
+    );
+    expect(box).toEqual({ left: 0, top: 0, width: 844, height: 390 });
+  });
+
+  it('ignores the visual viewport while pinch-zoomed', () => {
+    const win = {
+      innerWidth: 844,
+      innerHeight: 390,
+      visualViewport: { width: 300, height: 140, scale: 2.8, offsetLeft: 40, offsetTop: 20 },
+    };
+    expect(visibleViewportSize(win)).toEqual({ width: 844, height: 390 });
+    expect(visualViewportOffset(win)).toEqual({ left: 0, top: 0 });
+  });
+
+  it('uses the visual viewport and its offset at scale 1', () => {
+    const win = {
+      innerWidth: 844,
+      innerHeight: 390,
+      visualViewport: { width: 800, height: 340, scale: 1, offsetLeft: 3, offsetTop: 4 },
+    };
+    expect(visibleViewportSize(win)).toEqual({ width: 800, height: 340 });
+    expect(visualViewportOffset(win)).toEqual({ left: 3, top: 4 });
+  });
+});
