@@ -121,7 +121,11 @@ export default class TouchControls {
     this.switchBtn.y = this.leftHint.y - R - this.switchBtn.r - gap;
     // Pause stacks above DASH toward the top edge, clear of the HUD text.
     this.pauseBtn.x = this.dashBtn.x;
-    this.pauseBtn.y = this.dashBtn.y - this.dashBtn.r - this.pauseBtn.r - gap;
+    // Clamped so a very short canvas (scale at its cap) keeps it on screen.
+    this.pauseBtn.y = Math.max(
+      this.pauseBtn.r + margin,
+      this.dashBtn.y - this.dashBtn.r - this.pauseBtn.r - gap,
+    );
     this.split = w / 2;
     if (this.labels) {
       this.labels.forEach((label, i) => {
