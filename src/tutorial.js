@@ -21,7 +21,7 @@ export const TUTORIAL_SCRIPT = [
   {
     id: 'move',
     title: 'MOVEMENT',
-    body: 'Use WASD (ZQSD) or the arrow keys to move.\nOn touch, use the left stick.',
+    body: 'Use WASD (ZQSD) or the arrow keys to move.\nOn touch, drag anywhere on the left half to move.',
     task: 'Move around the arena',
     success: 'Nice — you can move!',
     goal: { type: 'move', amount: 180 },
@@ -29,7 +29,7 @@ export const TUTORIAL_SCRIPT = [
   {
     id: 'aim-fire',
     title: 'AIM & FIRE',
-    body: 'Aim with the mouse and hold the left button to fire.\nOn touch, the right stick aims and fires automatically.',
+    body: 'Aim with the mouse and hold the left button to fire.\nOn touch, drag anywhere on the right half to aim;\nyou fire while your thumb is down.',
     task: 'Destroy the target dummy',
     success: 'Great shot!',
     goal: { type: 'kill', amount: 1 },
