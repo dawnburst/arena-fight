@@ -79,7 +79,8 @@ on the **right half** to aim (you fire while your thumb is down). The stick
 starts where your thumb lands and follows it if you drag past the ring, and faint
 rings show where thumbs naturally rest. A soft, see-through **aim crosshair** with a dotted
 line from the gun shows where you are aiming (shown only while you aim; it
-fades out when you let go). There are also large on-screen dash,
+fades out when you let go). A light **aim assist** nudges your shot toward an
+enemy that is close to where you point. There are also large on-screen dash,
 pause, and weapon-switch buttons. A top-left **MENU** button opens the pause menu (Resume, Restart Run,
 Settings, Quit to Menu — all tappable), and
 every menu screen (Store, Loadout, Settings, Monsters, Achievements) gets on-screen **BACK** and
