@@ -56,7 +56,7 @@ Recent implementation has moved beyond the original Phase 1 notes below:
 
 **Genre & loop:**
 
-- WASD (ZQSD on AZERTY)/arrows to move, mouse aim, hold-click to fire, `Space` to dash, `C` to swap between two equipped weapons (touch: twin-stick on-screen controls).
+- WASD (ZQSD on AZERTY)/arrows to move, mouse aim, hold-click to fire, `Space` to dash, `C` to swap between two equipped weapons (touch: floating twin sticks, left half moves / right half aims).
 - Survive escalating waves on the arena (800×600 on desktop; wider on mobile). New enemy types unlock as waves climb; every 10th wave is a multi-phase boss.
 - Build a combo multiplier by chaining kills without taking damage.
 - Grab mid-wave pickups: a **gift** (temporary random mod) and a **gold-star shield**.
@@ -158,7 +158,15 @@ Phaser after the canvas has been focused by that first click.
 | Dev cheat console | `` ` `` (dev builds only, §6.17) |
 
 On touch devices (phones/tablets) the game auto-switches to on-screen **twin-stick**
-controls: left stick moves, right stick aims and auto-fires, plus dash, pause, and
+controls (AF-0194, floating sticks): touching the left half moves, touching the right half
+aims and auto-fires while held. The stick base is placed where the thumb lands, vectors
+are measured from it, and the base follows the thumb past the radius (`CFG.touch.dragFollow`).
+Sizes are CSS px in `CFG.touch` (stick radius 60, deadzone, rest-hint alpha, button radii)
+scaled by `touchScaleFor(displayHeight)` = clamp(600 / displayed canvas height, 1, `scaleMax`),
+so the stick is about 90 logical px / 60 CSS px on a phone. Faint rest hints mark the
+natural thumb spots (bottom corners) and, with the buttons and MENU rect, are the zones
+`isOccluded` keeps pickups out of. A button tap never starts a stick and a stick drag over a
+button presses nothing. Plus dash, pause, and
 a weapon-switch (SW) button that shows only with a two-weapon loadout. The game is landscape-only there — a "rotate your device"
 overlay shows and the game loop sleeps while held in portrait. Desktop/web is
 unchanged. Touch mode is auto-detected (`pointer: coarse`) and overridable in
@@ -214,7 +222,7 @@ arena-fight/
     ├── quality.js            # low-quality mode: Auto/High/Low, ?quality=, slow-frame detection
     ├── input/
     │   ├── touchMode.js      # resolves touch mode (auto/on/off)
-    │   ├── touchControls.js  # on-screen twin-stick + buttons
+    │   ├── touchControls.js  # floating twin sticks + buttons (CFG.touch)
     │   └── orientationLock.js# portrait "rotate device" overlay
     └── scenes/
         ├── IntroScene.js     # splash; tap/Enter → MainMenuScene
