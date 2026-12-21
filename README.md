@@ -73,10 +73,12 @@ Pausing opens an in-game menu — **Resume**, **Restart Run**, **Settings** (tog
 music and sound without dying), and **Quit to Menu** — navigable by keyboard,
 mouse, or touch.
 
-On phones and tablets the game switches to on-screen **twin-stick** controls: the
-left stick moves, the right stick aims and fires automatically, and there are
-on-screen dash, pause, and weapon-switch buttons. The controls hug the screen
-corners. A top-left **MENU** button opens the pause menu (Resume, Restart Run,
+On phones and tablets the game switches to on-screen **floating twin-stick**
+controls: touch anywhere on the **left half** of the screen to move and anywhere
+on the **right half** to aim (you fire while your thumb is down). The stick
+starts where your thumb lands and follows it if you drag past the ring, and faint
+rings show where thumbs naturally rest. There are also large on-screen dash,
+pause, and weapon-switch buttons. A top-left **MENU** button opens the pause menu (Resume, Restart Run,
 Settings, Quit to Menu — all tappable), and
 every menu screen (Store, Loadout, Settings, Monsters, Achievements) gets on-screen **BACK** and
 navigation buttons so the whole game is playable without a keyboard. Play in
