@@ -5696,6 +5696,9 @@ export default class GameScene extends Phaser.Scene {
       paused: this.paused,
       touchMode: !!this.touchMode,
       hasTouchControls: !!this.touch,
+      touchAim: this.touch ? this.touch.getAim() : null,
+      touchFiring: this.touch ? this.touch.isFiring() : false,
+      touchStickRadius: this.touch ? Math.round(this.touch.stickRadius * 10) / 10 : 0,
       bossWave: this.isBossWave(this.wave),
       combo: this.comboMultiplier,
       // Measured at the freeze start while frozen, so it is exact during a pause.
