@@ -12,7 +12,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 |----|------|-------|--------|-------|-------|-----|----|
 | AF-0196 | feel | Touch mode: light aim assist toward a nearby enemy | approved | — | owner | P1 | — |
 | AF-0195 | ux | Touch mode: show an aim crosshair where the player is aiming | approved | — | owner | P1 | — |
-| AF-0194 | ux | Touch controls: floating twin sticks, left half moves and right half aims | approved | — | owner | P1 | — |
+| AF-0194 | ux | Touch controls: floating twin sticks, left half moves and right half aims | in-review | — | owner | P1 | #493 |
 | AF-0193 | bug | Mobile browser (not fullscreen): the canvas does not fit the visible screen | approved | — | owner | P1 | — |
 | AF-0192 | ux | Mobile Store rows are ~20 CSS px tall and tier headers crowd the row above | rejected | 14 | — | — | — |
 | AF-0191 | bug | Player can stand half off-canvas at the arena edges | done | 20 | auto | P3 | #485 |
