@@ -321,7 +321,7 @@ export const CFG = {
   },
   enemyFireball: {
     radius: 6,
-    color: 0xffffff,
+    color: 0xff8a00,
     coreColor: 0xfff176,
     speed: 230,
     damage: 1,
