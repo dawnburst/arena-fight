@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0192 | ux | Mobile Store rows are ~20 CSS px tall and tier headers crowd the row above | rejected | 14 | — | — | — |
 | AF-0191 | bug | Player can stand half off-canvas at the arena edges | done | 20 | auto | P3 | #485 |
 | AF-0190 | balance | Boss contact: 400 ms i-frames let one overlap take two hearts | in-review | 18 | owner | P3 | #483 |
 | AF-0189 | tech | e2e projectileHitbox: facing test asserts on natural swarmers mid-flip | done | 19 | auto | P3 | #482 |
