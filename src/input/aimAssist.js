@@ -1,7 +1,8 @@
 // Touch aim assist (AF-0196). Pure and allocation-free: one pass over the
 // targets, no arrays or objects created. Among live targets within `range`
 // whose bearing is within `coneDeg` of the raw aim, picks the smallest angular
-// gap (ties: nearer) and moves the raw angle toward it by `strength` (0..1).
+// gap (ties: nearer) and moves the raw angle toward it by `strength` (0..1),
+// full in the inner half of the cone and fading to zero at its edge. Decoys are ignored.
 // With no target (or `enabled: false`) the raw angle is returned unchanged.
 // Optional cfg.arenaW/arenaH skip targets that are off the arena.
 
@@ -27,6 +28,8 @@ export function assistAngle(rawAngle, player, targets, cfg) {
   for (let i = 0; i < targets.length; i++) {
     const t = targets[i];
     if (!t.active || t.visible === false || t.dying || (t.hp !== undefined && t.hp <= 0)) continue;
+    // Mirror-clone decoys take no damage, so they must not pull aim off the boss.
+    if (t.type === 'decoy') continue;
     if (w !== undefined && (t.x < 0 || t.x > w || t.y < 0 || t.y > h)) continue;
     const dx = t.x - player.x;
     const dy = t.y - player.y;
@@ -42,5 +45,9 @@ export function assistAngle(rawAngle, player, targets, cfg) {
       found = true;
     }
   }
-  return found ? rawAngle + bestDelta * cfg.strength : rawAngle;
+  // Full pull in the inner half of the cone, fading linearly to zero at the
+  // edge, so a target crossing the edge does not make the aim jump.
+  if (!found) return rawAngle;
+  const fade = Math.min(1, 2 * (1 - bestGap / cone));
+  return rawAngle + bestDelta * cfg.strength * fade;
 }
