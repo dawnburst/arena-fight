@@ -91,6 +91,10 @@ export const CFG = {
       coolingRimAlpha: 0.45,
       coolingLabelAlpha: 0.6,
     },
+    // Touch aim assist (src/input/aimAssist.js, AF-0196). Bends the thumb's aim
+    // toward the live enemy with the smallest angular gap inside coneDeg and
+    // within range (logical px); strength 0..1 (1 = full snap). Touch only.
+    aimAssist: { enabled: true, coneDeg: 12, range: 420, strength: 0.6 },
     // Aim crosshair (src/input/aimReticle.js, AF-0195). Touch only. sizeCss/
     // outlineCss/lineDotCss are CSS px scaled like the sticks; distance is in
     // logical px from the player. Colour is distinct from the boss rim (pink),

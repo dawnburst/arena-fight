@@ -73,6 +73,7 @@ import {
   shieldIconSize,
   shieldTexture,
 } from '../hudIcons.js';
+import { assistAngle } from '../input/aimAssist.js';
 import AimReticle from '../input/aimReticle.js';
 import { ORIENTATION_PORTRAIT_EVENT } from '../input/orientationLock.js';
 import TouchControls, { PICKUP_CLEARANCE } from '../input/touchControls.js';
@@ -1815,8 +1816,15 @@ export default class GameScene extends Phaser.Scene {
       // Aim comes from the right stick only; keep the last angle when released.
       // (activePointer is ambiguous under multitouch.)
       const angle = this.touch.getAim();
-      if (angle != null) this.aimAngle = angle;
-      else if (this.aimAngle == null) this.aimAngle = 0;
+      if (angle != null) {
+        // AF-0196: light assist toward an enemy near the thumb's direction. The
+        // reused cfg object avoids a per-frame allocation.
+        if (!this.aimAssistCfg) this.aimAssistCfg = { ...CFG.touch.aimAssist };
+        const cfg = this.aimAssistCfg;
+        cfg.arenaW = this.arenaW;
+        cfg.arenaH = this.arenaH;
+        this.aimAngle = assistAngle(angle, this.player.sprite, this.enemies.getChildren(), cfg);
+      } else if (this.aimAngle == null) this.aimAngle = 0;
     } else {
       const ptr = this.input.activePointer;
       this.aimAngle = this.keyAimAngle() ?? Math.atan2(ptr.worldY - py, ptr.worldX - px);
