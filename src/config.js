@@ -50,6 +50,24 @@ export const CFG = {
       shardsPerKill: 3, // cap on kill-burst shards (High: 6 to 20, by combo)
     },
   },
+  // Touch twin sticks (src/input/touchControls.js, AF-0194). Sizes are in CSS
+  // px and converted to logical px with scale = clamp(600 / displayedHeight,
+  // 1, scaleMax), so they stay thumb-sized on any phone. Sticks float: the base
+  // is where the thumb lands and follows it past the radius (dragFollow).
+  touch: {
+    stickRadiusCss: 60, // stick ring radius
+    knobRatio: 0.55, // knob radius / stick radius
+    deadzone: 0.18, // fraction of the radius with no input
+    dragFollow: true, // base follows a thumb dragged past the radius
+    scaleMax: 2.2, // cap on the CSS-px -> logical-px scale
+    restHintAlpha: 0.22, // faint idle rings at the natural thumb spots
+    activeAlpha: 0.6, // stick ring/knob alpha while a thumb is down
+    hintInsetCss: 24, // rest-hint ring edge distance from the side and bottom
+    buttonMarginCss: 14, // gap between buttons and the screen edge
+    dashRadiusCss: 36,
+    switchRadiusCss: 32,
+    pauseRadiusCss: 26,
+  },
   // Top-left HUD HP indicator. HP is rendered as discrete pips (one per max HP)
   // instead of "HP: N/M" text so it reads at a glance mid-fight. A lost pip
   // flashes before going dim. Pip count is dynamic (mods change runtime.maxHp).
