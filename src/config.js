@@ -91,6 +91,23 @@ export const CFG = {
       coolingRimAlpha: 0.45,
       coolingLabelAlpha: 0.6,
     },
+    // Aim crosshair (src/input/aimReticle.js, AF-0195). Touch only. sizeCss/
+    // outlineCss/lineDotCss are CSS px scaled like the sticks; distance is in
+    // logical px from the player. Colour is distinct from the boss rim (pink),
+    // shield ring (blue) and boss bullets (pale yellow).
+    crosshair: {
+      distance: 160,
+      sizeCss: 32,
+      outlineCss: 2,
+      color: 0xffffff,
+      outlineColor: 0x000000,
+      activeAlpha: 1, // aim thumb held
+      idleAlpha: 0.8, // after release, at the last aim
+      aimLine: true, // dotted line from the gun to the reticle
+      lineDotCss: 3,
+      lineAlphaScale: 0.85,
+      depth: 4.8, // above floor/enemies/pickups, below the player (5) and HUD (16)
+    },
   },
   // Top-left HUD HP indicator. HP is rendered as discrete pips (one per max HP)
   // instead of "HP: N/M" text so it reads at a glance mid-fight. A lost pip
@@ -343,7 +360,7 @@ export const CFG = {
   },
   enemyFireball: {
     radius: 6,
-    color: 0xff8a00,
+    color: 0xffffff,
     coreColor: 0xfff176,
     speed: 230,
     damage: 1,
