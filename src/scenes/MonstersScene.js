@@ -369,7 +369,10 @@ export default class MonstersScene extends Phaser.Scene {
     else if (event.key === 'ArrowRight') this.selectActive('right');
     else if (event.key === 'ArrowUp') this.selectActive('up');
     else if (event.key === 'ArrowDown') this.selectActive('down');
-    else if (event.key === 'Enter' || event.key === ' ' || event.code === 'Space')
+    else if (
+      !event.repeat &&
+      (event.key === 'Enter' || event.key === ' ' || event.code === 'Space')
+    )
       this.activate(this.activeGrid, this.activeGrid.index);
   }
 
