@@ -219,3 +219,46 @@ describe('MonstersScene.onKey key repeat (AF-0158)', () => {
     expect(scene.selectActive).toHaveBeenCalledWith('right');
   });
 });
+
+describe('MonstersScene grid activate key repeat (AF-0198)', () => {
+  let scene;
+  beforeEach(() => {
+    scene = new MonstersScene();
+    const bosses = { entries: [{ id: 'warden' }], index: 0 };
+    const main = { entries: [{ id: 'swarmer' }, { bossesTile: true }], index: 0 };
+    scene.mode = 'gallery';
+    scene.mainGrid = main;
+    scene.bossGrid = bosses;
+    scene.activeGrid = main;
+    scene.showBossGallery = vi.fn(() => {
+      scene.mode = 'bossGallery';
+      scene.activeGrid = bosses;
+    });
+    scene.openDetail = vi.fn(() => {
+      scene.mode = 'detail';
+    });
+    scene.openDemo = vi.fn();
+    scene.selectActive = vi.fn();
+  });
+
+  it.each([
+    { key: 'Enter' },
+    { key: ' ', code: 'Space' },
+  ])('held %j on the BOSSES tile stops at the boss grid', (props) => {
+    scene.mainGrid.index = 1;
+    scene.onKey(key(props));
+    scene.onKey(key(props, true));
+    expect(scene.mode).toBe('bossGallery');
+    expect(scene.openDetail).not.toHaveBeenCalled();
+  });
+
+  it('a non-repeat Enter on a card opens its detail', () => {
+    scene.onKey(key({ key: 'Enter' }));
+    expect(scene.openDetail).toHaveBeenCalledWith({ id: 'swarmer' }, 'gallery');
+  });
+
+  it.each(['ArrowRight', 'ArrowDown'])('%s repeats still move the cursor', (k) => {
+    scene.onKey(key({ key: k }, true));
+    expect(scene.selectActive).toHaveBeenCalledWith(k.slice(5).toLowerCase());
+  });
+});
