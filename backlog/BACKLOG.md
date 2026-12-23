@@ -15,7 +15,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0200 | ux | Monsters and Settings are pinned left on wide touch canvases | rejected | 17 | — | — | — |
 | AF-0199 | bug | Monsters screen shows every boss's health as 1 HP | approved | 22 | auto | P3 | — |
 | AF-0198 | bug | Held Enter on the Monsters BOSSES tile skips into the first boss detail | approved | 19 | auto | P3 | — |
-| AF-0197 | bug | First title tap/Enter is swallowed when fullscreen is on | approved | 22 | auto | P2 | — |
+| AF-0197 | bug | First title tap/Enter is swallowed when fullscreen is on | in-review | 22 | auto | P2 | — |
 | AF-0196 | feel | Touch mode: light aim assist toward a nearby enemy | in-review | — | owner | P1 | #496 |
 | AF-0195 | ux | Touch mode: show an aim crosshair where the player is aiming | approved | — | owner | P1 | — |
 | AF-0194 | ux | Touch controls: floating twin sticks, left half moves and right half aims | approved | — | owner | P1 | — |
