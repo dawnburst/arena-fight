@@ -23,6 +23,7 @@ const { default: SettingsScene } = await import('../src/scenes/SettingsScene.js'
 const { default: AchievementsScene } = await import('../src/scenes/AchievementsScene.js');
 const { default: MonstersScene } = await import('../src/scenes/MonstersScene.js');
 const { default: StoreScene } = await import('../src/scenes/StoreScene.js');
+const { default: LoadoutScene } = await import('../src/scenes/LoadoutScene.js');
 
 const key = (props, repeat = false) => ({ preventDefault: vi.fn(), repeat, ...props });
 
@@ -260,5 +261,42 @@ describe('MonstersScene grid activate key repeat (AF-0198)', () => {
   it.each(['ArrowRight', 'ArrowDown'])('%s repeats still move the cursor', (k) => {
     scene.onKey(key({ key: k }, true));
     expect(scene.selectActive).toHaveBeenCalledWith(k.slice(5).toLowerCase());
+  });
+});
+
+describe('LoadoutScene.onKey key repeat (AF-0203)', () => {
+  let scene;
+  beforeEach(() => {
+    scene = new LoadoutScene();
+    stub(scene, ['back', 'startRun', 'moveSlot', 'cycle']);
+  });
+
+  it('an Enter carried over from the menu does not start the run; a fresh Enter does', () => {
+    scene.onKey(key({ key: 'Enter' }, true));
+    scene.onKey(key({ key: 'Enter' }, true));
+    expect(scene.startRun).not.toHaveBeenCalled();
+    scene.onKey(key({ key: 'Enter' }));
+    expect(scene.startRun).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['b', 'B', 'Escape'])('%s repeat does not call back()', (k) => {
+    scene.onKey(key({ key: k }, true));
+    expect(scene.back).not.toHaveBeenCalled();
+    scene.onKey(key({ key: k }));
+    expect(scene.back).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['ArrowUp', 'moveSlot', -1],
+    ['w', 'moveSlot', -1],
+    ['ArrowDown', 'moveSlot', 1],
+    ['s', 'moveSlot', 1],
+    ['ArrowLeft', 'cycle', -1],
+    ['a', 'cycle', -1],
+    ['ArrowRight', 'cycle', 1],
+    ['d', 'cycle', 1],
+  ])('%s repeats still act', (k, method, dir) => {
+    scene.onKey(key({ key: k }, true));
+    expect(scene[method]).toHaveBeenCalledWith(dir);
   });
 });
