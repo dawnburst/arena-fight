@@ -5408,6 +5408,7 @@ export default class GameScene extends Phaser.Scene {
     // Pause-menu keyboard navigation (arrows / WASD (Z on AZERTY) up-down + Enter/Space). P/Esc
     // resume (and back-out of the settings sub-panel) are handled in update().
     if (this.paused && !this.cheatPromptActive) {
+      if (hasCommandModifier(event)) return; // AF-0211: Ctrl/Cmd+S etc. are the browser's
       if (
         event.key === 'ArrowUp' ||
         event.key === 'w' ||
