@@ -26,6 +26,12 @@ export function menuFont(base, scale) {
   return `${Math.round(base * scale)}px`;
 }
 
+// True when Ctrl, Cmd (Meta) or Alt is held: the key belongs to a browser or OS
+// shortcut, so scene keydown handlers must leave it alone. Shift alone is not one.
+export function hasCommandModifier(event) {
+  return Boolean(event.ctrlKey || event.metaKey || event.altKey);
+}
+
 let touchButtonSeq = 0;
 
 // Builds a labelled, tappable button anchored in screen space (fixed to the

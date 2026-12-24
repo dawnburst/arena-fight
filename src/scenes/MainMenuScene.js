@@ -27,6 +27,7 @@ import {
   applyBadgeState,
   attachLoadingIndicator,
   coverBackground,
+  hasCommandModifier,
 } from './sceneUtils.js';
 
 const MENU_FONT = 'ui-monospace, Menlo, Consolas, monospace';
@@ -491,6 +492,7 @@ export default class MainMenuScene extends Phaser.Scene {
   }
 
   onKey(event) {
+    if (hasCommandModifier(event)) return;
     const k = event.key?.toLowerCase();
     if (
       [

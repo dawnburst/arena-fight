@@ -22,7 +22,13 @@ import { CFG } from '../config.js';
 import { Save } from '../save.js';
 import { achievementsHint } from './menuHints.js';
 import { takeAchievementsResume } from './resizeState.js';
-import { addBadge, addTouchButton, coverBackground, isTouchMode } from './sceneUtils.js';
+import {
+  addBadge,
+  addTouchButton,
+  coverBackground,
+  hasCommandModifier,
+  isTouchMode,
+} from './sceneUtils.js';
 
 const FONT = 'ui-monospace, Menlo, Consolas, monospace';
 const COLS = 4;
@@ -336,6 +342,7 @@ export default class AchievementsScene extends Phaser.Scene {
   }
 
   onKey(event) {
+    if (hasCommandModifier(event)) return;
     const k = event.key?.toLowerCase();
     if (this.popup) {
       // Auto-repeat must not close the popup and then leave the scene (AF-0154).

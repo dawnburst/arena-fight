@@ -8,7 +8,7 @@ import {
 } from '../backgrounds.js';
 import { Save } from '../save.js';
 import { applyFullscreenPreference, isFullscreenPreferred } from '../viewport.js';
-import { addTouchButton, coverBackground, isTouchMode } from './sceneUtils.js';
+import { addTouchButton, coverBackground, hasCommandModifier, isTouchMode } from './sceneUtils.js';
 import { settingsHint } from './settingsHint.js';
 import { volumeKeyAction } from './settingsKeys.js';
 
@@ -142,6 +142,10 @@ export default class SettingsScene extends Phaser.Scene {
   }
 
   onKey(event) {
+    // AF-0204: leave Ctrl/Cmd/Alt shortcuts to the browser, except `[` / `]` typed with
+    // AltGr or Option (German, Italian, Spanish layouts); Cmd+[ / Cmd+] stay ignored.
+    const altBracket = (event.key === '[' || event.key === ']') && event.altKey && !event.metaKey;
+    if (hasCommandModifier(event) && !altBracket) return;
     // Held action keys must not re-fire on auto-repeat (AF-0154); arrows and volume keys repeat.
     const repeat = event.repeat === true;
     if (event.key === 'b' || event.key === 'B' || event.key === 'Escape') {

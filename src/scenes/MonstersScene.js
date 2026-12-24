@@ -5,7 +5,13 @@ import { CFG } from '../config.js';
 import { ENEMY_BESTIARY, ENEMY_SPRITES } from '../enemies.js';
 import { gridMove } from '../gridNav.js';
 import { takeMonstersResume } from './resizeState.js';
-import { addTouchButton, isTouchMode, menuFont, sceneMenuScale } from './sceneUtils.js';
+import {
+  addTouchButton,
+  hasCommandModifier,
+  isTouchMode,
+  menuFont,
+  sceneMenuScale,
+} from './sceneUtils.js';
 
 const STYLE = {
   fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
@@ -347,6 +353,7 @@ export default class MonstersScene extends Phaser.Scene {
   }
 
   onKey(event) {
+    if (hasCommandModifier(event)) return;
     const k = event.key?.toLowerCase();
     if (
       ['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'enter', ' ', 'b', 'escape'].includes(

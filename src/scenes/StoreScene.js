@@ -7,7 +7,13 @@ import { Save } from '../save.js';
 import { skinsByPrice, skinThumb } from '../skins.js';
 import { storeHint } from './menuHints.js';
 import { takeStoreResume } from './resizeState.js';
-import { addTouchButton, isTouchMode, menuFont, sceneMenuScale } from './sceneUtils.js';
+import {
+  addTouchButton,
+  hasCommandModifier,
+  isTouchMode,
+  menuFont,
+  sceneMenuScale,
+} from './sceneUtils.js';
 
 const ROW_HEIGHT = 30;
 const HEADER_HEIGHT = 16;
@@ -315,6 +321,7 @@ export default class StoreScene extends Phaser.Scene {
   }
 
   onKey(event) {
+    if (hasCommandModifier(event)) return;
     // Held action keys must not re-fire on auto-repeat (AF-0154); arrows and Tab repeat.
     const repeat = event.repeat === true;
     if (this.pendingBuy) {
