@@ -25,6 +25,7 @@ import {
   isBossSpriteId,
 } from '../bossArt.js';
 import { pickGravityWellCenter } from '../bossGeometry.js';
+import { bossMaxHp } from '../bossStats.js';
 import { buildRuntimeStats, getWeapon, MODS, WEAPONS } from '../catalog.js';
 import { CFG } from '../config.js';
 import { BOSS_SPRITES, ENEMY_SPRITES, RUNE_PROWLER_SPRITES } from '../enemies.js';
@@ -2392,7 +2393,7 @@ export default class GameScene extends Phaser.Scene {
     boss.bossTier = tier; // kept for reward/back-compat
     boss.variant = variant;
     boss.wave = this.wave;
-    boss.maxHp = cfg.baseHp + cfg.hpPerTier * (tier - 1);
+    boss.maxHp = bossMaxHp(tier);
     boss.hp = boss.maxHp;
     boss.maxShield = cfg.baseShield + cfg.shieldPerTier * (tier - 1);
     boss.shield = boss.maxShield;
