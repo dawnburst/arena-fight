@@ -14,7 +14,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0209 | bug | Game-over Kills by type can overlap the achievement headline | rejected | 17 | — | — | — |
 | AF-0208 | ux | Loadout START silently continues from the checkpoint | rejected | 17 | — | — | — |
 | AF-0207 | ux | A fresh tap, click or Space at death can skip the game-over screen | rejected | 18 | — | — | — |
-| AF-0206 | tech | e2e coinPause asserts game-time coin life in wall-clock ms and lets the player die | in-review | 20 | auto | P3 | — |
+| AF-0206 | tech | e2e coinPause asserts game-time coin life in wall-clock ms and lets the player die | done | 20 | auto | P3 | #511 |
 | AF-0205 | ux | Arsenal achievement popup shows 0 / 1 instead of weapons owned | done | 19 | auto | P3 | #510 |
 | AF-0204 | bug | Ctrl/Cmd/Alt + letter shortcuts fire menu actions | done | 19 | auto | P3 | #509 |
 | AF-0203 | bug | Holding Enter on the main menu's LOADOUT skips Loadout and starts a run | done | 22 | auto | P3 | #508 |
