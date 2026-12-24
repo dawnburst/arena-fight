@@ -10,7 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
-| AF-0211 | bug | Ctrl/Cmd/Alt + W/S/arrows/Enter/Space act as pause-menu keys | approved | 18 | auto | P3 | — |
+| AF-0211 | bug | Ctrl/Cmd/Alt + W/S/arrows/Enter/Space act as pause-menu keys | in-review | 18 | auto | P3 | — |
 | AF-0210 | feel | Game-over badge reveal replays after a resize or a submenu return | rejected | 17 | — | — | — |
 | AF-0209 | bug | Game-over Kills by type can overlap the achievement headline | rejected | 17 | — | — | — |
 | AF-0208 | ux | Loadout START silently continues from the checkpoint | rejected | 17 | — | — | — |
