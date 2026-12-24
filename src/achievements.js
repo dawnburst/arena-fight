@@ -8,6 +8,8 @@ import { WEAPONS } from './catalog.js';
 //              cumulative numeric value compared against each target. Each tier is
 //              its own unlockable id (`<id>-1` … `<id>-4`).
 //   - boolean: has `check(ctx)` (and `points`). A single unlockable id (`<id>`).
+//              Optional `detail(ctx)` → `{ current, target }` is display-only
+//              progress for the gallery popup; unlocking still uses `check`.
 //
 // `check`/`progress` receive:
 //   ctx.run   — the run summary built in GameScene.endGame() (absent on screens)
@@ -123,6 +125,10 @@ export const ACHIEVEMENTS = [
       const owned = new Set(ctx.save?.ownedWeapons || []);
       return WEAPONS.every((w) => owned.has(w.id));
     },
+    detail: (ctx) => {
+      const owned = new Set(ctx.save?.ownedWeapons || []);
+      return { current: WEAPONS.filter((w) => owned.has(w.id)).length, target: WEAPONS.length };
+    },
   },
 ];
 
@@ -234,16 +240,18 @@ export function storeUnlockMessage(ids) {
 export function tierProgress(ctx, tier) {
   const ach = ACHIEVEMENTS_BY_ID[tier.achId];
   let current = 0;
+  let target = tier.target;
   try {
-    if (ach && Array.isArray(ach.tiers)) current = ach.progress(ctx) || 0;
+    if (ach?.detail) ({ current, target } = ach.detail(ctx));
+    else if (ach && Array.isArray(ach.tiers)) current = ach.progress(ctx) || 0;
     else if (ach) current = ach.check(ctx) ? 1 : 0;
   } catch {
     current = 0;
   }
   return {
-    current: Math.min(current, tier.target),
-    target: tier.target,
-    ratio: tier.target > 0 ? Math.min(1, current / tier.target) : 0,
+    current: Math.min(current, target),
+    target,
+    ratio: target > 0 ? Math.min(1, current / target) : 0,
   };
 }
 
