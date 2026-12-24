@@ -12,7 +12,7 @@ current: null               # { item, phase, attempt, branch } while an item is 
 openOwnerPRs: [398, 389, 421, 395, 434, 460, 464, 478, 483]            # PR numbers waiting for the owner (at 10, only auto items are built)
 ownerRequestedPRs: [491, 493, 495, 496]       # owner-requested PRs awaiting a device test (2026-12-21 AF-0193..0196); exempt from the openOwnerPRs cap
 failures: {}                # item → failed attempts
-autoMergedSinceLastRevert: 104
+autoMergedSinceLastRevert: 105
 lastDigestWeek: 2026-W52  # YYYY-Www
 flakyTests:                 # e2e specs that failed once then passed 3/3 (evidence for triage)
   - e2e/bossBarWidth.spec.js:56 "boss bar clears MENU, Combo and N left at 680x600 touch" (AF-0173 spec; failed once in a full e2e run on 2026-12-19 during AF-0183, unrelated change; passed on rerun)
