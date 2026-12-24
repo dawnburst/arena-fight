@@ -48,11 +48,14 @@ Run `npm run -s autodev:gate`:
 - If `lastHealth` is older than 24 h: on `main` run `npm run test:run`,
   `npm run test:e2e`, `npm run play:smoke`. Judge each by its **exit status**,
   captured straight from the command with output sent to a log file:
-  `npm run -s test:e2e > "$LOG" 2>&1; echo "exit=$?"; tail -30 "$LOG"`.
-  The shell is zsh, where `$PIPESTATUS` is empty, so a status read through a
-  pipe is unreliable. Exit 0 = pass; any other exit = fail.
+  `npm run -s test:e2e -- --workers 1 > "$LOG" 2>&1; echo "exit=$?"; tail -30 "$LOG"`.
+  Read the status from that `echo`, never through a pipe. Exit 0 = pass; any
+  other exit = fail.
+  Run e2e **serially** (`--workers 1`), here and in the flaky check: on the
+  loop's host, timing specs fail under parallel load on unchanged `main`
+  (2026-12-24), and a false red would revert a good PR.
   - **Flaky check** (e2e only; also for any spec an implementer report lists
-    as flaky): run `npx playwright test <spec> --repeat-each 3` (status
+    as flaky): run `npx playwright test <spec> --workers 1 --repeat-each 3` (status
     captured the same way). All 3 pass → the spec is **flaky**, not red: append
     it to `flakyTests` in `STATE.md` (add the key if missing; skip duplicates)
     and count health as green. Any repeat fails → red. `flakyTests` holds only
