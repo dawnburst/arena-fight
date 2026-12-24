@@ -100,3 +100,44 @@ describe('onKeyDown key repeat (AF-0170)', () => {
     expect(rep.preventDefault).toHaveBeenCalled();
   });
 });
+
+// AF-0211: Ctrl/Cmd/Alt + a menu key belongs to the browser, not the pause menu.
+describe('pause menu ignores command modifiers (AF-0211)', () => {
+  const KEYS = ['s', 'S', 'ArrowDown', 'w', 'ArrowUp', 'z', 'Enter', ' '];
+  const ACTIVATE = ['Enter', ' '];
+  let scene;
+  beforeEach(() => {
+    scene = {
+      tutorial: null,
+      paused: true,
+      cheatPromptActive: false,
+      pauseIndex: 0, // RESUME
+      activatePauseSelection: vi.fn(),
+      movePauseSelection: vi.fn((delta) => {
+        scene.pauseIndex += delta;
+      }),
+    };
+  });
+
+  const cases = ['ctrlKey', 'metaKey', 'altKey'].flatMap((m) => KEYS.map((k) => [m, k]));
+
+  it.each(cases)('%s + %j is left to the browser', (modifier, k) => {
+    const event = key({ key: k, [modifier]: true });
+    P.onKeyDown.call(scene, event);
+    expect(event.preventDefault).not.toHaveBeenCalled();
+    expect(scene.movePauseSelection).not.toHaveBeenCalled();
+    expect(scene.activatePauseSelection).not.toHaveBeenCalled();
+    expect(scene.pauseIndex).toBe(0);
+  });
+
+  it.each(
+    KEYS.flatMap((k) => [[{ key: k }], [{ key: k, shiftKey: true }]]),
+  )('%j still acts', (props) => {
+    const event = key(props);
+    P.onKeyDown.call(scene, event);
+    expect(event.preventDefault).toHaveBeenCalled();
+    const activates = ACTIVATE.includes(props.key);
+    expect(scene.activatePauseSelection).toHaveBeenCalledTimes(activates ? 1 : 0);
+    expect(scene.movePauseSelection).toHaveBeenCalledTimes(activates ? 0 : 1);
+  });
+});
