@@ -240,6 +240,9 @@ export default class LoadoutScene extends Phaser.Scene {
   onKey(event) {
     const action = loadoutKeyAction(event.key);
     if (!action) return;
+    // Held back/start must not re-fire on auto-repeat, e.g. an Enter carried over from the menu
+    // (AF-0154); slot and cycle keys repeat.
+    if (event.repeat && (action.type === 'back' || action.type === 'start')) return;
     if (action.type === 'back') this.back();
     else if (action.type === 'slot') this.moveSlot(action.dir);
     else if (action.type === 'cycle') this.cycle(action.dir);
