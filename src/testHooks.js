@@ -338,6 +338,8 @@ function makeControl(game) {
             cx: o.body.center.x,
             cy: o.body.center.y,
             radius: o.body.halfWidth,
+            // Remaining game-time life; null = the coin never expires.
+            ...(kind === 'coin' && { lifeMs: o.lifeMs ?? null }),
           }));
       return [
         ...read('bullet', gs.bullets),
