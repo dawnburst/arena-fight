@@ -684,7 +684,7 @@ All numbers live in `src/config.js` (Vite HMR). Common knobs:
 1. Create `src/scenes/MyScene.js` extending `Phaser.Scene` with `super('MyScene')`.
 2. Import it in `src/main.js` and add it to `scene: [...]`.
 3. Transition with `this.scene.start('MyScene', data)`; pass `returnScene` if it should return somewhere other than the main menu.
-4. Remove `keydown` and `scale` `RESIZE` listeners on `SHUTDOWN`; for responsive layout use `this.scale.width/height` and restart-on-resize; add touch buttons via `sceneUtils.addTouchButton`; call `preloadSfx` for UI sounds.
+4. Remove `keydown` and `scale` `RESIZE` listeners on `SHUTDOWN`; for responsive layout use `this.scale.width/height` and restart-on-resize; add touch buttons via `sceneUtils.addTouchButton`; start each `keydown` handler with `if (hasCommandModifier(event)) return;` (`sceneUtils.js`) so Ctrl/Cmd/Alt browser shortcuts pass through; call `preloadSfx` for UI sounds.
 5. Add the source file to the `src` filter in `.github/workflows/pr-build.yml` if needed.
 
 ---
