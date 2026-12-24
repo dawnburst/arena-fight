@@ -13,8 +13,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0202 | feel | Enemy walk animations keep playing while the game is paused | rejected | 15 | — | — | — |
 | AF-0201 | ux | Settings SFX slider gives no audio preview and its ends are hard to hit | rejected | 15 | — | — | — |
 | AF-0200 | ux | Monsters and Settings are pinned left on wide touch canvases | rejected | 17 | — | — | — |
-| AF-0199 | bug | Monsters screen shows every boss's health as 1 HP | approved | 22 | auto | P3 | — |
-| AF-0198 | bug | Held Enter on the Monsters BOSSES tile skips into the first boss detail | in-review | 19 | auto | P3 | — |
+| AF-0199 | bug | Monsters screen shows every boss's health as 1 HP | in-review | 22 | auto | P3 | — |
+| AF-0198 | bug | Held Enter on the Monsters BOSSES tile skips into the first boss detail | done | 19 | auto | P3 | #504 |
 | AF-0197 | bug | First title tap/Enter is swallowed when fullscreen is on | done | 22 | auto | P2 | #503 |
 | AF-0196 | feel | Touch mode: light aim assist toward a nearby enemy | in-review | — | owner | P1 | #496 |
 | AF-0195 | ux | Touch mode: show an aim crosshair where the player is aiming | approved | — | owner | P1 | — |
