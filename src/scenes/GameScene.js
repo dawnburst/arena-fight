@@ -38,7 +38,12 @@ import { DEFAULT_SKIN_ID, getSkin } from '../skins.js';
 import { isE2EEnabled } from '../testHooks.js';
 import { TUTORIAL_SCRIPT, TutorialController } from '../tutorial.js';
 import { hudScaleFor, toggleFullscreen } from '../viewport.js';
-import { addTouchButton, attachLoadingIndicator, coverBackground } from './sceneUtils.js';
+import {
+  addTouchButton,
+  attachLoadingIndicator,
+  coverBackground,
+  hasCommandModifier,
+} from './sceneUtils.js';
 
 // Praise shown when a tutorial step is completed.
 const TUTORIAL_PRAISE = ['Good job!', 'Great!', 'Nice!', 'Well done!', 'Awesome!', 'Perfect!'];
@@ -5394,6 +5399,7 @@ export default class GameScene extends Phaser.Scene {
       return;
     }
     if (!this.cheatPromptActive && (event.key === 'f' || event.key === 'F')) {
+      if (hasCommandModifier(event)) return; // AF-0204: Ctrl/Cmd+F is the browser's
       event.preventDefault?.();
       if (event.repeat) return; // AF-0175: a held F must not flicker fullscreen
       toggleFullscreen(this);

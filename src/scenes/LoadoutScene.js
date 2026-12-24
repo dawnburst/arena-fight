@@ -6,7 +6,7 @@ import { Save } from '../save.js';
 import { getSkin, skinsByPrice, skinThumb } from '../skins.js';
 import { loadoutHint, loadoutKeyAction, loadoutNoSecondaryText } from './menuHints.js';
 import { takeLoadoutResume } from './resizeState.js';
-import { addTouchButton, isTouchMode } from './sceneUtils.js';
+import { addTouchButton, hasCommandModifier, isTouchMode } from './sceneUtils.js';
 
 const SLOT_LABELS = ['WEAPON 1', 'WEAPON 2', 'EQUIPMENT 1', 'EQUIPMENT 2', 'SKIN'];
 const SKIN_SLOT = 4;
@@ -238,6 +238,7 @@ export default class LoadoutScene extends Phaser.Scene {
   }
 
   onKey(event) {
+    if (hasCommandModifier(event)) return;
     const action = loadoutKeyAction(event.key);
     if (!action) return;
     // Held back/start must not re-fire on auto-repeat, e.g. an Enter carried over from the menu
