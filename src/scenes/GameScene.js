@@ -554,9 +554,11 @@ export default class GameScene extends Phaser.Scene {
       return;
     }
     // Begin the action phase: unfreeze and set up the step's scenario.
-    // The frozen update skipped the dash check, so a Space press that just
-    // dismissed the panel is still pending; consume it so it is not a dash.
+    // The frozen update skipped the dash and switch checks, so a Space press or
+    // button tap that just dismissed the panel is still pending; consume it.
     Phaser.Input.Keyboard.JustDown(this.keys.dash);
+    this.touch?.consumeDash();
+    this.touch?.consumeSwitch();
     this.hideTutorialPanel();
     this.physics.resume();
     this.tutorialFrozen = false;
