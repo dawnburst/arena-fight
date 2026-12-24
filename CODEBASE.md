@@ -147,6 +147,9 @@ overlay shows and the game loop sleeps while held in portrait. Desktop/web is
 unchanged. Touch mode is auto-detected (`pointer: coarse`) and overridable in
 `SettingsScene` (Auto / On / Off, persisted as `Save.settings.touchControls`);
 the value is latched at boot (`lockTouchModeAtBoot()`), so a change applies on reload.
+In touch mode a live run (not tutorial or demo) auto-pauses when the device turns to
+portrait (`orientation-portrait` on `game.events`) or the game is hidden (Phaser
+`HIDDEN`), so combo, shield and temp-mod timers freeze; the player taps RESUME.
 See `src/input/touchMode.js`, `src/input/touchControls.js`, and
 `src/input/orientationLock.js`.
 
