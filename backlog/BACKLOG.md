@@ -10,6 +10,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0213 | bug | Touch: rotating to portrait or leaving the app mid-run drains run timers and resumes live | approved | 21 | auto | P2 | — |
+| AF-0212 | bug | Touch tutorial: the DASH tap that closes the DASH panel also dashes and completes the step | approved | 21 | auto | P3 | — |
 | AF-0211 | bug | Ctrl/Cmd/Alt + W/S/arrows/Enter/Space act as pause-menu keys | done | 18 | auto | P3 | #514 |
 | AF-0210 | feel | Game-over badge reveal replays after a resize or a submenu return | rejected | 17 | — | — | — |
 | AF-0209 | bug | Game-over Kills by type can overlap the achievement headline | rejected | 17 | — | — | — |
