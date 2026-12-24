@@ -30,6 +30,7 @@ import { buildRuntimeStats, getWeapon, MODS, WEAPONS } from '../catalog.js';
 import { CFG } from '../config.js';
 import { BOSS_SPRITES, ENEMY_SPRITES, RUNE_PROWLER_SPRITES } from '../enemies.js';
 import { ENEMY_BODY_CENTER, enemyBodyOffsetX } from '../enemyBodyCenter.js';
+import { ORIENTATION_PORTRAIT_EVENT } from '../input/orientationLock.js';
 import TouchControls, { PICKUP_CLEARANCE } from '../input/touchControls.js';
 import { touchActive } from '../input/touchMode.js';
 import { createPlayerRim } from '../playerRim.js';
@@ -399,6 +400,7 @@ export default class GameScene extends Phaser.Scene {
     // Reflow live (no restart) when the canvas resizes — mobile rotate or a
     // fullscreen toggle. Cleaned up on shutdown so it never fires on a dead scene.
     this.scale.on(Phaser.Scale.Events.RESIZE, this.handleResize, this);
+    this.watchTouchInterrupts();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       if (this.boss) this.cancelBossAction(this.boss);
       // Belt-and-suspenders: never let the boss track leak into a menu scene.
@@ -406,6 +408,7 @@ export default class GameScene extends Phaser.Scene {
       this.exitBossBackground(true);
       this.touch?.destroy();
       this.scale.off(Phaser.Scale.Events.RESIZE, this.handleResize, this);
+      this.unwatchTouchInterrupts();
       this.input.setDefaultCursor('default');
       this.destroyKillShards();
       this.cancelSlowMo();
@@ -4694,6 +4697,26 @@ export default class GameScene extends Phaser.Scene {
       // resume) is still a pending dash edge; consume it so it is not a dash.
       Phaser.Input.Keyboard.JustDown(this.keys.dash);
     }
+  }
+
+  // Touch only: turning to portrait or hiding the game stops the loop while
+  // `time.now` keeps counting, so pause the run to freeze its timers (AF-0213).
+  watchTouchInterrupts() {
+    if (!this.touchMode) return;
+    this.game.events.on(ORIENTATION_PORTRAIT_EVENT, this.onTouchInterrupt, this);
+    this.game.events.on(Phaser.Core.Events.HIDDEN, this.onTouchInterrupt, this);
+  }
+
+  unwatchTouchInterrupts() {
+    this.game.events.off(ORIENTATION_PORTRAIT_EVENT, this.onTouchInterrupt, this);
+    this.game.events.off(Phaser.Core.Events.HIDDEN, this.onTouchInterrupt, this);
+  }
+
+  // Only ever pauses; the player resumes from the pause menu.
+  onTouchInterrupt() {
+    if (this.paused || this.gameOver || this.leaving) return;
+    if (this.tutorial || this.demo || this.cheatPromptActive) return;
+    this.togglePause();
   }
 
   // Phaser's Clock keeps advancing `time.now` while paused, so the absolute
