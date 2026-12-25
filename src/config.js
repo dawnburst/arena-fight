@@ -652,6 +652,39 @@ export const CFG = {
       slime: 0x7cb342,
     },
   },
+  // Hit and kill FX (AF-0233, src/hitFx.js + GameScene). Decoration only, drawn
+  // from fill colours and strokes (no tint, so Canvas shows it). Every effect owns
+  // its pool and cap; none of it touches the kill shards (CFG.kill.maxShards).
+  // Nothing here is random: spark angles are the source-to-enemy direction plus
+  // the fixed offsets below, so the seeded stream is unchanged. Low quality
+  // creates none of it.
+  hitFx: {
+    // One flash per fire event (not per pellet) at the bullet spawn point.
+    muzzle: { max: 2, lifeMs: 50, color: 0xfff59d, radius: 7, alpha: 0.9 },
+    // Non-lethal hits on non-boss enemies.
+    sparks: {
+      maxSparks: 40, // hard pool cap
+      perHit: 2,
+      perHitCrowd: 1, // when more than crowdThreshold enemies are live
+      crowdThreshold: 25,
+      offsets: [-0.45, 0.45], // radians from the push direction, by spark index
+      speed: 150, // px/s
+      drag: 4, // per-second velocity damping
+      lifeMs: 160,
+      size: 3,
+      color: 0xffee58,
+    },
+    // Heavy death: a kill of a non-boss enemy with maxHp > 1.
+    ring: {
+      max: 8,
+      lifeMs: 140,
+      startRadius: 6,
+      endRadius: 30,
+      alpha: 0.5,
+      width: 2,
+      color: 0xffffff,
+    },
+  },
   // In-game pause menu (GameScene.buildPauseMenu): Resume / Restart / Settings /
   // Quit, navigable by keyboard, mouse, and touch.
   pause: {
