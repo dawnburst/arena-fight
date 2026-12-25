@@ -36,6 +36,8 @@ npm run play:smoke -- --update-baseline   # only when a gameplay change is inten
 
 On Linux with a GPU render node (`/dev/dri/renderD128`), the play harness, the check and probe scripts and e2e run headless Chromium on the GPU (`scripts/lib/browserLaunch.mjs`). macOS and machines without the node keep Playwright's default. Set `AF_NO_GPU` to any non-empty value to force the default, e.g. `AF_NO_GPU=1 npm run play:smoke`.
 
+Renderer (AF-0225): before booting, the game asks for a WebGL context with `failIfMajorPerformanceCaveat` (`src/rendererChoice.js`). If it is refused (no real GPU) it boots `Phaser.CANVAS`, otherwise `Phaser.AUTO`. With `e2e=1`, `?renderer=canvas|webgl|headless` forces one and skips the probe. `E2E_RENDERER=webgl` forces WebGL on a whole e2e run, and every test asserts the renderer of each game it boots (`e2e/fixtures.js`). The daily workflow (`e2e-daily.yml`) runs the suite twice on GPU-less runners, with the default (Canvas) and with forced WebGL, and reports both in one issue: it is closed only when both pass.
+
 Test frame-rate cap (AF-0224): `?e2e=1&fps=30` caps the game loop at 30 fps to save CPU. It is off without the parameter and ignored without `e2e=1`. The e2e specs (`E2E_QUERY` in `e2e/fixtures.js`), the UI crawl and `scripts/probe/player-hitbox-shot.mjs` use it. Play-harness bot sessions, `e2e/harness.spec.js`, `pauseCheck.mjs` and `giftHpCheck.mjs` stay uncapped: they draw nothing, so the cap saves nothing, and it shifts seeded bot results. Leave `fps` out of the URL for performance measurements.
 
 Art jobs and Codex usage (`docs/autodev/DESIGN.md` §9.1; images are made by the owner's Codex session, work files live in the git-ignored `art-work/`):

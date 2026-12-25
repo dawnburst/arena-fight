@@ -265,7 +265,30 @@ Staging a still picture (AF-0225): `control.holdSpawns()`,
 `spawnFoe(type, x, y, { windup, hurt })`, `foes({ clear })` (staged enemies and
 their tints) and `freeze(on)` (pauses GameScene, which is still drawn).
 `e2e/canvasTint.spec.js` uses them to read tinted pixels from a
-`renderer=canvas` game (`src/canvasTint.js`).
+`renderer=canvas` game (`src/canvasTint.js`). `control.castBossPower(name)`
+makes the live boss use any power now (`e2e/rendererScenes.spec.js`).
+
+Renderer (AF-0225): the game boots `Phaser.CANVAS` when a WebGL context with
+`failIfMajorPerformanceCaveat` is refused (no real GPU), else `Phaser.AUTO`
+(`src/rendererChoice.js`). The probe context is released at once.
+
+- `?renderer=canvas` / `webgl` / `headless` force one and skip the probe. Any
+  other value, such as `auto`, keeps the game's choice even in a forced run.
+- `E2E_RENDERER=webgl` (or `canvas`) adds the parameter to `E2E_QUERY` and the
+  harness spec for a whole run. Specs that need one renderer use `BASE_QUERY`.
+  `e2e/rendererScenes.spec.js` (all scenes, all boss powers) runs on Canvas, or on
+  the forced renderer.
+- `e2e/fixtures.js` reads Phaser's boot banner on every page of every test and
+  fails the test if a game did not get the renderer asked for (by default:
+  WebGL with the GPU launch flags, else Canvas; not asserted outside Linux).
+  `E2E_EXPECT_RENDERER` states it separately, so a CI job that loses
+  `E2E_RENDERER` fails instead of passing on Canvas.
+- `render.powerPreference` is not set: its effect shows on machines with two GPUs,
+  which we could not measure.
+- `.github/workflows/e2e-daily.yml` has two jobs with `AF_NO_GPU=1`, one per
+  renderer, and a final job that opens or comments on the `e2e-failure` issue
+  unless both passed, and closes it only when both did. Manual starts touch no
+  issue.
 
 Determinism and speed (query params, only honoured with `e2e=1`):
 
