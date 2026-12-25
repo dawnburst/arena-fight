@@ -10,6 +10,10 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0227 | tech | No-GPU performance check | approved | — | auto | P1 | — |
+| AF-0226 | ux | Low-quality mode with an Auto / High / Low setting | approved | — | owner | P1 | — |
+| AF-0225 | tech | Canvas renderer without a real GPU, and forced WebGL in CI | approved | — | tbd | P1 | — |
+| AF-0224 | tech | Lighter browser tests: 30 fps test mode | approved | — | auto | P1 | — |
 | AF-0223 | tech | Headless Chromium uses the VM's GPU when there is one | in-review | — | auto | P1 | #524 |
 | AF-0222 | ux | Icons on the menu and pause buttons | rejected | 14 | — | — | — |
 | AF-0221 | ux | Loadout: silhouettes in empty slots | rejected | 16 | — | — | — |
