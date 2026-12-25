@@ -8,11 +8,11 @@ nextId: 229
 lastIdeation: 2026-12-25  # YYYY-MM-DD of the last triage batch
 lastHealth: 2026-12-25T05:07:23Z  # ISO time of the last health run on main
 lastGreenSha: a3b9fb8  # last main commit whose health run passed
-current: { item: AF-0225, phase: implement, attempt: 1, branch: feat/AF-0225-renderer-choice }  # part 1 (Canvas tints) is #527; part 2 is the renderer choice and CI
+current: null               # { item, phase, attempt, branch } while an item is in flight
 openOwnerPRs: [398, 389, 421, 395, 434, 460, 464, 478, 483]            # PR numbers waiting for the owner (at 10, only auto items are built)
 ownerRequestedPRs: [491, 493, 495, 496]       # owner-requested PRs awaiting a device test (2026-12-21 AF-0193..0196); exempt from the openOwnerPRs cap
 failures: {}                # item → failed attempts
-autoMergedSinceLastRevert: 115
+autoMergedSinceLastRevert: 116
 lastDigestWeek: 2026-W52  # YYYY-Www
 flakyTests:                 # e2e specs that failed once then passed 3/3 (evidence for triage)
   - e2e/pauseMenuKeys.spec.js:66 "Space held through an Esc resume does not dash" (failed once in a serial full e2e run on 2026-12-24 during AF-0213, a touch-only change; captured error: page.waitForFunction TypeError, `window.__arena.state` null in pauseWithP — the run ended (player died) during setup, the pattern AF-0206 fixed in coinPause; the file then passed 15/15 with --workers 1 --repeat-each 3; on watch, reopen on a second captured failure; 2026-12-25 AF-0223: failed on the GPU, traced to runs started while the Intro still loaded, whose Space key or 9.2 s timer opened the menu over the run; fixed in e2e/fixtures.js #524, probably the cause of the first failure too)
