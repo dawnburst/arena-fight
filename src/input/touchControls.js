@@ -339,7 +339,7 @@ export default class TouchControls {
   drawStick(g, base, vec) {
     const T = CFG.touch;
     const alpha = vec ? T.activeAlpha : T.restHintAlpha;
-    g.lineStyle(3, 0xb9d7b3, Math.min(1, alpha + 0.2));
+    g.lineStyle(3, 0xb9d7b3, Math.min(1, alpha + T.ringAlphaBoost));
     g.strokeCircle(base.x, base.y, this.stickRadius);
     g.fillStyle(0x69f0ae, alpha);
     g.fillCircle(
