@@ -1,4 +1,5 @@
 import { getMod } from './catalog.js';
+import { CFG } from './config.js';
 import { ENEMY_BODY_CENTER } from './enemyBodyCenter.js';
 import { Save } from './save.js';
 import { installSeededRandom } from './testing/seededRandom.js';
@@ -37,12 +38,14 @@ export function getE2ESeed() {
 
 // `?e2e=1&renderer=headless`: run Phaser without drawing (logic + physics only)
 // so the play harness can simulate stats-only runs much faster than real time.
-// `renderer=canvas` forces the Canvas renderer (to verify WebGL-free fallbacks).
+// `renderer=canvas` and `renderer=webgl` force that renderer. Any other value (or
+// none) leaves the game's own choice (src/rendererChoice.js).
 export function getE2ERendererType(Phaser) {
   if (!isE2EEnabled()) return null;
   const renderer = queryParam('renderer');
   if (renderer === 'headless') return Phaser.HEADLESS;
   if (renderer === 'canvas') return Phaser.CANVAS;
+  if (renderer === 'webgl') return Phaser.WEBGL;
   return null;
 }
 
@@ -445,6 +448,16 @@ function makeControl(game) {
           const b = e.getBounds();
           return { tint, x: b.x, y: b.y, w: b.width, h: b.height };
         });
+    },
+    // Makes the live boss use one power now, whatever its variant and phase.
+    castBossPower(name) {
+      const gs = activeGameScene(game);
+      if (!gs?.boss) return false;
+      // updateBoss runs the charge from its windup time; it has no cast method.
+      if (name === 'charge') {
+        gs.boss.chargeWindupUntil = gs.time.now + CFG.boss.powers.charge.windupMs;
+      } else gs.castBossPower(gs.boss, name, gs.time.now);
+      return true;
     },
     // A paused scene is still drawn but never updated.
     freeze(on = true) {

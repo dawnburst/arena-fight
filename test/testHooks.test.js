@@ -166,7 +166,7 @@ describe('readMissingTextures', () => {
 });
 
 describe('getE2ERendererType', () => {
-  const P = { HEADLESS: 'h', CANVAS: 'c' };
+  const P = { HEADLESS: 'h', CANVAS: 'c', WEBGL: 'w' };
   it('selects headless/canvas only in e2e mode', () => {
     window.history.replaceState({}, '', '/?renderer=canvas');
     expect(getE2ERendererType(P)).toBeNull();
@@ -174,6 +174,10 @@ describe('getE2ERendererType', () => {
     expect(getE2ERendererType(P)).toBe('c');
     window.history.replaceState({}, '', '/?e2e=1&renderer=headless');
     expect(getE2ERendererType(P)).toBe('h');
+    window.history.replaceState({}, '', '/?e2e=1&renderer=webgl');
+    expect(getE2ERendererType(P)).toBe('w');
+    window.history.replaceState({}, '', '/?e2e=1&renderer=auto');
+    expect(getE2ERendererType(P)).toBeNull();
     window.history.replaceState({}, '', '/?e2e=1');
     expect(getE2ERendererType(P)).toBeNull();
   });
@@ -381,5 +385,37 @@ describe('AF-0225 renderer staging hooks', () => {
     expect(gs.scene.pause).toHaveBeenCalledOnce();
     control.freeze(false);
     expect(gs.scene.resume).toHaveBeenCalledOnce();
+  });
+});
+
+describe('AF-0225 castBossPower', () => {
+  beforeEach(() => window.history.replaceState({}, '', '/?e2e=1'));
+  afterEach(() => {
+    window.__arena = undefined;
+    window.history.replaceState({}, '', '/');
+  });
+
+  const install = (gs) => {
+    installTestHooks({ scene: { getScenes: () => [], getScene: () => gs } });
+    return window.__arena.control;
+  };
+
+  it('casts through the scene, and winds the charge up itself', () => {
+    const gs = {
+      scene: { isActive: () => true },
+      time: { now: 1000 },
+      boss: {},
+      castBossPower: vi.fn(),
+    };
+    const control = install(gs);
+    expect(control.castBossPower('nova')).toBe(true);
+    expect(gs.castBossPower).toHaveBeenCalledExactlyOnceWith(gs.boss, 'nova', 1000);
+    expect(control.castBossPower('charge')).toBe(true);
+    expect(gs.boss.chargeWindupUntil).toBeGreaterThan(1000);
+    expect(gs.castBossPower).toHaveBeenCalledOnce();
+  });
+
+  it('reports false without a boss', () => {
+    expect(install({ scene: { isActive: () => true } }).castBossPower('nova')).toBe(false);
   });
 });
