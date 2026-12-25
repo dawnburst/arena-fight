@@ -26,6 +26,13 @@ import {
 } from '../bossArt.js';
 import { pickGravityWellCenter } from '../bossGeometry.js';
 import { bossMaxHp } from '../bossStats.js';
+import {
+  addButtonFrame,
+  FRAME_OUTSET,
+  preloadButtonFrames,
+  prepareButtonFrames,
+  showButtonFrame,
+} from '../buttonFrames.js';
 import { buildRuntimeStats, getWeapon, MODS, WEAPONS } from '../catalog.js';
 import { CFG } from '../config.js';
 import { BOSS_SPRITES, ENEMY_SPRITES, RUNE_PROWLER_SPRITES } from '../enemies.js';
@@ -214,6 +221,7 @@ export default class GameScene extends Phaser.Scene {
         this.load.image(key, assetPath(`assets/items/${id}.png`));
       }
     }
+    preloadButtonFrames(this);
     preloadMusic(this);
     preloadSfx(this);
     attachLoadingIndicator(this);
@@ -4789,6 +4797,9 @@ export default class GameScene extends Phaser.Scene {
 
     this.pauseButtonViews = this.pauseButtons.map((def, index) => {
       const bg = add(this.add.graphics());
+      const frame = addButtonFrame(this);
+      if (frame) add(frame);
+      prepareButtonFrames(this, pcfg.buttonWidth, pcfg.buttonHeight, pcfg.accent);
       const label = add(
         this.add.text(0, 0, def.label, { ...style, fontSize: '22px' }).setOrigin(0, 0.5),
       );
@@ -4800,7 +4811,7 @@ export default class GameScene extends Phaser.Scene {
           .on('pointerover', () => this.selectPauseButton(index))
           .on('pointerdown', () => this.activatePauseButton(index)),
       );
-      return { bg, label, zone };
+      return { bg, frame, label, zone };
     });
 
     this.pauseHint = add(
@@ -4912,6 +4923,7 @@ export default class GameScene extends Phaser.Scene {
     this.pauseButtonViews.forEach((view, i) => {
       view.label.setVisible(inMenu);
       view.bg.setVisible(inMenu);
+      view.frame?.setVisible(inMenu);
       view.zone.setVisible(inMenu);
       if (inMenu) view.zone.setInteractive({ useHandCursor: true });
       else view.zone.disableInteractive();
@@ -4939,8 +4951,8 @@ export default class GameScene extends Phaser.Scene {
     });
   }
 
-  // Draws a single pause button's rounded-rect (selected = accent caret + thicker
-  // border + brighter label), mirroring MainMenuScene.selectAction.
+  // Draws a single pause button (selected = accent caret + selected frame +
+  // brighter label), mirroring MainMenuScene.selectAction.
   drawPauseButton(index, selected) {
     const pcfg = CFG.pause;
     const view = this.pauseButtonViews[index];
@@ -4949,10 +4961,16 @@ export default class GameScene extends Phaser.Scene {
     const x = this.arenaW / 2 - w / 2;
     const top = this.arenaH / 2 + pcfg.firstButtonOffsetY + index * (h + pcfg.buttonGap);
     view.bg.clear();
-    view.bg.fillStyle(0x101710, selected ? 0.96 : 0.82);
-    view.bg.fillRoundedRect(x, top, w, h, 8);
-    view.bg.lineStyle(selected ? 4 : 2, pcfg.accent, 1);
-    view.bg.strokeRoundedRect(x, top, w, h, 8);
+    // Whole pixels: the arena centre can fall on a half pixel on a phone.
+    view.frame?.setPosition(Math.round(x) - FRAME_OUTSET, Math.round(top) - FRAME_OUTSET);
+    const spec = { width: w, height: h, color: pcfg.accent, selected };
+    // Graphics button only when the frame art is missing.
+    if (!showButtonFrame(this, view.frame, spec)) {
+      view.bg.fillStyle(0x101710, selected ? 0.96 : 0.82);
+      view.bg.fillRoundedRect(x, top, w, h, 8);
+      view.bg.lineStyle(selected ? 4 : 2, pcfg.accent, 1);
+      view.bg.strokeRoundedRect(x, top, w, h, 8);
+    }
     if (selected) {
       view.bg.fillStyle(pcfg.accent, 1);
       view.bg.fillTriangle(x - 14, top + h / 2, x - 3, top + h / 2 - 7, x - 3, top + h / 2 + 7);
