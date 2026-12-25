@@ -420,6 +420,8 @@ The HUD's top-right "N left" bar tracks wave progress (hidden on boss waves).
 
 **Skins tab** (`src/skins.js`): flat list sorted cheapest → most expensive, each row with the skin's `south-idle` thumbnail (`skinThumb()`), name, price and a badge: `[EQUIPPED]`, `[EQUIP]` (owned → `Save.equipSkin`), `[BUY]` (`Save.buySkin` + auto-equip), `[NEED ¢X]`. The default "Recruit" skin is free and always owned.
 
+**Backdrop** (Store and Loadout): the arena picked in Settings, cover-fit under a black dim (`CFG.menu.arenaDim` 0.5), with the content on dark plates (`addPlate` in `sceneUtils.js`, also used by `MainMenuScene`'s summary column). Everything is built once per scene start (`preloadArenaBackdrop` / `addArenaBackdrop`, then each scene's `addPlates`). Store: a header bar across the canvas and one panel for tabs, list and detail (its description wraps at 820 px at most, so it stays on the panel). Loadout: header, slots and footer hint. The plates are `CFG.menu.arenaPlateAlpha` 0.97 opaque because the dimmest text (`#666`, epic `#ab47bc`) needs a backdrop no lighter than `#1a1a1a`, so new text must sit on a plate. If the arena image fails to load, neither is drawn and the flat `#1a1a1a` game background shows. `e2e/menuBackdrop.spec.js` checks this.
+
 ### 6.13 Loadout
 
 `LoadoutScene`:
