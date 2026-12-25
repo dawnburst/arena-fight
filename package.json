@@ -21,7 +21,8 @@
     "art:job": "node scripts/art/job.mjs",
     "art:check": "node scripts/art/check.mjs",
     "play": "node scripts/play/run.mjs",
-    "play:smoke": "node scripts/play/smoke.mjs"
+    "play:smoke": "node scripts/play/smoke.mjs",
+    "perf:nogpu": "node scripts/play/noGpuCheck.mjs"
   },
   "dependencies": {
     "phaser": "^3.80.1"
