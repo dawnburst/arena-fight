@@ -493,7 +493,15 @@ function readTextLayout(game) {
     }
     if (obj.getData?.('badge')) {
       const b = obj.getBounds();
-      badges.push({ scene: scene.scene.key, x: b.x, y: b.y, w: b.width, h: b.height });
+      badges.push({
+        scene: scene.scene.key,
+        x: b.x,
+        y: b.y,
+        w: b.width,
+        h: b.height,
+        alpha: obj.alpha,
+        tint: obj.tintTopLeft,
+      });
       return;
     }
     const buttonId = obj.getData?.('touchButton');
@@ -536,6 +544,7 @@ function readTextLayout(game) {
       h: Math.round(b.height),
       depth: obj.depth,
       fs: obj.style?.fontSize,
+      color: obj.style?.color,
       labelOf: obj.getData?.('touchLabelOf') || undefined,
     });
   });
