@@ -118,15 +118,17 @@ export function preloadSfx(scene) {
   }
 }
 
-export function playSfx(scene, id, volumeMult = 1) {
+// `rate` (optional, 1 = as recorded) changes pitch and speed together; AF-0234
+// uses it for the combo milestones and the coin chain.
+export function playSfx(scene, id, volumeMult = 1, rate = 1) {
   const sfx = SFX[id];
   if (!sfx || scene.sound.locked || !scene.cache.audio.exists(sfx.key)) return;
   const settings = Save.get().settings || {};
   if (settings.sfxEnabled === false) return;
   const sfxVolume = Phaser.Math.Clamp(settings.sfxVolume ?? 0.75, 0, 1);
-  scene.sound.play(sfx.key, {
-    volume: Phaser.Math.Clamp(sfx.volume * volumeMult * sfxVolume, 0, 1),
-  });
+  const config = { volume: Phaser.Math.Clamp(sfx.volume * volumeMult * sfxVolume, 0, 1) };
+  if (rate !== 1) config.rate = Phaser.Math.Clamp(rate, 0.5, 2);
+  scene.sound.play(sfx.key, config);
 }
 
 // True once both soundtracks are in the audio cache. A failed MP3 download leaves

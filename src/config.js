@@ -611,6 +611,21 @@ export const CFG = {
     // they stay performant/balanced while the multiplier itself can climb to 50.
     effectScaleCap: 8,
     scorePerKillBase: 100,
+    // Combo feedback (AF-0234, src/comboFx.js). Score and timing are not touched.
+    // Up to effectScaleCap every step plays comboUp, at most once per sfxMinGapMs;
+    // above it only the milestone steps do, each at a higher pitch (rate grows
+    // rateStep per milestone from rateBase) and each pops the HUD combo text.
+    milestones: {
+      steps: [5, 10, 20, 30, 40, 50],
+      sfxMinGapMs: 100,
+      rateBase: 1.1,
+      rateStep: 0.1,
+      popScale: 1.4, // HUD combo text scale at the pop, easing back to 1
+      popMs: 200,
+      breakColor: '#ff5252', // the combo text turns this colour (Text colour, not a tint)
+      breakMs: 300,
+      textColor: '#ffffff',
+    },
   },
   // "Bullet time" — a dominant slow-motion of the whole arena on the climactic boss
   // kill. scale is the playback speed (0.3 = 30% speed); durationMs is real wall-clock.
@@ -717,6 +732,16 @@ export const CFG = {
     maxSpeed: 520,
     lifetimeMs: 5000, // small kill-drop coins despawn after this if uncollected
     warnLastMs: 1200, // blink the coin during the last part of its life before despawn
+    // Coin pickup pitch chain (AF-0234, src/comboFx.js). A `coin` pickup within
+    // windowMs of the previous one raises the pitch one step (stepRate), capped
+    // at maxRate; a longer gap resets it. `coinBig` is never pitched. The glint is
+    // a short fill-circle flash at the pickup point (none in Low quality).
+    chainPitch: {
+      windowMs: 400,
+      stepRate: 0.06,
+      maxRate: 1.5,
+      glint: { max: 6, lifeMs: 120, startRadius: 4, endRadius: 11, color: 0xfff59d, alpha: 0.85 },
+    },
   },
   store: {
     waveClearBase: 25,
