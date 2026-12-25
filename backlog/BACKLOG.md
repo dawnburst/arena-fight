@@ -27,7 +27,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0217 | ux | Store and Achievements tabs: larger touch targets and a clear active state | done | 21 | auto | P3 | #522 |
 | AF-0216 | ux | Achievements: locked badges and their labels are too dark to read | done | 20 | auto | P3 | #537 |
 | AF-0215 | ux | Game over and BEST block: larger touch text on a dark plate | done | 20 | auto | P3 | #536 |
-| AF-0214 | ux | Menu and pause buttons: pixel-art frames (generated images) | in-review | 18 | owner | P3 | #534 |
+| AF-0214 | ux | Menu and pause buttons: pixel-art frames (generated images) | done | 18 | owner | P3 | #534 |
 | AF-0213 | bug | Touch: rotating to portrait or leaving the app mid-run drains run timers and resumes live | done | 21 | auto | P2 | #518 |
 | AF-0212 | bug | Touch tutorial: the DASH tap that closes the DASH panel also dashes and completes the step | done | 21 | auto | P3 | #517 |
 | AF-0211 | bug | Ctrl/Cmd/Alt + W/S/arrows/Enter/Space act as pause-menu keys | done | 18 | auto | P3 | #514 |
