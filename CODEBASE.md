@@ -328,7 +328,7 @@ All inside `GameScene.js` unless noted.
 - `updateAim()` sets `this.aimAngle` toward the pointer (or right stick); the held weapon art (`weapon-held-<id>`, fallback `player-rifle`) rotates and flips when aiming left. Desktop uses a custom reticle cursor in the arena.
 - `handleFire(time)` is gated by `player.nextFireAt`:
   - **Burst** (`fire.burst`): salvo state machine (`burstShotsRemaining`, `burstNextAt`), then `cooldownMs`.
-  - **Hitscan** (`bulletMods.hitscan`, Sniper): `fireLaser()` damages every enemy whose body intersects the aim line across the arena (`bulletMods.damage`), drawing a fading blue beam.
+  - **Hitscan** (`bulletMods.hitscan`, Sniper): `fireLaser()` damages every enemy whose body intersects the aim line across the arena (`bulletMods.damage`), drawing a fading blue beam. Each laser counts as one `runStats.shotsFired` and, if any target took damage, one `shotsHit` (piercing counts once; demo excluded). These per-run counters feed the game-over "Accuracy" line and the Sharpshooter achievement (80%+ over 50+ shots, bullets and lasers blended); they are not persisted.
   - **Normal**: fire every angle in `fire.angles`, then `nextFireAt = time + rateMs × runtime.fireRateMult`.
 - `switchWeapon()` (key `C` / touch) toggles between `loadout.weapons[0..1]`; firing is blocked for `CFG.player.weaponSwapDelayMs`.
 - Clicking while a boomerang is out recalls it (`recallBoomerangs`, desktop only).

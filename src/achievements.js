@@ -98,7 +98,7 @@ export const ACHIEVEMENTS = [
     category: 'mastery',
     icon: '🎯',
     points: 50,
-    description: 'Finish a run with 80%+ accuracy (50+ shots).',
+    description: 'Finish a run with 80%+ accuracy (50+ shots, bullets and lasers).',
     check: (ctx) => {
       const fired = ctx.run?.shotsFired || 0;
       const hit = ctx.run?.shotsHit || 0;
