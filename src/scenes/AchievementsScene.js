@@ -24,6 +24,7 @@ import { achievementsHint } from './menuHints.js';
 import { takeAchievementsResume } from './resizeState.js';
 import {
   addBadge,
+  addTab,
   addTouchButton,
   coverBackground,
   hasCommandModifier,
@@ -122,13 +123,10 @@ export default class AchievementsScene extends Phaser.Scene {
   }
 
   createTabs(style) {
-    this.tabTexts = CATEGORIES.map((cat, i) => {
-      const t = this.add
-        .text(20 + i * 150, 56, cat.name, { ...style, fontSize: '15px' })
-        .setInteractive({ useHandCursor: true })
-        .on('pointerdown', () => this.setCategory(i));
-      return t;
-    });
+    this.tabTexts = CATEGORIES.map((cat, i) =>
+      this.add.text(20 + i * 150, 56, cat.name, { ...style, fontSize: '15px' }),
+    );
+    this.tabs = this.tabTexts.map((t, i) => addTab(this, t, () => this.setCategory(i)));
   }
 
   createTouchControls() {
@@ -170,7 +168,7 @@ export default class AchievementsScene extends Phaser.Scene {
     CATEGORIES.forEach((cat, i) => {
       const active = i === this.categoryIndex;
       this.tabTexts[i].setText(active ? `[ ${cat.name} ]` : cat.name);
-      this.tabTexts[i].setColor(active ? '#ffd54f' : '#bbbbbb');
+      this.tabs[i].setActive(active);
     });
 
     tiers.forEach((tier, index) => {

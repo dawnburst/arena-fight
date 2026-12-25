@@ -34,6 +34,37 @@ export function hasCommandModifier(event) {
 
 let touchButtonSeq = 0;
 
+// Tab hit zone, in canvas units. It starts TAB_PAD_X left of the label, is
+// centred on it vertically and replaces the label as the tap target.
+const TAB_WIDTH = 140;
+const TAB_HEIGHT = 36;
+const TAB_PAD_X = 5;
+const TAB_ACTIVE_COLOR = '#ffd54f';
+const TAB_IDLE_COLOR = '#bbbbbb';
+
+// Turns a left-aligned text label into a menu tab: a fixed-size hit zone plus an
+// underline shown while the tab is active. The label itself never moves. Call
+// setActive() after any setText(), so the underline follows the label width.
+export function addTab(scene, label, onClick) {
+  const zone = scene.add
+    .zone(label.x - TAB_PAD_X, label.y + label.height / 2 - TAB_HEIGHT / 2, TAB_WIDTH, TAB_HEIGHT)
+    .setOrigin(0)
+    .setInteractive({ useHandCursor: true })
+    .on('pointerdown', onClick);
+  const underline = scene.add
+    .rectangle(label.x, label.y + label.height + 2, label.width, 3, 0xffd54f)
+    .setOrigin(0);
+  // Metadata only, read by the layout check (src/testHooks.js).
+  zone.setData('tab', { label, underline });
+
+  return {
+    setActive(active) {
+      label.setColor(active ? TAB_ACTIVE_COLOR : TAB_IDLE_COLOR);
+      underline.setSize(label.width, 3).setVisible(active);
+    },
+  };
+}
+
 // Builds a labelled, tappable button anchored in screen space (fixed to the
 // camera, high depth). `(x, y)` is the top-left corner. Returns a small API so
 // callers can reposition it on resize, relabel it, toggle visibility, or destroy
