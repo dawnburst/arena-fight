@@ -469,6 +469,16 @@ function makeControl(game) {
       }
       return gs.killShards.filter((shard) => shard.active).length;
     },
+    // AF-0233: damages the staged enemies through the real damage path (a hit or a
+    // kill, by `amount`) and returns the live hit/kill FX counts right after.
+    hitFoes(amount = 1) {
+      const gs = activeGameScene(game);
+      if (!gs) return null;
+      for (const e of gs.enemies.getChildren().slice()) {
+        if (e.isProbe) gs.damageEnemy(e, e.x - 20, e.y, amount);
+      }
+      return gs.snapshotForTests().fx;
+    },
     // Makes the live boss use one power now, whatever its variant and phase.
     castBossPower(name) {
       const gs = activeGameScene(game);

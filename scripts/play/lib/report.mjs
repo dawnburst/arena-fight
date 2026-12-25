@@ -35,12 +35,14 @@ export function aggregate(sessions) {
         killsByType: {},
         bossHits: [],
         timelines: [],
+        fxPeak: 0,
       };
     }
     const g = groups[key];
     g.bossHits.push(r.bossHits);
     g.timelines.push(r.damageTimeline);
     g.runs += 1;
+    g.fxPeak = Math.max(g.fxPeak, r.fxPeak || 0);
     // A session that errored has no real wave, score or duration (boot errors
     // read as wave 0); keep it out of those stats and count it separately.
     if (r.endReason === 'error') g.errorRuns += 1;
@@ -197,6 +199,8 @@ export function summaryMarkdown(report, comparison) {
   for (const [k, g] of Object.entries(report.groups)) L.push(`- ${k}: ${fmtMap(g.damageBySource)}`);
   L.push('', '### Kills by type', '');
   for (const [k, g] of Object.entries(report.groups)) L.push(`- ${k}: ${fmtMap(g.killsByType)}`);
+  L.push('', '### Peak live hit/kill FX objects', '');
+  for (const [k, g] of Object.entries(report.groups)) L.push(`- ${k}: ${g.fxPeak}`);
   const hitGroups = Object.entries(report.groups).filter(
     ([, g]) => g.bossHits && g.bossHits.total.body > 0,
   );
