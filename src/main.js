@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { installCanvasTint } from './canvasTint.js';
 import { installOrientationLock } from './input/orientationLock.js';
 import { lockTouchModeAtBoot } from './input/touchMode.js';
+import { installQuality } from './quality.js';
 import { chooseRendererType } from './rendererChoice.js';
 import AchievementsScene from './scenes/AchievementsScene.js';
 import GameScene from './scenes/GameScene.js';
@@ -71,6 +72,9 @@ if (e2eFps) config.fps = e2eFps;
 const game = new Phaser.Game(config);
 
 installViewport(game, { touch });
+
+// Low-quality mode. The capped test mode never measures frame times (AF-0226).
+installQuality(game, { monitor: !e2eFps });
 
 if (touch) {
   installOrientationLock(game);
