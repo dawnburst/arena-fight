@@ -31,6 +31,7 @@ jobs:
               - 'public/**'
               - 'index.html'
               - 'vite.config.js'
+              - 'playwright.config.js'
               - 'package*.json'
 
       - name: Use Node.js
