@@ -25,6 +25,14 @@ import {
   isBossSpriteId,
 } from '../bossArt.js';
 import { pickGravityWellCenter } from '../bossGeometry.js';
+import {
+  bossHitCues,
+  markerAllowed,
+  markerCap,
+  markerFrame,
+  markerLabel,
+  markerPosition,
+} from '../bossHitFx.js';
 import { bossMaxHp } from '../bossStats.js';
 import {
   addButtonFrame,
@@ -112,6 +120,8 @@ const RUNE_PROWLER_SCALE = 0.27;
 // but below the HUD (≥20) so they never cover score/combo readouts.
 const KILL_SHARD_DEPTH = 7;
 const HIT_FX_DEPTH = 7.2; // above the kill shards, below the HUD
+const BOSS_HIT_FX_DEPTH = 4.7; // pain ellipse and weak ring: just over the boss hit spark
+const BOSS_MARKER_DEPTH = 7.3; // x2.5 text: over the hit FX, below the boss bar (20+)
 const ENEMY_TYPE_ORDER = [
   'sniper',
   'teleporter',
@@ -437,6 +447,7 @@ export default class GameScene extends Phaser.Scene {
       this.input.setDefaultCursor('default');
       this.destroyKillShards();
       this.destroyHitFx();
+      this.destroyBossHitFx();
       this.destroyComboFx();
       this.cancelSlowMo();
     });
@@ -462,6 +473,7 @@ export default class GameScene extends Phaser.Scene {
     }
     this.initKillBurst();
     this.initHitFx();
+    this.initBossHitFx();
     this.createHUD();
     this.initComboFx();
 
@@ -1548,6 +1560,7 @@ export default class GameScene extends Phaser.Scene {
     this.updateCoins(time, delta);
     this.updateKillShards(delta);
     this.updateHitFx(delta);
+    this.updateBossHitFx(delta);
     this.updateCoinGlints(delta);
     this.despawnExpiredBullets(time);
     this.maybeDecayCombo(time);
@@ -2766,11 +2779,11 @@ export default class GameScene extends Phaser.Scene {
 
     if (hitWeak) {
       boss.hp -= amount * wp.damageMult;
-      this.bossHitFx(sourceX, sourceY, wp.color);
+      this.bossHitFx(sourceX, sourceY, wp.color, 'weak');
       playSfx(this, 'bossHit');
     } else if (boss.shieldUp) {
       boss.shield -= amount;
-      this.bossHitFx(sourceX, sourceY, CFG.boss.shieldColor);
+      this.bossHitFx(sourceX, sourceY, CFG.boss.shieldColor, 'shield');
       if (boss.shield <= 0) {
         boss.shield = 0;
         boss.shieldUp = false;
@@ -2782,7 +2795,7 @@ export default class GameScene extends Phaser.Scene {
       return amount;
     } else {
       boss.hp -= amount;
-      this.bossHitFx(sourceX, sourceY, boss.variant.core);
+      this.bossHitFx(sourceX, sourceY, boss.variant.core, 'body');
     }
 
     if (boss.hp <= 0) {
@@ -3336,7 +3349,10 @@ export default class GameScene extends Phaser.Scene {
     this.updateBossBar(boss);
   }
 
-  bossHitFx(x, y, color) {
+  // `kind` is 'weak' | 'shield' | 'body' (AF-0235): the cue pass runs after the
+  // unchanged colour spark, and reads the hit only (no damage numbers).
+  bossHitFx(x, y, color, kind) {
+    if (kind) this.bossHitConfirm(x, y, kind);
     const spark = this.add.circle(x, y, 5, color, 0.9).setDepth(4.6);
     this.tweens.add({
       targets: spark,
@@ -4557,6 +4573,154 @@ export default class GameScene extends Phaser.Scene {
     this.hitMuzzle = [];
     this.hitSparks = [];
     this.hitRings = [];
+  }
+
+  // ── Boss hit confirmation (AF-0235) ─────────────────────────────────────
+  // A red pain ellipse on body hits while the shield is down (one object, a new hit
+  // restarts it), a ring plus "x2.5" text on weak-point hits, nothing on shielded
+  // non-weak hits. Pooled primitives and Text colour only (no tint, so Canvas draws
+  // them), nothing random. Low quality keeps just the text, capped lower. Advanced
+  // in updateBossHitFx() after the paused guard, so it freezes with the scene.
+
+  initBossHitFx() {
+    this.bossPain = null;
+    this.bossWeakRings = [];
+    this.bossMarkers = [];
+    this.bossMarkerLastAt = -1e9;
+    this.bossHitFxStats = { pain: 0, rings: 0, markers: 0, markerPeak: 0 };
+  }
+
+  bossHitConfirm(x, y, kind) {
+    if (!this.bossWeakRings) return;
+    const cues = bossHitCues({ hitWeak: kind === 'weak', shieldUp: kind === 'shield' });
+    if (cues.pain) this.spawnBossPain(x, y);
+    if (cues.ring) this.spawnBossWeakRing(x, y);
+    if (cues.marker) this.spawnBossMarker(x, y);
+  }
+
+  spawnBossPain(x, y) {
+    if (isLowQuality()) return;
+    const c = CFG.boss.hitFx.pain;
+    if (!this.bossPain) {
+      this.bossPain = this.add
+        .ellipse(0, 0, c.width, c.height, c.color)
+        .setDepth(BOSS_HIT_FX_DEPTH)
+        .setActive(false)
+        .setVisible(false);
+    }
+    this.bossPain.life = c.lifeMs;
+    this.bossPain.setPosition(x, y).setAlpha(c.alpha).setActive(true).setVisible(true);
+    this.bossHitFxStats.pain += 1;
+  }
+
+  spawnBossWeakRing(x, y) {
+    if (isLowQuality()) return;
+    const r = CFG.boss.hitFx.ring;
+    const ring = acquire(this.bossWeakRings, r.max, () => {
+      // Dark outline wraps the white ring so it contrasts with the yellow node.
+      const o = this.add
+        .circle(0, 0, r.startRadius)
+        .setStrokeStyle(r.width + r.outlineWidth, r.outlineColor)
+        .setDepth(BOSS_HIT_FX_DEPTH)
+        .setActive(false)
+        .setVisible(false);
+      o.inner = this.add
+        .circle(0, 0, r.startRadius)
+        .setStrokeStyle(r.width, r.color)
+        .setDepth(BOSS_HIT_FX_DEPTH + 0.01)
+        .setVisible(false);
+      return o;
+    });
+    if (!ring) return;
+    ring.life = r.lifeMs;
+    for (const o of [ring, ring.inner]) {
+      o.setPosition(x, y).setRadius(r.startRadius).setAlpha(r.alpha).setVisible(true);
+    }
+    ring.setActive(true);
+    this.bossHitFxStats.rings += 1;
+  }
+
+  spawnBossMarker(x, y) {
+    const c = CFG.boss.hitFx;
+    const now = this.time.now;
+    if (!markerAllowed(now, this.bossMarkerLastAt, c)) return;
+    const m = c.marker;
+    const text = acquire(this.bossMarkers, markerCap(isLowQuality(), c), () =>
+      this.add
+        .text(0, 0, '', {
+          fontFamily: 'monospace',
+          fontStyle: 'bold',
+          fontSize: m.fontSize,
+          color: m.color,
+          stroke: m.stroke,
+          strokeThickness: m.strokeThickness,
+        })
+        .setOrigin(0.5)
+        .setDepth(BOSS_MARKER_DEPTH)
+        .setActive(false)
+        .setVisible(false),
+    );
+    if (!text) return;
+    this.bossMarkerLastAt = now;
+    const pos = markerPosition(x, y, this.scale?.width ?? CFG.arena.width, c);
+    text.life = m.lifeMs;
+    text.baseY = pos.y;
+    text
+      .setText(markerLabel(CFG.boss.weakPoint.damageMult))
+      .setPosition(pos.x, pos.y)
+      .setAlpha(1)
+      .setActive(true)
+      .setVisible(true);
+    this.bossHitFxStats.markers += 1;
+    const live = liveCount(this.bossMarkers);
+    if (live > this.bossHitFxStats.markerPeak) this.bossHitFxStats.markerPeak = live;
+  }
+
+  updateBossHitFx(delta) {
+    if (!this.bossWeakRings) return;
+    const c = CFG.boss.hitFx;
+    const pain = this.bossPain;
+    if (pain?.active) {
+      pain.life -= delta;
+      if (pain.life <= 0) pain.setActive(false).setVisible(false);
+      else pain.setAlpha(c.pain.alpha * (pain.life / c.pain.lifeMs));
+    }
+    for (const ring of this.bossWeakRings) {
+      if (!ring.active) continue;
+      ring.life -= delta;
+      if (ring.life <= 0) {
+        ring.setActive(false).setVisible(false);
+        ring.inner.setVisible(false);
+        continue;
+      }
+      const t = 1 - ring.life / c.ring.lifeMs;
+      const radius = c.ring.startRadius + (c.ring.endRadius - c.ring.startRadius) * t;
+      const alpha = c.ring.alpha * (1 - t);
+      ring.setRadius(radius).setAlpha(alpha);
+      ring.inner.setRadius(radius).setAlpha(alpha);
+    }
+    for (const text of this.bossMarkers) {
+      if (!text.active) continue;
+      text.life -= delta;
+      if (text.life <= 0) {
+        text.setActive(false).setVisible(false);
+        continue;
+      }
+      const f = markerFrame(c.marker.lifeMs - text.life, c);
+      text.setY(text.baseY - f.rise).setAlpha(f.alpha);
+    }
+  }
+
+  destroyBossHitFx() {
+    this.bossPain?.destroy();
+    this.bossPain = null;
+    for (const ring of this.bossWeakRings || []) {
+      ring.inner?.destroy();
+      ring.destroy();
+    }
+    for (const text of this.bossMarkers || []) text.destroy();
+    this.bossWeakRings = [];
+    this.bossMarkers = [];
   }
 
   dropCoinsForKill(x, y) {
@@ -6111,6 +6275,13 @@ export default class GameScene extends Phaser.Scene {
         sparks: liveCount(this.hitSparks || []),
         rings: liveCount(this.hitRings || []),
         peak: this.hitFxPeak || 0,
+      },
+      bossFx: {
+        pain: this.bossPain?.active ? 1 : 0,
+        rings: liveCount(this.bossWeakRings || []),
+        markers: liveCount(this.bossMarkers || []),
+        markerText: (this.bossMarkers || []).filter((t) => t.active).map((t) => t.text),
+        started: { ...(this.bossHitFxStats || {}) },
       },
       comboFx: {
         scale: this.hudCombo?.scaleX ?? 1,
