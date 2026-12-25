@@ -15,7 +15,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0220 | ux | Store and Loadout: show the player's arena behind a strong dim | approved | 19 | auto | P3 | — |
 | AF-0219 | ux | Touch buttons: stronger DASH / SW / pause contrast (after #493) | approved | 20 | auto | P3 | — |
 | AF-0218 | ux | HUD: the coin count blends into grass and flowers | approved | 21 | auto | P3 | — |
-| AF-0217 | ux | Store and Achievements tabs: larger touch targets and a clear active state | approved | 21 | auto | P3 | — |
+| AF-0217 | ux | Store and Achievements tabs: larger touch targets and a clear active state | in-review | 21 | auto | P3 | #522 |
 | AF-0216 | ux | Achievements: locked badges and their labels are too dark to read | approved | 20 | auto | P3 | — |
 | AF-0215 | ux | Game over and BEST block: larger touch text on a dark plate | approved | 20 | auto | P3 | — |
 | AF-0214 | ux | Menu and pause buttons: pixel-art frames (generated images) | blocked | 18 | owner | P3 | — |
