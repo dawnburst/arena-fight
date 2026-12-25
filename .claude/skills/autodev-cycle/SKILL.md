@@ -17,6 +17,13 @@ below in order and ends by scheduling the next wake.
 - **Gate before each phase** (triage, each item's implementation, each merge):
   `npm run -s autodev:gate`. Mid-item, finish the item, then gate.
 - **WIP = 1**: one item in flight; its state is in `backlog/STATE.md`.
+- **One browser run at a time** (owner, 2026-12-25; the host overheats): start
+  the next crawl, probe, smoke, bot or e2e run after the previous one has
+  ended, across you and every sub-agent. While a sub-agent may launch a
+  browser, launch none yourself.
+- **One viewport per fix**: check a fix with a desktop-only crawl. The full
+  desktop+mobile crawl runs once per item, on the final tree before the item
+  is done; `play:smoke` contains it, so its pass counts.
 - Commits follow the `git-commit` skill: branch per change, one logical unit
   per commit, `git commit -s`, trailers `Co-Authored-By: Claude <model>
   <noreply@anthropic.com>` then the sign-off line.
