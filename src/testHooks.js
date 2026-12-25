@@ -576,6 +576,11 @@ export function installTestHooks(game) {
   game.scale?.on?.('resize', () => {
     resizeCount += 1;
   });
+  // Not `game.loop.frame`: with an fps cap that also counts the skipped frames.
+  let steps = 0;
+  game.events?.on?.('poststep', () => {
+    steps += 1;
+  });
   window.__arena = {
     get resizeCount() {
       return resizeCount;
@@ -597,6 +602,10 @@ export function installTestHooks(game) {
     },
     get seed() {
       return getE2ESeed();
+    },
+    // Game steps since boot, so a test can wait for steps instead of milliseconds.
+    get steps() {
+      return steps;
     },
     get activeSceneKeys() {
       return game.scene.getScenes(true).map((s) => s.scene.key);

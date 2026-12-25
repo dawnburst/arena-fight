@@ -419,3 +419,25 @@ describe('AF-0225 castBossPower', () => {
     expect(install({ scene: { isActive: () => true } }).castBossPower('nova')).toBe(false);
   });
 });
+
+describe('AF-0230 step counter', () => {
+  afterEach(() => {
+    window.__arena = undefined;
+    window.history.replaceState({}, '', '/');
+  });
+
+  it('counts game steps, not browser frames', () => {
+    window.history.replaceState({}, '', '/?e2e=1');
+    const handlers = {};
+    const events = {
+      on: (name, fn) => {
+        handlers[name] = fn;
+      },
+    };
+    installTestHooks({ ...makeFakeGame(), events, loop: { frame: 99 } });
+    expect(window.__arena.steps).toBe(0);
+    handlers.poststep();
+    handlers.poststep();
+    expect(window.__arena.steps).toBe(2);
+  });
+});
