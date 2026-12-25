@@ -63,6 +63,8 @@ Renderer (AF-0225): before booting, the game asks for a WebGL context with `fail
 
 No-GPU performance check (AF-0227, `docs/autodev/DESIGN.md` §5.9): `npm run perf:nogpu` forces software rendering itself, so `AF_NO_GPU` need not be set. It exits non-zero unless the game picks the Canvas renderer by itself, the desktop crawl and the measured wave have no page or console errors, and the wave averages at least 30 game steps per second over 20 s, uncapped. Limits: `LIMITS` in `scripts/play/lib/noGpu.mjs`. fps numbers from one machine are not comparable with another's.
 
+Quality (AF-0226): `src/quality.js` picks High or Low from the optional `Save.settings.quality` (`auto`/`high`/`low`), which `?quality=` overrides (also without `e2e=1`). Low drops decoration only (kill shards, boss muzzle flash and death rings, boss background cross-fade) and draws the same random numbers as High; new effects that carry information (telegraphs, warnings, hitbox areas, status colours, pickups) must not depend on it. Auto is low on Canvas, or when frames are slow or keep stalling for several seconds (`CFG.quality.detect`). With `?e2e=1&fps=…` frame times are not measured.
+
 Test frame-rate cap (AF-0224): `?e2e=1&fps=30` caps the game loop at 30 fps to save CPU. It is off without the parameter and ignored without `e2e=1`. The e2e specs (`E2E_QUERY` in `e2e/fixtures.js`), the UI crawl and `scripts/probe/player-hitbox-shot.mjs` use it. Play-harness bot sessions, `e2e/harness.spec.js`, `pauseCheck.mjs` and `giftHpCheck.mjs` stay uncapped: they draw nothing, so the cap saves nothing, and it shifts seeded bot results. Leave `fps` out of the URL for performance measurements.
 
 ## Workflow & Git Standards
