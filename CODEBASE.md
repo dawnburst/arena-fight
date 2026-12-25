@@ -114,8 +114,13 @@ The hook also serves the autodev **play harness** (`docs/autodev/DESIGN.md` §5)
   dash, switchWeapon })` (bot input overriding keyboard/mouse/touch; `null`
   hands control back), `drainEvents()` (waveStart / waveClear / kill / damage
   with `source` / pickup / bossPhase / gameOver).
+- Renderer checks: `control.holdSpawns()`, `spawnFoe(type, x, y, { windup,
+  hurt })`, `foes({ clear })` and `freeze(on)` (pauses GameScene, which is still
+  drawn) stage a still picture.
 - `?seed=<int>` seeds `Math.random` before Phaser boots (`src/testing/seededRandom.js`).
 - `?renderer=canvas` forces the Canvas renderer (to check WebGL-free fallbacks).
+  Canvas ignores tints by itself; `src/canvasTint.js` draws them from cached
+  pre-tinted frames and `e2e/canvasTint.spec.js` checks the pixels.
 - `?fps=30` caps the game loop for lighter browser tests (e2e and the UI crawl
   use it; performance measurements and seeded bot runs do not).
 - `?renderer=headless` boots Phaser HEADLESS (logic only) for faster stats runs;
@@ -193,6 +198,7 @@ arena-fight/
     ├── tutorial.js           # TUTORIAL_SCRIPT + TutorialController
     ├── viewport.js           # responsive scale strategy + fullscreen
     ├── testHooks.js          # window.__arena (only with ?e2e=1)
+    ├── canvasTint.js         # tint support for the Canvas renderer (cached pre-tinted frames)
     ├── input/
     │   ├── touchMode.js      # resolves touch mode (auto/on/off)
     │   ├── touchControls.js  # on-screen twin-stick + buttons
