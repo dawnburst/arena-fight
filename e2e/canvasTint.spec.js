@@ -1,6 +1,6 @@
 import { quantizeTint } from '../src/canvasTint.js';
 import { CFG } from '../src/config.js';
-import { E2E_QUERY, expect, test, waitForHook } from './fixtures.js';
+import { BASE_QUERY, expect, test, waitForHook } from './fixtures.js';
 
 // AF-0225: the Canvas renderer draws no tints by itself (src/canvasTint.js).
 // These read the pixels of the game canvas: hearts, a warning flash, a damage tint.
@@ -37,7 +37,7 @@ function heartBox(i) {
 }
 
 async function startCanvasRun(page) {
-  await page.goto(`${E2E_QUERY}&renderer=canvas`);
+  await page.goto(`${BASE_QUERY}&renderer=canvas`);
   await waitForHook(page);
   await control(page, 'startRun', { startWave: 1 });
   await page.waitForFunction(() => window.__arena.state?.player);

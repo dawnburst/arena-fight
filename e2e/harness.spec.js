@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
 import { installHarnessRuntime } from '../scripts/play/lib/runtime.js';
+import { expect, RENDERER_PARAM, test } from './fixtures.js';
 
 // Exercises the play-harness surface of the e2e hook (docs/autodev/DESIGN.md §5):
 // seeded runs, the fake clock, bot input, the gameplay snapshot and the event
@@ -37,7 +37,8 @@ async function advanceUntil(page, what, done) {
 
 async function boot(page, query) {
   await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
-  await page.goto(`?e2e=1&${query}`);
+  // A forced renderer goes last, so a query's own `renderer=headless` wins.
+  await page.goto(`?e2e=1&${query}${RENDERER_PARAM}`);
   await advanceUntil(page, 'game did not boot', () => window.__arena?.activeSceneKeys?.length > 0);
 }
 
