@@ -26,6 +26,8 @@ const DEFAULTS = () => ({
     // null = device default (on for touch/mobile, off for desktop); true/false = the
     // player's explicit choice. Resolved by viewport.js fullscreenPreferred().
     fullscreen: null,
+    // 'auto' | 'high' | 'low' (src/quality.js). Unknown values read as auto.
+    quality: 'auto',
   },
   stats: {
     runsPlayed: 0,
@@ -354,6 +356,12 @@ export const Save = {
     return this.set((s) => ({
       ...s,
       settings: { ...(s.settings || {}), fullscreen },
+    }));
+  },
+  setQuality(quality) {
+    return this.set((s) => ({
+      ...s,
+      settings: { ...(s.settings || {}), quality },
     }));
   },
   markTutorialSeen() {
