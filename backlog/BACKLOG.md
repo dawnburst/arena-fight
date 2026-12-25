@@ -20,7 +20,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0223 | tech | Headless Chromium uses the VM's GPU when there is one | done | — | auto | P1 | #524 |
 | AF-0222 | ux | Icons on the menu and pause buttons | rejected | 14 | — | — | — |
 | AF-0221 | ux | Loadout: silhouettes in empty slots | rejected | 16 | — | — | — |
-| AF-0220 | ux | Store and Loadout: show the player's arena behind a strong dim | approved | 19 | auto | P3 | — |
+| AF-0220 | ux | Store and Loadout: show the player's arena behind a strong dim | done | 19 | auto | P3 | #538 |
 | AF-0219 | ux | Touch buttons: stronger DASH / SW / pause contrast (after #493) | approved | 20 | auto | P3 | — |
 | AF-0218 | ux | HUD: the coin count blends into grass and flowers | done | 21 | auto | P3 | #523 |
 | AF-0217 | ux | Store and Achievements tabs: larger touch targets and a clear active state | done | 21 | auto | P3 | #522 |
