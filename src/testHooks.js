@@ -1,3 +1,4 @@
+import { FRAME_PREFIX, framesBuilt } from './buttonFrames.js';
 import { getMod } from './catalog.js';
 import { CFG } from './config.js';
 import { ENEMY_BODY_CENTER } from './enemyBodyCenter.js';
@@ -566,6 +567,18 @@ export function readMissingTextures(game) {
   return out;
 }
 
+// AF-0214: the composed button-frame textures and the images showing them.
+function readButtonFrames(game) {
+  const shown = [];
+  forEachVisible(game, (obj, scene) => {
+    const key = obj.texture?.key;
+    if (!key?.startsWith(FRAME_PREFIX) || obj.parentContainer?.visible === false) return;
+    shown.push({ scene: scene.scene.key, key, width: obj.width, height: obj.height });
+  });
+  const textures = game.textures.getTextureKeys().filter((k) => k.startsWith(FRAME_PREFIX));
+  return { built: framesBuilt(), textures, shown };
+}
+
 // Installs `window.__arena` when the e2e flag is set. Observation is read-only;
 // `control` only exists in e2e mode and is used by the play harness.
 export function installTestHooks(game) {
@@ -629,6 +642,9 @@ export function installTestHooks(game) {
     },
     missingTextures() {
       return readMissingTextures(game);
+    },
+    buttonFrames() {
+      return readButtonFrames(game);
     },
     // AF-0173: read-only boss bar geometry (null while the bar is hidden).
     bossBarInfo() {
