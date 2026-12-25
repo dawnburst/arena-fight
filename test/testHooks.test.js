@@ -300,3 +300,86 @@ describe('AF-0112 player body hooks', () => {
     expect(out).toEqual({ bodyX: 101, bodyY: 198, drawnX: 103, drawnY: 199 });
   });
 });
+
+describe('AF-0225 renderer staging hooks', () => {
+  beforeEach(() => window.history.replaceState({}, '', '/?e2e=1'));
+  afterEach(() => {
+    window.__arena = undefined;
+    window.history.replaceState({}, '', '/');
+  });
+
+  const install = (gs) => {
+    installTestHooks({ scene: { getScenes: () => [], getScene: () => gs } });
+    return window.__arena.control;
+  };
+
+  const makeScene = () => {
+    const list = [];
+    const gs = {
+      scene: { isActive: () => true, pause: vi.fn(), resume: vi.fn() },
+      time: { now: 1000 },
+      enemies: { getChildren: () => list },
+      applyDamageTint: vi.fn(),
+      createTank: () =>
+        list.push({
+          active: true,
+          hp: 8,
+          maxHp: 8,
+          tintTopLeft: 0xff0000,
+          clearTint: vi.fn(),
+          getBounds: () => ({ x: 1, y: 2, width: 3, height: 4 }),
+        }),
+      createNothing: () => {},
+    };
+    return { gs, list };
+  };
+
+  it('report false (or nothing) without a GameScene', () => {
+    const control = install(null);
+    expect(control.holdSpawns()).toBe(false);
+    expect(control.spawnFoe('Tank', 0, 0)).toBe(false);
+    expect(control.foes()).toEqual([]);
+    expect(control.freeze()).toBe(false);
+  });
+
+  it('holdSpawns removes the spawn timer and leaves the wave open', () => {
+    const remove = vi.fn();
+    const gs = { scene: { isActive: () => true }, activeSpawnEvent: { remove }, pendingSpawns: 4 };
+    expect(install(gs).holdSpawns()).toBe(true);
+    expect(remove).toHaveBeenCalledWith(false);
+    expect(gs.activeSpawnEvent).toBeNull();
+    expect(gs.pendingSpawns).toBe(4);
+  });
+
+  it('spawnFoe holds the warning flash or halves hp, as asked', () => {
+    const { gs, list } = makeScene();
+    const control = install(gs);
+    expect(control.spawnFoe('Tank', 5, 6)).toBe(true);
+    expect(control.spawnFoe('Tank', 5, 6, { windup: true, hurt: true })).toBe(true);
+    expect(list[0]).toMatchObject({ isProbe: true, hp: 8 });
+    expect(list[0].windupEndsAt).toBeUndefined();
+    expect(list[1]).toMatchObject({ isProbe: true, hp: 4, windupEndsAt: 601_000 });
+    expect(gs.applyDamageTint).toHaveBeenCalledExactlyOnceWith(list[1]);
+    expect(control.spawnFoe('Nothing', 0, 0)).toBe(false);
+  });
+
+  it('foes lists the staged enemies and can clear their tints', () => {
+    const { gs, list } = makeScene();
+    const control = install(gs);
+    control.spawnFoe('Tank', 0, 0);
+    gs.createTank(); // a natural spawn is not listed
+    expect(control.foes()).toEqual([{ tint: 0xff0000, x: 1, y: 2, w: 3, h: 4 }]);
+    expect(list[0].clearTint).not.toHaveBeenCalled();
+    control.foes({ clear: true });
+    expect(list[0].clearTint).toHaveBeenCalledOnce();
+  });
+
+  it('freeze pauses and resumes the scene', () => {
+    const { gs } = makeScene();
+    const control = install(gs);
+    control.freeze();
+    expect(gs.scene.pause).toHaveBeenCalledOnce();
+    control.freeze(false);
+    expect(gs.scene.resume).toHaveBeenCalledOnce();
+  });
+});
