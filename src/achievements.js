@@ -99,6 +99,8 @@ export const ACHIEVEMENTS = [
     icon: '🎯',
     points: 50,
     description: 'Finish a run with 80%+ accuracy (50+ shots, bullets and lasers).',
+    // Judges the finished run, so it is not checked on a mid-run flush (AF-0073).
+    runEnd: true,
     check: (ctx) => {
       const fired = ctx.run?.shotsFired || 0;
       const hit = ctx.run?.shotsHit || 0;
@@ -189,7 +191,9 @@ export const achievementBadgePath = (tierId) => assetPath(`assets/achievements/$
 
 // Returns the ids (tier ids for tiered, base id for boolean) that now pass and
 // are not yet in `unlockedIds`. Pure: callers persist the result themselves.
-export function evaluateAchievements(ctx, unlockedIds = []) {
+// `runEnded: false` (a mid-run flush) skips the `runEnd` checks, which judge a
+// whole finished run rather than a tally that only grows.
+export function evaluateAchievements(ctx, unlockedIds = [], { runEnded = true } = {}) {
   const unlocked = new Set(unlockedIds);
   const newly = [];
   for (const ach of ACHIEVEMENTS) {
@@ -205,7 +209,7 @@ export function evaluateAchievements(ctx, unlockedIds = []) {
         if (!unlocked.has(tierId) && cur >= target) newly.push(tierId);
       });
     } else {
-      if (unlocked.has(ach.id)) continue;
+      if (unlocked.has(ach.id) || (ach.runEnd && !runEnded)) continue;
       let passed = false;
       try {
         passed = !!ach.check(ctx);

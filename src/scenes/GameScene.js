@@ -4606,8 +4606,9 @@ export default class GameScene extends Phaser.Scene {
 
   // Builds the per-run summary, records the run into Save.stats, then evaluates
   // and persists any newly unlocked achievements. Coins are already credited live
-  // during play, so persistCoins is false to avoid double-counting.
-  finalizeRun() {
+  // during play, so persistCoins is false to avoid double-counting. `runEnded`
+  // is false for a mid-run flush, which skips the run-end achievements.
+  finalizeRun({ runEnded = true } = {}) {
     const summary = this.buildRunSummary();
     const saved = Save.recordRun({
       wave: this.wave,
@@ -4622,6 +4623,7 @@ export default class GameScene extends Phaser.Scene {
     const newAchievements = evaluateAchievements(
       { run: summary, stats: saved.stats, save: saved },
       saved.achievements,
+      { runEnded },
     );
     if (newAchievements.length) Save.unlockAchievements(newAchievements);
     return { saved, summary, newAchievements };
@@ -4633,7 +4635,7 @@ export default class GameScene extends Phaser.Scene {
   // exit already in progress.
   flushRun() {
     if (this.tutorial || this.demo || this.gameOver || this.leaving) return;
-    const { newAchievements } = this.finalizeRun();
+    const { newAchievements } = this.finalizeRun({ runEnded: false });
     if (!this.unannouncedAchievements) this.unannouncedAchievements = [];
     this.unannouncedAchievements.push(...newAchievements);
   }
