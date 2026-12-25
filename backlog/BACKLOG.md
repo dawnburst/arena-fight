@@ -24,7 +24,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0219 | ux | Touch buttons: stronger DASH / SW / pause contrast (after #493) | approved | 20 | auto | P3 | — |
 | AF-0218 | ux | HUD: the coin count blends into grass and flowers | done | 21 | auto | P3 | #523 |
 | AF-0217 | ux | Store and Achievements tabs: larger touch targets and a clear active state | done | 21 | auto | P3 | #522 |
-| AF-0216 | ux | Achievements: locked badges and their labels are too dark to read | approved | 20 | auto | P3 | — |
+| AF-0216 | ux | Achievements: locked badges and their labels are too dark to read | done | 20 | auto | P3 | #537 |
 | AF-0215 | ux | Game over and BEST block: larger touch text on a dark plate | done | 20 | auto | P3 | #536 |
 | AF-0214 | ux | Menu and pause buttons: pixel-art frames (generated images) | in-review | 18 | owner | P3 | #534 |
 | AF-0213 | bug | Touch: rotating to portrait or leaving the app mid-run drains run timers and resumes live | done | 21 | auto | P2 | #518 |
