@@ -94,6 +94,7 @@ npm run test:run # Vitest unit suite with coverage
 npm run test:e2e # Playwright end-to-end suite (builds + previews, drives Chromium)
 npm run play      # play harness: bots + reports (scripts/play/, see docs/autodev/DESIGN.md §5)
 npm run play:smoke # fixed bot suite + UI crawl compared to scripts/play/baselines/smoke.json
+npm run perf:nogpu # no-GPU check: Canvas, error-free crawl, >= 30 fps (docs/autodev/DESIGN.md §5.9)
 ```
 
 **End-to-end tests** live in `e2e/` (Playwright) and exercise the real built game:
