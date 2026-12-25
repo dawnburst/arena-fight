@@ -10,10 +10,11 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0228 | bug | Test hook `refillPlayerHp` sets HP to undefined | proposed | — | — | — | — |
 | AF-0227 | tech | No-GPU performance check | approved | — | auto | P1 | — |
 | AF-0226 | ux | Low-quality mode with an Auto / High / Low setting | approved | — | owner | P1 | — |
-| AF-0225 | tech | Canvas renderer without a real GPU, and forced WebGL in CI | approved | — | tbd | P1 | — |
-| AF-0224 | tech | Lighter browser tests: 30 fps test mode | in-review | — | auto | P1 | #526 |
+| AF-0225 | tech | Canvas renderer without a real GPU, and forced WebGL in CI | in-progress | — | tbd | P1 | #527 (part 1) |
+| AF-0224 | tech | Lighter browser tests: 30 fps test mode | done | — | auto | P1 | #526 |
 | AF-0223 | tech | Headless Chromium uses the VM's GPU when there is one | done | — | auto | P1 | #524 |
 | AF-0222 | ux | Icons on the menu and pause buttons | rejected | 14 | — | — | — |
 | AF-0221 | ux | Loadout: silhouettes in empty slots | rejected | 16 | — | — | — |
