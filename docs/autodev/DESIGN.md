@@ -449,8 +449,8 @@ touching gift mods, `computeRuntime` max HP, or the Phoenix revive. Not part of
 ### 5.9 No-GPU performance check
 
 `npm run perf:nogpu [-- --compare] [--port 4314] [--no-build]`
-(`scripts/play/noGpuCheck.mjs`, AF-0227). Run it on demand and once per autodev
-cycle, with nothing else heavy running. About a minute.
+(`scripts/play/noGpuCheck.mjs`, AF-0227). Run it on demand and in the loop's daily
+health run on `main`, with nothing else heavy running. About a minute.
 
 It proves that on this machine, without a GPU, the game still picks Canvas,
 runs, and keeps up. It forces software rendering itself (the launch `AF_NO_GPU=1`
