@@ -72,7 +72,7 @@ Recent implementation has moved beyond the original Phase 1 notes below:
 | Game framework | Phaser | `^3.80.1` (resolved: 3.90.0) |
 | Build tool / dev server | Vite | `^8.0.16` |
 | Language | JavaScript ESM (no TypeScript) | — |
-| Physics / renderer | Phaser Arcade Physics; `Phaser.AUTO` (WebGL, Canvas fallback) | — |
+| Physics / renderer | Phaser Arcade Physics; `Phaser.AUTO` with a real GPU, `Phaser.CANVAS` without (`src/rendererChoice.js`) | — |
 | Persistence | `localStorage` (single key, see §9) | — |
 | Unit tests | Vitest (+ `@vitest/coverage-v8`, happy-dom) | `^4.1.8` |
 | E2E tests | Playwright (Chromium) | `^1.50.0` |
@@ -114,11 +114,15 @@ The hook also serves the autodev **play harness** (`docs/autodev/DESIGN.md` §5)
   dash, switchWeapon })` (bot input overriding keyboard/mouse/touch; `null`
   hands control back), `drainEvents()` (waveStart / waveClear / kill / damage
   with `source` / pickup / bossPhase / gameOver).
-- Renderer checks: `control.holdSpawns()`, `spawnFoe(type, x, y, { windup,
+- Renderer checks: `control.castBossPower(name)` (any boss power, now),
+  `control.holdSpawns()`, `spawnFoe(type, x, y, { windup,
   hurt })`, `foes({ clear })` and `freeze(on)` (pauses GameScene, which is still
   drawn) stage a still picture.
 - `?seed=<int>` seeds `Math.random` before Phaser boots (`src/testing/seededRandom.js`).
-- `?renderer=canvas` forces the Canvas renderer (to check WebGL-free fallbacks).
+- `?renderer=canvas` / `?renderer=webgl` force that renderer and skip the GPU
+  probe; without them the game picks Canvas when there is no real GPU
+  (`src/rendererChoice.js`). `E2E_RENDERER=webgl` adds the parameter to a whole
+  e2e run.
   Canvas ignores tints by itself; `src/canvasTint.js` draws them from cached
   pre-tinted frames and `e2e/canvasTint.spec.js` checks the pixels.
 - `?fps=30` caps the game loop for lighter browser tests (e2e and the UI crawl
@@ -128,8 +132,9 @@ The hook also serves the autodev **play harness** (`docs/autodev/DESIGN.md` §5)
   textures) when `game.renderer` is null.
 - Runs go faster than real time by driving Playwright's fake clock
   (`page.clock.install()` + `runFor(ms)`); see `e2e/harness.spec.js`. The suite runs daily via
-`.github/workflows/e2e-daily.yml` (06:00 UTC cron) and opens/updates a GitHub issue
-on failure. Note: the Intro screen is left by **clicking the canvas** (its
+`.github/workflows/e2e-daily.yml` (06:00 UTC cron) twice, with the default renderer
+(Canvas on GitHub's GPU-less runners) and with forced WebGL, and opens/updates one
+GitHub issue unless both pass. Note: the Intro screen is left by **clicking the canvas** (its
 `pointerdown` handler) once `IntroScene` is active — Playwright key events only reach
 Phaser after the canvas has been focused by that first click.
 
@@ -199,6 +204,7 @@ arena-fight/
     ├── viewport.js           # responsive scale strategy + fullscreen
     ├── testHooks.js          # window.__arena (only with ?e2e=1)
     ├── canvasTint.js         # tint support for the Canvas renderer (cached pre-tinted frames)
+    ├── rendererChoice.js     # Canvas without a real GPU, else Phaser.AUTO
     ├── input/
     │   ├── touchMode.js      # resolves touch mode (auto/on/off)
     │   ├── touchControls.js  # on-screen twin-stick + buttons
