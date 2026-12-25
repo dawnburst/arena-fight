@@ -28,6 +28,11 @@ function makeScene(tutorial) {
     player: { sprite: { x: 10, y: 20 } },
     showFloatingText: vi.fn(),
     updateHUD: vi.fn(),
+    // AF-0234: the real chain and glint methods, with the state they read.
+    coinChainState: { step: 0, lastAt: -1e9 },
+    coinGlints: [],
+    playCoinChain: GameScene.prototype.playCoinChain,
+    spawnCoinGlint: vi.fn(),
   };
 }
 

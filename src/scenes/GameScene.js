@@ -34,6 +34,7 @@ import {
   showButtonFrame,
 } from '../buttonFrames.js';
 import { buildRuntimeStats, getWeapon, MODS, WEAPONS } from '../catalog.js';
+import { coinChain, comboSfxPlan } from '../comboFx.js';
 import { CFG } from '../config.js';
 import { BOSS_SPRITES, ENEMY_SPRITES, RUNE_PROWLER_SPRITES } from '../enemies.js';
 import { ENEMY_BODY_CENTER, enemyBodyOffsetX } from '../enemyBodyCenter.js';
@@ -436,6 +437,7 @@ export default class GameScene extends Phaser.Scene {
       this.input.setDefaultCursor('default');
       this.destroyKillShards();
       this.destroyHitFx();
+      this.destroyComboFx();
       this.cancelSlowMo();
     });
 
@@ -461,6 +463,7 @@ export default class GameScene extends Phaser.Scene {
     this.initKillBurst();
     this.initHitFx();
     this.createHUD();
+    this.initComboFx();
 
     this.input.keyboard.on('keydown', this.onKeyDown, this);
     this.input.on('pointerdown', this.onPointerDown, this);
@@ -1073,10 +1076,14 @@ export default class GameScene extends Phaser.Scene {
       .text(this.arenaW - 10, 8, '', style)
       .setOrigin(1, 0)
       .setDepth(CFG.hud.depth);
+    // Origin is the right-middle of the text line so the milestone pop (AF-0234)
+    // grows around the line and never past its neighbours; at scale 1 the line
+    // sits where it always did (top at y 28).
     this.hudCombo = this.add
       .text(this.arenaW - 10, 28, '', style)
-      .setOrigin(1, 0)
+      .setOrigin(1, 0.5)
       .setDepth(CFG.hud.depth);
+    this.hudCombo.setY(28 + this.hudCombo.height / 2);
 
     // Wave progress: a small "N left" counter + a thin bar under the Wave/Combo
     // labels (top-right). Positioned in layoutHud(), updated in updateWaveProgress().
@@ -1402,7 +1409,7 @@ export default class GameScene extends Phaser.Scene {
     const w = this.arenaW;
     const h = this.arenaH;
     this.hudWave?.setPosition(w - 10, 8);
-    this.hudCombo?.setPosition(w - 10, 28);
+    this.hudCombo?.setPosition(w - 10, 28 + this.hudCombo.height / 2);
     this.hudWaveLeft?.setPosition(w - 10, 48);
     const wp = CFG.hud.waveProgress;
     const barY = 48 + 22 * (this.hudScale ?? 1); // sits under the (scaled) counter
@@ -1541,6 +1548,7 @@ export default class GameScene extends Phaser.Scene {
     this.updateCoins(time, delta);
     this.updateKillShards(delta);
     this.updateHitFx(delta);
+    this.updateCoinGlints(delta);
     this.despawnExpiredBullets(time);
     this.maybeDecayCombo(time);
     this.updateShield(time);
@@ -4216,15 +4224,134 @@ export default class GameScene extends Phaser.Scene {
   killEnemyScoring(x, y) {
     const prevCombo = this.comboMultiplier;
     this.comboMultiplier = Math.min(this.comboMultiplier + 1, CFG.combo.maxMultiplier);
-    if (this.comboMultiplier > prevCombo) {
-      playSfx(this, 'comboUp');
-    }
+    if (this.comboMultiplier > prevCombo) this.comboStepFeedback();
     if (this.comboMultiplier > this.runStats.longestCombo) {
       this.runStats.longestCombo = this.comboMultiplier;
     }
     this.lastKillAt = this.time.now;
     this.score += CFG.combo.scorePerKillBase * this.comboMultiplier;
     this.dropCoinsForKill(x, y);
+  }
+
+  // ── Combo and coin feedback (AF-0234) ───────────────────────────────────
+  // Sound plan, HUD pop, break colour and the coin glint. Scoring is untouched.
+  // The sound plan (src/comboFx.js) always runs; the pop and the glint are
+  // decoration and do not exist in Low quality. Tweens and the timer follow the
+  // scene clock, so they freeze on pause. Nothing here is random.
+
+  initComboFx() {
+    this.comboLastSfxAt = -1e9;
+    this.comboSfxCount = { steps: 0, played: 0 };
+    this.comboPops = 0;
+    this.comboBreaks = 0;
+    this.comboPopTween = null;
+    this.comboBreakTimer = null;
+    this.coinChainState = { step: 0, lastAt: -1e9 };
+    this.coinGlints = [];
+  }
+
+  // One combo step up: play the planned sound and pop on a milestone.
+  comboStepFeedback() {
+    const now = this.time.now;
+    const plan = comboSfxPlan({
+      combo: this.comboMultiplier,
+      now,
+      lastPlayedAt: this.comboLastSfxAt,
+      cap: CFG.combo.effectScaleCap,
+      cfg: CFG.combo.milestones,
+    });
+    this.comboSfxCount.steps++; // what the old rule played: every step
+    if (plan.play) {
+      this.comboLastSfxAt = now;
+      this.comboSfxCount.played++;
+      playSfx(this, 'comboUp', 1, plan.rate);
+    }
+    if (plan.pop) this.popComboText();
+  }
+
+  popComboText() {
+    if (isLowQuality() || !this.hudCombo) return;
+    const m = CFG.combo.milestones;
+    this.comboPops++;
+    this.comboPopTween?.remove();
+    this.hudCombo.setScale(m.popScale);
+    this.comboPopTween = this.tweens.add({
+      targets: this.hudCombo,
+      scale: 1,
+      duration: m.popMs,
+      ease: 'Quad.out',
+      onComplete: () => {
+        this.comboPopTween = null;
+      },
+    });
+  }
+
+  // The lost combo flashes red for breakMs. setColor, not a tint: Text ignores
+  // tint on Canvas. Kept in Low quality: it says the combo was lost.
+  flashComboBreak() {
+    if (!this.hudCombo) return;
+    const m = CFG.combo.milestones;
+    this.comboBreaks++;
+    this.comboBreakTimer?.remove(false);
+    this.hudCombo.setColor(m.breakColor);
+    this.comboBreakTimer = this.time.delayedCall(m.breakMs, () => {
+      this.comboBreakTimer = null;
+      this.hudCombo?.setColor(m.textColor);
+    });
+  }
+
+  // `coin` pickup sound at the chained pitch, plus a glint at the pickup point.
+  playCoinChain(x, y) {
+    const chain = coinChain(this.coinChainState, this.time.now, CFG.coin.chainPitch);
+    this.coinChainState = chain;
+    playSfx(this, 'coin', 1, chain.rate);
+    this.spawnCoinGlint(x, y);
+  }
+
+  spawnCoinGlint(x, y) {
+    if (isLowQuality() || !this.coinGlints) return;
+    const g = CFG.coin.chainPitch.glint;
+    const glint = acquire(this.coinGlints, g.max, () =>
+      this.add
+        .circle(0, 0, g.startRadius, g.color)
+        .setDepth(HIT_FX_DEPTH)
+        .setActive(false)
+        .setVisible(false),
+    );
+    if (!glint) return;
+    glint.life = g.lifeMs;
+    glint
+      .setPosition(x, y)
+      .setRadius(g.startRadius)
+      .setAlpha(g.alpha)
+      .setActive(true)
+      .setVisible(true);
+  }
+
+  updateCoinGlints(delta) {
+    if (!this.coinGlints) return;
+    const g = CFG.coin.chainPitch.glint;
+    for (const glint of this.coinGlints) {
+      if (!glint.active) continue;
+      glint.life -= delta;
+      if (glint.life <= 0) {
+        glint.setActive(false).setVisible(false);
+        continue;
+      }
+      const t = 1 - glint.life / g.lifeMs;
+      glint
+        .setRadius(g.startRadius + (g.endRadius - g.startRadius) * t)
+        .setAlpha(g.alpha * (1 - t));
+    }
+  }
+
+  destroyComboFx() {
+    this.comboPopTween?.remove();
+    this.comboBreakTimer?.remove(false);
+    this.comboPopTween = null;
+    this.comboBreakTimer = null;
+    if (this.coinGlints) for (const glint of this.coinGlints) glint.destroy();
+    this.coinGlints = [];
   }
 
   // ── Kill-burst shards ───────────────────────────────────────────────────
@@ -4489,6 +4616,7 @@ export default class GameScene extends Phaser.Scene {
 
   onPlayerCoin(_playerSprite, coin) {
     const value = coin.value || 1;
+    const { x: coinX, y: coinY } = coin;
     coin.destroy();
     // Tutorial coins are illustrative: count them for the step but don't touch
     // the real wallet or run total.
@@ -4499,7 +4627,8 @@ export default class GameScene extends Phaser.Scene {
     }
     this.coinsThisRun += value;
     Save.addToWallet(value);
-    playSfx(this, value > 1 ? 'coinBig' : 'coin');
+    if (value > 1) playSfx(this, 'coinBig');
+    else this.playCoinChain(coinX, coinY);
     if (value > 1) {
       this.showFloatingText(
         this.player.sprite.x,
@@ -4820,7 +4949,10 @@ export default class GameScene extends Phaser.Scene {
 
   // Reset the kill-streak multiplier, with a short "deflate" cue if a combo was lost.
   breakCombo() {
-    if (this.comboMultiplier > 1) playSfx(this, 'comboBreak');
+    if (this.comboMultiplier > 1) {
+      playSfx(this, 'comboBreak');
+      this.flashComboBreak();
+    }
     this.comboMultiplier = 1;
   }
 
@@ -5979,6 +6111,14 @@ export default class GameScene extends Phaser.Scene {
         sparks: liveCount(this.hitSparks || []),
         rings: liveCount(this.hitRings || []),
         peak: this.hitFxPeak || 0,
+      },
+      comboFx: {
+        scale: this.hudCombo?.scaleX ?? 1,
+        color: this.hudCombo?.style?.color ?? null,
+        pops: this.comboPops || 0,
+        breaks: this.comboBreaks || 0,
+        glints: liveCount(this.coinGlints || []),
+        sfx: { ...(this.comboSfxCount || { steps: 0, played: 0 }) },
       },
     };
   }
