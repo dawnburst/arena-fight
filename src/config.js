@@ -352,6 +352,44 @@ export const CFG = {
       damageMult: 2.5, // weak-point hits deal extra HP damage
     },
 
+    // Hit confirmation on the boss (AF-0235, src/bossHitFx.js + GameScene). Pure
+    // decoration: nothing here touches damage, shield or phases. Primitives and
+    // Text colour only (Canvas draws them), nothing random. Low quality keeps only
+    // the marker text, capped at marker.lowMax.
+    hitFx: {
+      // Body hit with the shield down: one red ellipse, a new hit restarts it.
+      pain: { color: 0xff1744, alpha: 0.35, lifeMs: 90, width: 78, height: 58 },
+      // Weak-point hit: a ring larger than the 5 px spark, dark fill-less outline
+      // over a white one so it reads against the yellow node and the hell floor.
+      ring: {
+        max: 2,
+        startRadius: 12,
+        endRadius: 30,
+        lifeMs: 200,
+        alpha: 0.95,
+        width: 3,
+        color: 0xffffff,
+        outlineWidth: 6,
+        outlineColor: 0x000000,
+      },
+      // "x2.5" text, from weakPoint.damageMult. Clamped below the boss bar and its
+      // name label (bar y 44, name y 66) and inside the canvas.
+      marker: {
+        max: 4,
+        lowMax: 2,
+        minGapMs: 150,
+        lifeMs: 700,
+        rise: 24,
+        offsetY: 18,
+        minY: 96,
+        edgePad: 28,
+        fontSize: '18px',
+        color: '#ffeb3b',
+        stroke: '#000000',
+        strokeThickness: 5,
+      },
+    },
+
     // Move / "weapon" library. Cooldowns are scaled by tier and current phase.
     powers: {
       summon: { cooldownMs: 6000, count: 3, maxAdds: 9, glow: 0xab47bc },
