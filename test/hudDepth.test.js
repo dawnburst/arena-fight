@@ -68,6 +68,43 @@ describe('createHUD depth', () => {
   });
 });
 
+describe('coin count outline', () => {
+  it('draws hudCoins bold with a dark stroke of at most 2 px, same size and colour', () => {
+    const styles = new Map();
+    const scene = {
+      add: {
+        text: (_x, _y, _t, style) => {
+          const obj = makeObj();
+          styles.set(obj, style);
+          return obj;
+        },
+        image: makeObj,
+        rectangle: makeObj,
+      },
+      arenaW: 800,
+      arenaH: 600,
+      touchMode: false,
+      buildPauseMenu: () => {},
+      createLoadoutIcons: () => {},
+      layoutHud: () => {},
+      updateHudScale() {
+        this.hudScale = 1;
+      },
+      updateHUD: () => {},
+    };
+    GameScene.prototype.createHUD.call(scene);
+    const style = styles.get(scene.hudCoins);
+    expect(style).toMatchObject({
+      color: '#ffd54f',
+      fontSize: '16px',
+      fontStyle: 'bold',
+      stroke: '#000000',
+    });
+    expect(style.strokeThickness).toBeGreaterThan(0);
+    expect(style.strokeThickness).toBeLessThanOrEqual(2);
+  });
+});
+
 describe('boss bar label styling', () => {
   it('outlines the boss name and phase label from CFG.boss.bar.label', () => {
     const styles = {};

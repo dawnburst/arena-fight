@@ -41,6 +41,15 @@ export const CFG = {
     // so phone HUD extras (HP pips, shield/gift status lines, "N left") stay
     // legible at the ~0.65x Scale.FIT draw size. Desktop is always 1.
     touchScaleMax: 1.6,
+    // Top-centre coin count. A dark outline separates it from grass, flowers and
+    // enemies; bold keeps enough gold inside the outline on a phone. Not scaled
+    // by hudScale: the coin font is not scaled either.
+    coins: {
+      y: 7, // top edge, px; the text must end above the boss shield strip (29.5)
+      fontStyle: 'bold',
+      textStroke: 2, // px
+      textStrokeColor: '#000000',
+    },
     hpPips: {
       size: 16, // heart icon width/height in px
       gap: 18, // center-to-center spacing between pips
