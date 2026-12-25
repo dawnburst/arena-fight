@@ -300,6 +300,12 @@ npm run play -- --bot fighter --seeds 1..10 --loadouts pistol,spread+stride --sp
 - Builds once (`npm run build`) unless `--no-build`, serves with `vite preview`.
 - Runs sessions in parallel (configurable workers).
 - Viewports: `desktop` 800×600, `mobile` 844×390 landscape with touch emulation.
+- GPU (AF-0223): on Linux with `/dev/dri/renderD128`, every Chromium launch (this
+  runner, the §5.7/§5.8 checks, the probe and `playwright.config.js`) adds
+  `--use-angle=gl-egl --ignore-gpu-blocklist` through
+  `scripts/lib/browserLaunch.mjs`, so WebGL is not rendered in software. macOS and
+  machines without the node (CI) launch as before. `AF_NO_GPU`, set to any
+  non-empty value, forces the default launch; use it to compare a failure.
 
 ### 5.4 Bots (`scripts/play/bots/`)
 

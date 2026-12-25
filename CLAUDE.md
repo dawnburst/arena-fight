@@ -34,6 +34,8 @@ npm run play:smoke                # fixed suite vs scripts/play/baselines/smoke.
 npm run play:smoke -- --update-baseline   # only when a gameplay change is intentional
 ```
 
+On Linux with a GPU render node (`/dev/dri/renderD128`), the play harness, the check and probe scripts and e2e run headless Chromium on the GPU (`scripts/lib/browserLaunch.mjs`). macOS and machines without the node keep Playwright's default. Set `AF_NO_GPU` to any non-empty value to force the default, e.g. `AF_NO_GPU=1 npm run play:smoke`.
+
 Art jobs and Codex usage (`docs/autodev/DESIGN.md` §9.1; images are made by the owner's Codex session, work files live in the git-ignored `art-work/`):
 
 ```bash
