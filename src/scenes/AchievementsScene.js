@@ -36,6 +36,7 @@ const COLS = 4;
 const CELL_W = 180;
 const CELL_H = 122;
 const BADGE_SIZE = 72;
+const LOCKED_LABEL_COLOR = '#bbbbbb';
 
 export default class AchievementsScene extends Phaser.Scene {
   constructor() {
@@ -201,16 +202,18 @@ export default class AchievementsScene extends Phaser.Scene {
         .text(cx, cy + 30, label, {
           fontFamily: FONT,
           fontSize: '13px',
-          color: unlocked ? '#ffffff' : '#888888',
+          color: unlocked ? '#ffffff' : LOCKED_LABEL_COLOR,
         })
         .setOrigin(0.5);
       this.gridGroup.add(nameText);
       if (tier.label) {
         const tierText = this.add
-          .text(cx, cy + 46, tier.label, {
+          .text(cx, cy + 47, tier.label, {
             fontFamily: FONT,
-            fontSize: '11px',
-            color: unlocked ? Phaser.Display.Color.IntegerToColor(tier.color).rgba : '#777777',
+            fontSize: '13px',
+            color: unlocked
+              ? Phaser.Display.Color.IntegerToColor(tier.color).rgba
+              : LOCKED_LABEL_COLOR,
           })
           .setOrigin(0.5);
         this.gridGroup.add(tierText);
