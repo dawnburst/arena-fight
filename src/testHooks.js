@@ -489,6 +489,27 @@ function makeControl(game) {
       } else gs.castBossPower(gs.boss, name, gs.time.now);
       return true;
     },
+    // AF-0235: forces one hit on the live boss. kind: 'weak' (at the first weak
+    // node), 'body' (at the boss, the shield is dropped first) or 'shield' (at the
+    // boss, the shield is raised first). Returns the numbers before and after.
+    hitBoss(kind = 'body', amount = 1) {
+      const gs = activeGameScene(game);
+      const boss = gs?.boss;
+      if (!boss?.active) return null;
+      const pick = () => ({ hp: boss.hp, shield: boss.shield, shieldUp: boss.shieldUp });
+      if (kind === 'body') boss.shieldUp = false;
+      if (kind === 'shield') boss.shieldUp = true;
+      const node = boss.weakPoints[0];
+      const at = kind === 'weak' && node ? node : { x: boss.x, y: boss.y };
+      const before = pick();
+      gs.damageBoss(boss, at.x, at.y, amount);
+      return {
+        before,
+        after: pick(),
+        phase: boss.phaseIndex,
+        bossFx: gs.snapshotForTests().bossFx,
+      };
+    },
     // A paused scene is still drawn but never updated.
     freeze(on = true) {
       const gs = game.scene.getScene('GameScene');
