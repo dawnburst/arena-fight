@@ -49,7 +49,8 @@ export async function crawl(browser, url, { viewport = 'desktop', shotsDir, seed
   const waitOverlay = (want) => pollUntil(overlayShown, settle, { want });
 
   try {
-    await bootPage(page, url, `seed=${seed}`);
+    // Capped at 30 fps to save CPU: the crawl checks layout and art, not timing.
+    await bootPage(page, url, `seed=${seed}&fps=30`);
     await settle(800);
     await capture('intro');
 

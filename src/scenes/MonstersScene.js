@@ -1,10 +1,17 @@
 import Phaser from 'phaser';
 import { playSfx, preloadSfx } from '../audio.js';
+import { bossMaxHp } from '../bossStats.js';
 import { CFG } from '../config.js';
 import { ENEMY_BESTIARY, ENEMY_SPRITES } from '../enemies.js';
 import { gridMove } from '../gridNav.js';
 import { takeMonstersResume } from './resizeState.js';
-import { addTouchButton, isTouchMode, menuFont, sceneMenuScale } from './sceneUtils.js';
+import {
+  addTouchButton,
+  hasCommandModifier,
+  isTouchMode,
+  menuFont,
+  sceneMenuScale,
+} from './sceneUtils.js';
 
 const STYLE = {
   fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
@@ -26,8 +33,12 @@ const BOSS_MONSTERS = ENEMY_BESTIARY.filter((e) => isBossId(e.id));
 // Synthetic entry that stands in for the whole boss roster on the main grid.
 const BOSSES_TILE = { bossesTile: true, name: 'BOSSES' };
 
-// Bestiary ids map to CFG blocks by name, except the swarmer (CFG.enemy).
-const enemyMaxHp = (id) => (id === 'swarmer' ? CFG.enemy.hp : (CFG[id]?.hp ?? 1));
+// Bestiary ids map to CFG blocks by name, except the swarmer (CFG.enemy) and
+// bosses, whose HP scales with the tier of the wave they first appear on.
+const enemyMaxHp = ({ id, firstWave }) => {
+  if (isBossId(id)) return bossMaxHp(Number(firstWave.replace('Wave ', '')) / CFG.boss.everyNWaves);
+  return id === 'swarmer' ? CFG.enemy.hp : (CFG[id]?.hp ?? 1);
+};
 
 export default class MonstersScene extends Phaser.Scene {
   constructor() {
@@ -231,7 +242,7 @@ export default class MonstersScene extends Phaser.Scene {
           })
           .setOrigin(0.5);
         const hp = this.add
-          .text(CARD_W / 2, 120, `HP ${enemyMaxHp(entry.id)}`, {
+          .text(CARD_W / 2, 120, `HP ${enemyMaxHp(entry)}`, {
             ...STYLE,
             fontSize: menuFont(11, this.menuScale),
             color: '#ff8a80',
@@ -342,6 +353,7 @@ export default class MonstersScene extends Phaser.Scene {
   }
 
   onKey(event) {
+    if (hasCommandModifier(event)) return;
     const k = event.key?.toLowerCase();
     if (
       ['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'enter', ' ', 'b', 'escape'].includes(
@@ -369,7 +381,10 @@ export default class MonstersScene extends Phaser.Scene {
     else if (event.key === 'ArrowRight') this.selectActive('right');
     else if (event.key === 'ArrowUp') this.selectActive('up');
     else if (event.key === 'ArrowDown') this.selectActive('down');
-    else if (event.key === 'Enter' || event.key === ' ' || event.code === 'Space')
+    else if (
+      !event.repeat &&
+      (event.key === 'Enter' || event.key === ' ' || event.code === 'Space')
+    )
       this.activate(this.activeGrid, this.activeGrid.index);
   }
 
@@ -465,7 +480,7 @@ export default class MonstersScene extends Phaser.Scene {
 
     this.detailName.setText(entry.name);
     this.detailWave.setText(`Appears: ${entry.firstWave}`);
-    this.detailHp.setText(`Health: ${enemyMaxHp(entry.id)} HP`);
+    this.detailHp.setText(`Health: ${enemyMaxHp(entry)} HP`);
     this.detailMovement.setText(`Movement\n${entry.movement}`);
     this.detailPower.setText(`Special Power\n${entry.power}`);
     this.detailCounter.setText(`How to Fight\n${entry.counter}`);

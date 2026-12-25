@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.js';
+import { expect, pressKey, test, waitSteps } from './fixtures.js';
 
 // AF-0170: the Space that activates RESUME must not also dash, and a held
 // Enter (auto-repeat) must not repeat pause-menu actions.
@@ -16,7 +16,7 @@ async function startRun(game) {
 }
 
 async function pauseWithP(game) {
-  await game.page.keyboard.press('p');
+  await pressKey(game.page, 'p');
   await game.page.waitForFunction(() => window.__arena.control.probePause().paused === true);
 }
 
@@ -40,17 +40,17 @@ async function repeatEnter(game, n) {
     await game.page.evaluate(() => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true }));
     });
-    await game.page.waitForTimeout(40);
+    await waitSteps(game.page);
   }
 }
 
 // Pause, open SETTINGS (third button), then move to `row` (0 MUSIC, 1 SOUND, 2 BACK).
 async function openSettingsRow(game, row) {
   await pauseWithP(game);
-  await game.page.keyboard.press('ArrowDown');
-  await game.page.keyboard.press('ArrowDown');
-  await game.page.keyboard.press('Enter');
-  for (let i = 0; i < row; i++) await game.page.keyboard.press('ArrowDown');
+  await pressKey(game.page, 'ArrowDown');
+  await pressKey(game.page, 'ArrowDown');
+  await pressKey(game.page, 'Enter');
+  for (let i = 0; i < row; i++) await pressKey(game.page, 'ArrowDown');
 }
 
 test.describe('pause menu keys', () => {
@@ -58,7 +58,7 @@ test.describe('pause menu keys', () => {
     test.setTimeout(60_000);
     await startRun(game);
     await pauseWithP(game);
-    await game.page.keyboard.press(' ');
+    await pressKey(game.page, ' ');
     await waitResumed(game);
     await expectNoDash(game);
   });
@@ -68,16 +68,18 @@ test.describe('pause menu keys', () => {
     await startRun(game);
     await pauseWithP(game);
     // Space on SETTINGS opens it and stays held; Esc backs out, Esc resumes.
-    await game.page.keyboard.press('ArrowDown');
-    await game.page.keyboard.press('ArrowDown');
+    await pressKey(game.page, 'ArrowDown');
+    await pressKey(game.page, 'ArrowDown');
     await game.page.keyboard.down(' ');
-    await game.page.keyboard.press('Escape');
-    await game.page.keyboard.press('Escape');
+    await waitSteps(game.page);
+    await pressKey(game.page, 'Escape');
+    await pressKey(game.page, 'Escape');
     await waitResumed(game);
     await expectNoDash(game);
     await game.page.keyboard.up(' ');
+    await waitSteps(game.page); // let a frame see the release
     // A fresh Space after the resume dashes as normal.
-    await game.page.keyboard.press(' ');
+    await pressKey(game.page, ' ');
     await game.page.waitForFunction(() => window.__arena.state.player.dashReady === false);
   });
 
@@ -103,12 +105,12 @@ test.describe('pause menu keys', () => {
     ]) {
       const before = await setting(game, name);
       await openSettingsRow(game, row);
-      await game.page.keyboard.press('Enter');
+      await pressKey(game.page, 'Enter');
       await repeatEnter(game, 5);
       await game.page.waitForTimeout(100);
       expect(await setting(game, name)).toBe(!before);
-      await game.page.keyboard.press('Escape'); // back to the button list
-      await game.page.keyboard.press('Escape'); // resume
+      await pressKey(game.page, 'Escape'); // back to the button list
+      await pressKey(game.page, 'Escape'); // resume
       await waitResumed(game);
     }
   });
@@ -117,7 +119,7 @@ test.describe('pause menu keys', () => {
     test.setTimeout(60_000);
     await startRun(game);
     await openSettingsRow(game, 2);
-    await game.page.keyboard.press('Enter');
+    await pressKey(game.page, 'Enter');
     await repeatEnter(game, 5);
     await game.page.waitForTimeout(100);
     expect(await paused(game)).toBe(true);

@@ -1,5 +1,8 @@
+import { FRAME_PREFIX, framesBuilt } from './buttonFrames.js';
 import { getMod } from './catalog.js';
+import { CFG } from './config.js';
 import { ENEMY_BODY_CENTER } from './enemyBodyCenter.js';
+import { getQualityOverride, isLowQuality } from './quality.js';
 import { Save } from './save.js';
 import { installSeededRandom } from './testing/seededRandom.js';
 
@@ -37,13 +40,28 @@ export function getE2ESeed() {
 
 // `?e2e=1&renderer=headless`: run Phaser without drawing (logic + physics only)
 // so the play harness can simulate stats-only runs much faster than real time.
-// `renderer=canvas` forces the Canvas renderer (to verify WebGL-free fallbacks).
+// `renderer=canvas` and `renderer=webgl` force that renderer. Any other value (or
+// none) leaves the game's own choice (src/rendererChoice.js).
 export function getE2ERendererType(Phaser) {
   if (!isE2EEnabled()) return null;
   const renderer = queryParam('renderer');
   if (renderer === 'headless') return Phaser.HEADLESS;
   if (renderer === 'canvas') return Phaser.CANVAS;
+  if (renderer === 'webgl') return Phaser.WEBGL;
   return null;
+}
+
+// `?e2e=1&fps=30`: cap the game loop so browser tests cost less (AF-0224). Null
+// without the switch, so the boot config is then untouched.
+//
+// Phaser 3.90 steps only once the added animation-frame time reaches 1000/limit
+// and carries no remainder over, so `limit: 30` waits for a third frame whenever two
+// add up to just under 33.3 ms: about 22 steps/s at 60 Hz and 20.8 under
+// Playwright's 16 ms clock. 10% headroom (limit 33) steps every second frame.
+export function getE2EFpsConfig() {
+  if (!isE2EEnabled()) return null;
+  const fps = Number(queryParam('fps'));
+  return Number.isInteger(fps) && fps > 0 ? { limit: Math.floor(fps * 1.1) } : null;
 }
 
 // Must run before Phaser boots so every random roll in the run is seeded.
@@ -89,6 +107,25 @@ export function opaqueCentroid(px, width, height) {
     }
   }
   return { x: sx / n, y: sy / n };
+}
+
+// AF-0191: bounding box of the opaque pixels (alpha > 32) in a frame, in frame px.
+export function opaqueBounds(px, width, height) {
+  let x0 = width;
+  let y0 = height;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (px[(y * width + x) * 4 + 3] > 32) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  return { x0, y0, x1: x1 + 1, y1: y1 + 1 };
 }
 
 function activeGameScene(game) {
@@ -281,17 +318,21 @@ function makeControl(game) {
     spawnProbeEnemy(x, y) {
       const gs = activeGameScene(game);
       if (!gs) return false;
+      const before = new Set(gs.enemies.getChildren());
       gs.createSwarmer(x, y);
+      // Tag the new swarmer so probeEnemyBodies ignores natural wave spawns
+      // (they can be mid-flip, with a stale body centre).
+      for (const o of gs.enemies.getChildren()) if (!before.has(o)) o.isProbe = true;
       return true;
     },
-    // Art centroid (world) vs real body centre of every swarmer, with facing.
+    // Art centroid (world) vs real body centre of the tagged probe swarmer, with facing.
     probeEnemyBodies() {
       const gs = activeGameScene(game);
       if (!gs) return [];
       const c = ENEMY_BODY_CENTER.monster;
       return gs.enemies
         .getChildren()
-        .filter((o) => o.active && o.body && o.type === 'swarmer')
+        .filter((o) => o.active && o.body && o.isProbe && o.type === 'swarmer')
         .map((o) => ({
           flipX: o.flipX,
           bodyX: o.body.center.x,
@@ -315,6 +356,8 @@ function makeControl(game) {
             cx: o.body.center.x,
             cy: o.body.center.y,
             radius: o.body.halfWidth,
+            // Remaining game-time life; null = the coin never expires.
+            ...(kind === 'coin' && { lifeMs: o.lifeMs ?? null }),
           }));
       return [
         ...read('bullet', gs.bullets),
@@ -366,6 +409,77 @@ function makeControl(game) {
       gs.closeCheat();
       return true;
     },
+    // Staging for the renderer checks (AF-0225): stop the wave spawner (the
+    // wave stays open), place an enemy in a tinted state, freeze the scene.
+    holdSpawns() {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.activeSpawnEvent?.remove(false);
+      gs.activeSpawnEvent = null;
+      return true;
+    },
+    // `type` names a GameScene creator (e.g. 'Firecaster'). `windup` holds its
+    // warning flash; `hurt` halves its hp so the damage tint shows.
+    spawnFoe(type, x, y, { windup = false, hurt = false } = {}) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      const before = new Set(gs.enemies.getChildren());
+      gs[`create${type}`](x, y);
+      const enemy = gs.enemies.getChildren().find((e) => !before.has(e));
+      if (!enemy) return false;
+      enemy.isProbe = true;
+      if (windup) enemy.windupEndsAt = gs.time.now + 600_000;
+      if (hurt) {
+        enemy.hp = enemy.maxHp / 2;
+        gs.applyDamageTint(enemy);
+      }
+      return true;
+    },
+    // The staged enemies with their tints; `clear` removes the tints (frozen
+    // scene only), giving the same picture untinted for comparison.
+    foes({ clear = false } = {}) {
+      // Not activeGameScene: a frozen (paused) scene is not "active".
+      const gs = game.scene.getScene('GameScene');
+      if (!gs?.enemies) return [];
+      return gs.enemies
+        .getChildren()
+        .filter((e) => e.active && e.isProbe)
+        .map((e) => {
+          const tint = e.tintTopLeft;
+          if (clear) e.clearTint();
+          const b = e.getBounds();
+          const body = e.body && { w: e.body.width, h: e.body.height, r: e.body.halfWidth };
+          return { tint, x: b.x, y: b.y, w: b.width, h: b.height, body };
+        });
+    },
+    // AF-0226: kills the staged enemies through the real damage path and returns
+    // how many kill-burst shards are then alive.
+    killFoes() {
+      const gs = activeGameScene(game);
+      if (!gs) return null;
+      for (const e of gs.enemies.getChildren().slice()) {
+        if (e.isProbe) gs.damageEnemy(e, e.x, e.y, 999);
+      }
+      return gs.killShards.filter((shard) => shard.active).length;
+    },
+    // Makes the live boss use one power now, whatever its variant and phase.
+    castBossPower(name) {
+      const gs = activeGameScene(game);
+      if (!gs?.boss) return false;
+      // updateBoss runs the charge from its windup time; it has no cast method.
+      if (name === 'charge') {
+        gs.boss.chargeWindupUntil = gs.time.now + CFG.boss.powers.charge.windupMs;
+      } else gs.castBossPower(gs.boss, name, gs.time.now);
+      return true;
+    },
+    // A paused scene is still drawn but never updated.
+    freeze(on = true) {
+      const gs = game.scene.getScene('GameScene');
+      if (!gs) return false;
+      if (on) gs.scene.pause();
+      else gs.scene.resume();
+      return true;
+    },
     // Returns and clears the gameplay event buffer (kills, damage, waves…).
     drainEvents() {
       const gs = activeGameScene(game);
@@ -381,7 +495,28 @@ function makeControl(game) {
 function readTextLayout(game) {
   const out = [];
   const buttons = [];
+  const tabs = [];
+  const plates = [];
+  const badges = [];
   forEachVisible(game, (obj, scene) => {
+    const plate = obj.getData?.('plate');
+    if (plate) {
+      plates.push({ scene: scene.scene.key, ...plate, depth: obj.depth });
+      return;
+    }
+    if (obj.getData?.('badge')) {
+      const b = obj.getBounds();
+      badges.push({
+        scene: scene.scene.key,
+        x: b.x,
+        y: b.y,
+        w: b.width,
+        h: b.height,
+        alpha: obj.alpha,
+        tint: obj.tintTopLeft,
+      });
+      return;
+    }
     const buttonId = obj.getData?.('touchButton');
     if (buttonId) {
       const b = obj.getBounds();
@@ -392,6 +527,20 @@ function readTextLayout(game) {
         y: Math.round(b.y),
         w: Math.round(b.width),
         h: Math.round(b.height),
+      });
+      return;
+    }
+    const tab = obj.getData?.('tab');
+    if (tab) {
+      const b = obj.getBounds();
+      tabs.push({
+        scene: scene.scene.key,
+        x: Math.round(b.x),
+        y: Math.round(b.y),
+        w: Math.round(b.width),
+        h: Math.round(b.height),
+        color: tab.label.style.color,
+        underlineW: tab.underline.visible ? Math.round(tab.underline.width) : 0,
       });
       return;
     }
@@ -408,10 +557,19 @@ function readTextLayout(game) {
       h: Math.round(b.height),
       depth: obj.depth,
       fs: obj.style?.fontSize,
+      color: obj.style?.color,
       labelOf: obj.getData?.('touchLabelOf') || undefined,
     });
   });
-  return { width: game.scale.width, height: game.scale.height, texts: out, buttons };
+  return {
+    width: game.scale.width,
+    height: game.scale.height,
+    texts: out,
+    buttons,
+    tabs,
+    plates,
+    badges,
+  };
 }
 
 // Calls fn(obj, scene) for every visible display object of every active scene,
@@ -450,6 +608,18 @@ export function readMissingTextures(game) {
   return out;
 }
 
+// AF-0214: the composed button-frame textures and the images showing them.
+function readButtonFrames(game) {
+  const shown = [];
+  forEachVisible(game, (obj, scene) => {
+    const key = obj.texture?.key;
+    if (!key?.startsWith(FRAME_PREFIX) || obj.parentContainer?.visible === false) return;
+    shown.push({ scene: scene.scene.key, key, width: obj.width, height: obj.height });
+  });
+  const textures = game.textures.getTextureKeys().filter((k) => k.startsWith(FRAME_PREFIX));
+  return { built: framesBuilt(), textures, shown };
+}
+
 // Installs `window.__arena` when the e2e flag is set. Observation is read-only;
 // `control` only exists in e2e mode and is used by the play harness.
 export function installTestHooks(game) {
@@ -459,6 +629,11 @@ export function installTestHooks(game) {
   let resizeCount = 0;
   game.scale?.on?.('resize', () => {
     resizeCount += 1;
+  });
+  // Not `game.loop.frame`: with an fps cap that also counts the skipped frames.
+  let steps = 0;
+  game.events?.on?.('poststep', () => {
+    steps += 1;
   });
   window.__arena = {
     get resizeCount() {
@@ -481,6 +656,10 @@ export function installTestHooks(game) {
     },
     get seed() {
       return getE2ESeed();
+    },
+    // Game steps since boot, so a test can wait for steps instead of milliseconds.
+    get steps() {
+      return steps;
     },
     get activeSceneKeys() {
       return game.scene.getScenes(true).map((s) => s.scene.key);
@@ -505,6 +684,9 @@ export function installTestHooks(game) {
     missingTextures() {
       return readMissingTextures(game);
     },
+    buttonFrames() {
+      return readButtonFrames(game);
+    },
     // AF-0173: read-only boss bar geometry (null while the bar is hidden).
     bossBarInfo() {
       const gs = activeGameScene(game);
@@ -524,6 +706,10 @@ export function installTestHooks(game) {
       return activeGameScene(game)?.missingPlayerFrames() ?? { missing: [], fallback: [] };
     },
     control: makeControl(game),
+    // AF-0226: the quality in effect and the `?quality=` URL override.
+    quality() {
+      return { low: isLowQuality(), override: getQualityOverride() };
+    },
     // AF-0112: draws Arcade bodies (the same overlay as `arcade.debug`) for screenshots.
     showPhysicsDebug() {
       const world = activeGameScene(game)?.physics.world;
@@ -531,6 +717,35 @@ export function installTestHooks(game) {
       if (!world.debugGraphic) world.createDebugGraphic();
       world.drawDebug = true;
       return true;
+    },
+    // AF-0191: shrink/grow the logical canvas (fires the live RESIZE path).
+    resizeGameTo(w, h) {
+      game.scale.setGameSize(w, h);
+    },
+    // AF-0191: world-px bounding box of the drawn player's opaque pixels, plus the
+    // canvas size, so a spec can assert the art never leaves the canvas.
+    playerVisibleBounds() {
+      const gs = activeGameScene(game);
+      const sprite = gs?.player?.sprite;
+      if (!sprite?.body) return null;
+      const img = sprite.texture.getSourceImage();
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const px = ctx.getImageData(0, 0, img.width, img.height).data;
+      const b = opaqueBounds(px, img.width, img.height);
+      const wx = (u) => sprite.x + (u - img.width / 2) * sprite.scaleX;
+      const wy = (v) => sprite.y + (v - img.height / 2) * sprite.scaleY;
+      return {
+        left: wx(b.x0),
+        right: wx(b.x1),
+        top: wy(b.y0),
+        bottom: wy(b.y1),
+        width: gs.scale.width,
+        height: gs.scale.height,
+      };
     },
     // AF-0112: player body centre vs the opaque-pixel centroid of the drawn frame.
     // Real Arcade geometry plus the texture's pixels; all values are world px.

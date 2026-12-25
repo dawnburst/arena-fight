@@ -22,13 +22,21 @@ import { CFG } from '../config.js';
 import { Save } from '../save.js';
 import { achievementsHint } from './menuHints.js';
 import { takeAchievementsResume } from './resizeState.js';
-import { addBadge, addTouchButton, coverBackground, isTouchMode } from './sceneUtils.js';
+import {
+  addBadge,
+  addTab,
+  addTouchButton,
+  coverBackground,
+  hasCommandModifier,
+  isTouchMode,
+} from './sceneUtils.js';
 
 const FONT = 'ui-monospace, Menlo, Consolas, monospace';
 const COLS = 4;
 const CELL_W = 180;
 const CELL_H = 122;
 const BADGE_SIZE = 72;
+const LOCKED_LABEL_COLOR = '#bbbbbb';
 
 export default class AchievementsScene extends Phaser.Scene {
   constructor() {
@@ -116,13 +124,10 @@ export default class AchievementsScene extends Phaser.Scene {
   }
 
   createTabs(style) {
-    this.tabTexts = CATEGORIES.map((cat, i) => {
-      const t = this.add
-        .text(20 + i * 150, 56, cat.name, { ...style, fontSize: '15px' })
-        .setInteractive({ useHandCursor: true })
-        .on('pointerdown', () => this.setCategory(i));
-      return t;
-    });
+    this.tabTexts = CATEGORIES.map((cat, i) =>
+      this.add.text(20 + i * 150, 56, cat.name, { ...style, fontSize: '15px' }),
+    );
+    this.tabs = this.tabTexts.map((t, i) => addTab(this, t, () => this.setCategory(i)));
   }
 
   createTouchControls() {
@@ -164,7 +169,7 @@ export default class AchievementsScene extends Phaser.Scene {
     CATEGORIES.forEach((cat, i) => {
       const active = i === this.categoryIndex;
       this.tabTexts[i].setText(active ? `[ ${cat.name} ]` : cat.name);
-      this.tabTexts[i].setColor(active ? '#ffd54f' : '#bbbbbb');
+      this.tabs[i].setActive(active);
     });
 
     tiers.forEach((tier, index) => {
@@ -197,16 +202,18 @@ export default class AchievementsScene extends Phaser.Scene {
         .text(cx, cy + 30, label, {
           fontFamily: FONT,
           fontSize: '13px',
-          color: unlocked ? '#ffffff' : '#888888',
+          color: unlocked ? '#ffffff' : LOCKED_LABEL_COLOR,
         })
         .setOrigin(0.5);
       this.gridGroup.add(nameText);
       if (tier.label) {
         const tierText = this.add
-          .text(cx, cy + 46, tier.label, {
+          .text(cx, cy + 47, tier.label, {
             fontFamily: FONT,
-            fontSize: '11px',
-            color: unlocked ? Phaser.Display.Color.IntegerToColor(tier.color).rgba : '#777777',
+            fontSize: '13px',
+            color: unlocked
+              ? Phaser.Display.Color.IntegerToColor(tier.color).rgba
+              : LOCKED_LABEL_COLOR,
           })
           .setOrigin(0.5);
         this.gridGroup.add(tierText);
@@ -336,6 +343,7 @@ export default class AchievementsScene extends Phaser.Scene {
   }
 
   onKey(event) {
+    if (hasCommandModifier(event)) return;
     const k = event.key?.toLowerCase();
     if (this.popup) {
       // Auto-repeat must not close the popup and then leave the scene (AF-0154).

@@ -10,6 +10,51 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0232 | bug | Fullscreen does not work in iPhone browsers | needs-owner | — | owner | P2 | — |
+| AF-0231 | bug | Canvas tint e2e fails when the warning flash freezes on orange | done | — | auto | P3 | #539 |
+| AF-0230 | bug | E2E key presses get lost in a slow frame | done | — | auto | P2 | #530 |
+| AF-0229 | bug | Font scale spec races with the resize | done | — | auto | P2 | #529 |
+| AF-0228 | bug | Test hook `refillPlayerHp` sets HP to undefined | proposed | — | — | — | — |
+| AF-0227 | tech | No-GPU performance check | done | — | owner | P1 | #532 |
+| AF-0226 | ux | Low-quality mode with an Auto / High / Low setting | done | — | owner | P1 | #543 |
+| AF-0225 | tech | Canvas renderer without a real GPU, and forced WebGL in CI | done | — | auto | P1 | #527, #528 |
+| AF-0224 | tech | Lighter browser tests: 30 fps test mode | done | — | auto | P1 | #526 |
+| AF-0223 | tech | Headless Chromium uses the VM's GPU when there is one | done | — | auto | P1 | #524 |
+| AF-0222 | ux | Icons on the menu and pause buttons | rejected | 14 | — | — | — |
+| AF-0221 | ux | Loadout: silhouettes in empty slots | rejected | 16 | — | — | — |
+| AF-0220 | ux | Store and Loadout: show the player's arena behind a strong dim | done | 19 | auto | P3 | #538 |
+| AF-0219 | ux | Touch buttons: stronger DASH / SW / pause contrast (after #493) | approved | 20 | auto | P3 | — |
+| AF-0218 | ux | HUD: the coin count blends into grass and flowers | done | 21 | auto | P3 | #523 |
+| AF-0217 | ux | Store and Achievements tabs: larger touch targets and a clear active state | done | 21 | auto | P3 | #522 |
+| AF-0216 | ux | Achievements: locked badges and their labels are too dark to read | done | 20 | auto | P3 | #537 |
+| AF-0215 | ux | Game over and BEST block: larger touch text on a dark plate | done | 20 | auto | P3 | #536 |
+| AF-0214 | ux | Menu and pause buttons: pixel-art frames (generated images) | done | 18 | owner | P3 | #534 |
+| AF-0213 | bug | Touch: rotating to portrait or leaving the app mid-run drains run timers and resumes live | done | 21 | auto | P2 | #518 |
+| AF-0212 | bug | Touch tutorial: the DASH tap that closes the DASH panel also dashes and completes the step | done | 21 | auto | P3 | #517 |
+| AF-0211 | bug | Ctrl/Cmd/Alt + W/S/arrows/Enter/Space act as pause-menu keys | done | 18 | auto | P3 | #514 |
+| AF-0210 | feel | Game-over badge reveal replays after a resize or a submenu return | rejected | 17 | — | — | — |
+| AF-0209 | bug | Game-over Kills by type can overlap the achievement headline | rejected | 17 | — | — | — |
+| AF-0208 | ux | Loadout START silently continues from the checkpoint | rejected | 17 | — | — | — |
+| AF-0207 | ux | A fresh tap, click or Space at death can skip the game-over screen | rejected | 18 | — | — | — |
+| AF-0206 | tech | e2e coinPause asserts game-time coin life in wall-clock ms and lets the player die | done | 20 | auto | P3 | #511 |
+| AF-0205 | ux | Arsenal achievement popup shows 0 / 1 instead of weapons owned | done | 19 | auto | P3 | #510 |
+| AF-0204 | bug | Ctrl/Cmd/Alt + letter shortcuts fire menu actions | done | 19 | auto | P3 | #509 |
+| AF-0203 | bug | Holding Enter on the main menu's LOADOUT skips Loadout and starts a run | done | 22 | auto | P3 | #508 |
+| AF-0202 | feel | Enemy walk animations keep playing while the game is paused | rejected | 15 | — | — | — |
+| AF-0201 | ux | Settings SFX slider gives no audio preview and its ends are hard to hit | rejected | 15 | — | — | — |
+| AF-0200 | ux | Monsters and Settings are pinned left on wide touch canvases | rejected | 17 | — | — | — |
+| AF-0199 | bug | Monsters screen shows every boss's health as 1 HP | done | 22 | auto | P3 | #505 |
+| AF-0198 | bug | Held Enter on the Monsters BOSSES tile skips into the first boss detail | done | 19 | auto | P3 | #504 |
+| AF-0197 | bug | First title tap/Enter is swallowed when fullscreen is on | done | 22 | auto | P2 | #503 |
+| AF-0196 | feel | Touch mode: light aim assist toward a nearby enemy | in-review | — | owner | P1 | #496 |
+| AF-0195 | ux | Touch mode: show an aim crosshair where the player is aiming | approved | — | owner | P1 | — |
+| AF-0194 | ux | Touch controls: floating twin sticks, left half moves and right half aims | approved | — | owner | P1 | — |
+| AF-0193 | bug | Mobile browser (not fullscreen): the canvas does not fit the visible screen | done | — | owner | P1 | #544 |
+| AF-0192 | ux | Mobile Store rows are ~20 CSS px tall and tier headers crowd the row above | rejected | 14 | — | — | — |
+| AF-0191 | bug | Player can stand half off-canvas at the arena edges | done | 20 | auto | P3 | #485 |
+| AF-0190 | balance | Boss contact: 400 ms i-frames let one overlap take two hearts | in-review | 18 | owner | P3 | #483 |
+| AF-0189 | tech | e2e projectileHitbox: facing test asserts on natural swarmers mid-flip | done | 19 | auto | P3 | #482 |
+| AF-0188 | tech | e2e coinPause: remaining-life test asserts wall-clock time | rejected | 15 | — | — | — |
 | AF-0187 | bug | iOS Safari: 100vh and viewport-fit=cover without safe-area insets | rejected | — | — | — | — |
 | AF-0186 | balance | Epic Beam beats Legendary Plasma at the wave-20 boss | rejected | 13 | — | — | — |
 | AF-0185 | balance | A boss kill scores the same as a swarmer kill | in-review | 20 | owner | P3 | #478 |

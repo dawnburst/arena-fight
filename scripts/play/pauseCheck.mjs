@@ -12,6 +12,7 @@
 // unchanged (±100 ms) on resume. Exits 1 on failure.
 
 import { chromium } from '@playwright/test';
+import { chromiumLaunchOptions } from '../lib/browserLaunch.mjs';
 import { installHarnessRuntime } from './lib/runtime.js';
 import { buildGame, startPreview } from './lib/server.mjs';
 import { bootPage, parseLoadout } from './lib/session.mjs';
@@ -138,7 +139,7 @@ async function runSeed(browser, url, seed, kind, pauseMs = PAUSE_MS) {
 
 if (!argv.includes('--no-build')) buildGame();
 const { url, stop } = await startPreview(port);
-const browser = await chromium.launch();
+const browser = await chromium.launch(chromiumLaunchOptions());
 let failed = false;
 try {
   const legs = [

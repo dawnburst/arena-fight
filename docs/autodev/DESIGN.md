@@ -261,6 +261,35 @@ __arena.control.input({ moveX, moveY, aimX, aimY, fire, dash, switchWeapon })
                                                     // real keyboard/mouse via Playwright stays the default
 ```
 
+Staging a still picture (AF-0225): `control.holdSpawns()`,
+`spawnFoe(type, x, y, { windup, hurt })`, `foes({ clear })` (staged enemies and
+their tints) and `freeze(on)` (pauses GameScene, which is still drawn).
+`e2e/canvasTint.spec.js` uses them to read tinted pixels from a
+`renderer=canvas` game (`src/canvasTint.js`). `control.castBossPower(name)`
+makes the live boss use any power now (`e2e/rendererScenes.spec.js`).
+
+Renderer (AF-0225): the game boots `Phaser.CANVAS` when a WebGL context with
+`failIfMajorPerformanceCaveat` is refused (no real GPU), else `Phaser.AUTO`
+(`src/rendererChoice.js`). The probe context is released at once.
+
+- `?renderer=canvas` / `webgl` / `headless` force one and skip the probe. Any
+  other value, such as `auto`, keeps the game's choice even in a forced run.
+- `E2E_RENDERER=webgl` (or `canvas`) adds the parameter to `E2E_QUERY` and the
+  harness spec for a whole run. Specs that need one renderer use `BASE_QUERY`.
+  `e2e/rendererScenes.spec.js` (all scenes, all boss powers) runs on Canvas, or on
+  the forced renderer.
+- `e2e/fixtures.js` reads Phaser's boot banner on every page of every test and
+  fails the test if a game did not get the renderer asked for (by default:
+  WebGL with the GPU launch flags, else Canvas; not asserted outside Linux).
+  `E2E_EXPECT_RENDERER` states it separately, so a CI job that loses
+  `E2E_RENDERER` fails instead of passing on Canvas.
+- `render.powerPreference` is not set: its effect shows on machines with two GPUs,
+  which we could not measure.
+- `.github/workflows/e2e-daily.yml` has two jobs with `AF_NO_GPU=1`, one per
+  renderer, and a final job that opens or comments on the `e2e-failure` issue
+  unless both passed, and closes it only when both did. Manual starts touch no
+  issue.
+
 Determinism and speed (query params, only honoured with `e2e=1`):
 
 - `?seed=<int>`: installs a seeded PRNG (mulberry32) as `Math.random` **before**
@@ -276,6 +305,27 @@ Determinism and speed (query params, only honoured with `e2e=1`):
   for stats-only runs. Measured on the owner's Mac: ~2.4× real time headless,
   ~1.5× rendered, per worker; parallel workers multiply throughput. Screenshot
   runs use the normal renderer.
+- `?quality=low|high|auto` (AF-0226, honoured with or without `e2e=1`): wins
+  over the saved setting. With `?fps=` set, Auto never measures frame times, so
+  the quality of an e2e, crawl or smoke page depends only on its renderer:
+  Canvas is Low, WebGL is High. Uncapped pages (bot sessions) do measure; Low
+  draws the same random numbers as High, so it cannot change a seeded run.
+  `__arena.quality()` reports `{ low, override }`, and `control.killFoes()`
+  returns the live kill shards after killing the staged enemies.
+- `?fps=30` (AF-0224): caps the game loop through Phaser's `fps.limit`, to save
+  CPU where the real loop renders. Off without the parameter; `main.js` then
+  builds the same config as before. Phaser 3.90 steps only when the added
+  animation-frame time reaches `1000 / limit` and carries no remainder over, so
+  a limit of 30 waits for a third frame (about 22 steps/s at 60 Hz, 20.8 under
+  the fake clock's 16 ms frames). `getE2EFpsConfig` therefore passes 10% headroom
+  (limit 33): 30 steps/s at 60 Hz, 31.25 under the fake clock. Game time is not
+  slowed; arcade physics keeps its own 60 Hz step.
+  - Capped: the e2e specs (`E2E_QUERY`), the UI crawl (§5.5, also inside
+    `play:smoke`) and `scripts/probe/player-hitbox-shot.mjs`.
+  - Uncapped: bot sessions and the §5.7/§5.8 checks (nothing is drawn, so the
+    cap saves nothing, and it shifts the seeded results of the bot sessions and
+    the pause check), `e2e/harness.spec.js`, which covers those sessions, and
+    any performance measurement.
 - Same seed ⇒ near-identical runs (score within ~1.5 %; asset-load timing is
   the remaining jitter), so baselines use tolerances.
 
@@ -300,6 +350,12 @@ npm run play -- --bot fighter --seeds 1..10 --loadouts pistol,spread+stride --sp
 - Builds once (`npm run build`) unless `--no-build`, serves with `vite preview`.
 - Runs sessions in parallel (configurable workers).
 - Viewports: `desktop` 800×600, `mobile` 844×390 landscape with touch emulation.
+- GPU (AF-0223): on Linux with `/dev/dri/renderD128`, every Chromium launch (this
+  runner, the §5.7/§5.8 checks, the probe and `playwright.config.js`) adds
+  `--use-angle=gl-egl --ignore-gpu-blocklist` through
+  `scripts/lib/browserLaunch.mjs`, so WebGL is not rendered in software. macOS and
+  machines without the node (CI) launch as before. `AF_NO_GPU`, set to any
+  non-empty value, forces the default launch; use it to compare a failure.
 
 ### 5.4 Bots (`scripts/play/bots/`)
 
@@ -396,6 +452,39 @@ heart its max-HP penalty clamped away (3/3 -> 2/2 -> 3/3; 4/4 -> 3/3 -> 4/4;
 mid-gift restore correctly, and a new run starts with no debt. Run it when
 touching gift mods, `computeRuntime` max HP, or the Phoenix revive. Not part of
 `play:smoke`.
+
+### 5.9 No-GPU performance check
+
+`npm run perf:nogpu [-- --compare] [--port 4314] [--no-build]`
+(`scripts/play/noGpuCheck.mjs`, AF-0227). Run it on demand and in the loop's daily
+health run on `main`, with nothing else heavy running. About a minute.
+
+It proves that on this machine, without a GPU, the game still picks Canvas,
+runs, and keeps up. It forces software rendering itself (the launch `AF_NO_GPU=1`
+gives) and exits non-zero, naming the condition and the value, unless:
+
+| Condition | A failure means |
+|---|---|
+| The renderer the game chose by itself is Canvas (no `renderer=` parameter) | The probe in `src/rendererChoice.js` accepted software WebGL, or this machine's default headless Chromium has hardware WebGL, so the run proves nothing about machines without a GPU. |
+| The standard desktop crawl (§5.5) and the measured wave have no page errors, console errors or failed assets; the crawl also has no missing art, and its pause screen opens and closes | Something breaks on the Canvas path. Text layout notes are printed but not judged (`play:smoke` does that). |
+| The measured window is a running, unpaused, non-boss wave with a live player and at least 8 enemies in every sample | The number would not describe gameplay. Fix the scene or the check. |
+| At least 30 game steps per second on average over 20 s | The game is too slow without a GPU. Rerun once on an idle machine before acting. |
+
+The scene is wave 5 from seed 11. The player moves and shoots, its HP is
+restored ten times a second, and swarmers are added to top the field up to 10
+enemies, which keeps the wave from ending. There is no `fps=`
+parameter; headless Chromium draws at most 60 frames a second. fps is counted
+from `__arena.steps` (steps drawn), not Phaser's smoothed fps. p95 frame time
+and the CPU-seconds of all browser processes are printed too, but not judged.
+The limits are `LIMITS` in `scripts/play/lib/noGpu.mjs`.
+
+`--compare` adds rows that never change the exit code: the GPU (Linux with a
+render node), and `?quality=high|low` in builds that have the quality setting. A
+row that cannot be measured says so.
+When both show 60 fps, the CPU-seconds are the number to compare.
+
+Numbers from one machine are not comparable with another's: compare only runs
+made on the same idle machine. Reports go to `play-reports/nogpu-<ts>/`.
 
 ---
 

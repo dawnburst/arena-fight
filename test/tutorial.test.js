@@ -90,3 +90,13 @@ describe('TutorialController', () => {
     expect(guard).toBeLessThan(100);
   });
 });
+
+describe('TUTORIAL_SCRIPT touch text (AF-0194)', () => {
+  it('describes the floating half-screen sticks', () => {
+    const move = TUTORIAL_SCRIPT.find((s) => s.id === 'move');
+    const aim = TUTORIAL_SCRIPT.find((s) => s.id === 'aim-fire');
+    expect(move.body).toContain('drag anywhere on the left half to move');
+    expect(aim.body).toContain('drag anywhere on the right half to aim');
+    expect(aim.body).toContain('you fire while your thumb is down');
+  });
+});

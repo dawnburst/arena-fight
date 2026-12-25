@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.js';
+import { E2E_QUERY, expect, test } from './fixtures.js';
 
 // AF-0048: on touch devices the FIT canvas must follow the *current* window
 // after a resize (Phaser's ScaleManager used a stale parent size).
@@ -21,7 +21,7 @@ function expectedFit(winW, winH) {
 async function bootMobile(browser, baseURL) {
   const context = await browser.newContext(MOBILE);
   const page = await context.newPage();
-  await page.goto(`${baseURL}?e2e=1&seed=7`);
+  await page.goto(`${baseURL}${E2E_QUERY}&seed=7`);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForFunction(() => window.__arena?.activeSceneKeys?.length > 0, null, {

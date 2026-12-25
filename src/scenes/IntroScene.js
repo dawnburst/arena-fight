@@ -109,7 +109,11 @@ export default class IntroScene extends Phaser.Scene {
     this.time.delayedCall(9200, () => this.startMenu());
 
     // Mobile rotate / fullscreen toggle: rebuild the (stateless) intro to relayout.
-    this.onResize = () => this.scene.restart();
+    // Not once starting: entering fullscreen resizes during the fade, and a
+    // restart would cancel the pending switch to the menu.
+    this.onResize = () => {
+      if (!this.started) this.scene.restart();
+    };
     this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this);

@@ -23,6 +23,7 @@ const { default: SettingsScene } = await import('../src/scenes/SettingsScene.js'
 const { default: AchievementsScene } = await import('../src/scenes/AchievementsScene.js');
 const { default: MonstersScene } = await import('../src/scenes/MonstersScene.js');
 const { default: StoreScene } = await import('../src/scenes/StoreScene.js');
+const { default: LoadoutScene } = await import('../src/scenes/LoadoutScene.js');
 
 const key = (props, repeat = false) => ({ preventDefault: vi.fn(), repeat, ...props });
 
@@ -217,5 +218,85 @@ describe('MonstersScene.onKey key repeat (AF-0158)', () => {
     scene.mode = 'gallery';
     scene.onKey(key({ key: 'ArrowRight' }, true));
     expect(scene.selectActive).toHaveBeenCalledWith('right');
+  });
+});
+
+describe('MonstersScene grid activate key repeat (AF-0198)', () => {
+  let scene;
+  beforeEach(() => {
+    scene = new MonstersScene();
+    const bosses = { entries: [{ id: 'warden' }], index: 0 };
+    const main = { entries: [{ id: 'swarmer' }, { bossesTile: true }], index: 0 };
+    scene.mode = 'gallery';
+    scene.mainGrid = main;
+    scene.bossGrid = bosses;
+    scene.activeGrid = main;
+    scene.showBossGallery = vi.fn(() => {
+      scene.mode = 'bossGallery';
+      scene.activeGrid = bosses;
+    });
+    scene.openDetail = vi.fn(() => {
+      scene.mode = 'detail';
+    });
+    scene.openDemo = vi.fn();
+    scene.selectActive = vi.fn();
+  });
+
+  it.each([
+    { key: 'Enter' },
+    { key: ' ', code: 'Space' },
+  ])('held %j on the BOSSES tile stops at the boss grid', (props) => {
+    scene.mainGrid.index = 1;
+    scene.onKey(key(props));
+    scene.onKey(key(props, true));
+    expect(scene.mode).toBe('bossGallery');
+    expect(scene.openDetail).not.toHaveBeenCalled();
+  });
+
+  it('a non-repeat Enter on a card opens its detail', () => {
+    scene.onKey(key({ key: 'Enter' }));
+    expect(scene.openDetail).toHaveBeenCalledWith({ id: 'swarmer' }, 'gallery');
+  });
+
+  it.each(['ArrowRight', 'ArrowDown'])('%s repeats still move the cursor', (k) => {
+    scene.onKey(key({ key: k }, true));
+    expect(scene.selectActive).toHaveBeenCalledWith(k.slice(5).toLowerCase());
+  });
+});
+
+describe('LoadoutScene.onKey key repeat (AF-0203)', () => {
+  let scene;
+  beforeEach(() => {
+    scene = new LoadoutScene();
+    stub(scene, ['back', 'startRun', 'moveSlot', 'cycle']);
+  });
+
+  it('an Enter carried over from the menu does not start the run; a fresh Enter does', () => {
+    scene.onKey(key({ key: 'Enter' }, true));
+    scene.onKey(key({ key: 'Enter' }, true));
+    expect(scene.startRun).not.toHaveBeenCalled();
+    scene.onKey(key({ key: 'Enter' }));
+    expect(scene.startRun).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['b', 'B', 'Escape'])('%s repeat does not call back()', (k) => {
+    scene.onKey(key({ key: k }, true));
+    expect(scene.back).not.toHaveBeenCalled();
+    scene.onKey(key({ key: k }));
+    expect(scene.back).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['ArrowUp', 'moveSlot', -1],
+    ['w', 'moveSlot', -1],
+    ['ArrowDown', 'moveSlot', 1],
+    ['s', 'moveSlot', 1],
+    ['ArrowLeft', 'cycle', -1],
+    ['a', 'cycle', -1],
+    ['ArrowRight', 'cycle', 1],
+    ['d', 'cycle', 1],
+  ])('%s repeats still act', (k, method, dir) => {
+    scene.onKey(key({ key: k }, true));
+    expect(scene[method]).toHaveBeenCalledWith(dir);
   });
 });

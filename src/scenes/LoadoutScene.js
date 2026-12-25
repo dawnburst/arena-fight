@@ -2,11 +2,19 @@ import Phaser from 'phaser';
 import { assetPath } from '../assetPath.js';
 import { playSfx, preloadSfx } from '../audio.js';
 import { MODS, MODS_BY_ID, TIER_COLORS, WEAPONS, WEAPONS_BY_ID } from '../catalog.js';
+import { CFG } from '../config.js';
 import { Save } from '../save.js';
 import { getSkin, skinsByPrice, skinThumb } from '../skins.js';
 import { loadoutHint, loadoutKeyAction, loadoutNoSecondaryText } from './menuHints.js';
 import { takeLoadoutResume } from './resizeState.js';
-import { addTouchButton, isTouchMode } from './sceneUtils.js';
+import {
+  addArenaBackdrop,
+  addPlate,
+  addTouchButton,
+  hasCommandModifier,
+  isTouchMode,
+  preloadArenaBackdrop,
+} from './sceneUtils.js';
 
 const SLOT_LABELS = ['WEAPON 1', 'WEAPON 2', 'EQUIPMENT 1', 'EQUIPMENT 2', 'SKIN'];
 const SKIN_SLOT = 4;
@@ -23,6 +31,7 @@ const TOUCH_VALUE_X = 296;
 // On touch the description drops below the value so the tall ◀/▶ tap targets
 // (aligned to the value line) never cover it (desktop keeps the default +32).
 const TOUCH_DESC_DY = 46;
+const DESC_WRAP = 510;
 // Shares the StoreScene icon key scheme so textures are reused once loaded.
 const itemIconKey = (id) => `store-item-${id}`;
 
@@ -46,6 +55,7 @@ export default class LoadoutScene extends Phaser.Scene {
         this.load.image(key, assetPath(path));
       }
     }
+    preloadArenaBackdrop(this, Save.get().settings?.backgroundId);
     preloadSfx(this);
   }
 
@@ -61,6 +71,7 @@ export default class LoadoutScene extends Phaser.Scene {
     ];
     this.modIds = [save.loadout.mods?.[0] ?? null, save.loadout.mods?.[1] ?? null];
     this.skinId = save.loadout.skin || 'default';
+    const hasArena = addArenaBackdrop(this, save.settings?.backgroundId);
 
     const style = {
       fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
@@ -68,11 +79,16 @@ export default class LoadoutScene extends Phaser.Scene {
     };
 
     this.add.text(20, 16, 'LOADOUT', { ...style, fontSize: '28px' });
-    this.add.text(20, 56, 'pick up to 2 weapons and up to 2 equipment for your next run', {
-      ...style,
-      fontSize: '14px',
-      color: '#aaaaaa',
-    });
+    const subtitle = this.add.text(
+      20,
+      56,
+      'pick up to 2 weapons and up to 2 equipment for your next run',
+      {
+        ...style,
+        fontSize: '14px',
+        color: '#aaaaaa',
+      },
+    );
 
     this.slotTexts = [];
     this.slotIcons = [];
@@ -98,7 +114,7 @@ export default class LoadoutScene extends Phaser.Scene {
         ...style,
         fontSize: '13px',
         color: '#bbb',
-        wordWrap: { width: 510 },
+        wordWrap: { width: this.descWrap() },
       });
       this.slotTexts.push(label);
       this.slotIcons.push({ frame, icon });
@@ -111,6 +127,8 @@ export default class LoadoutScene extends Phaser.Scene {
       fontSize: '12px',
       color: '#666',
     });
+
+    if (hasArena) this.addPlates(subtitle);
 
     this.input.keyboard.on('keydown', this.onKey, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.shutdown, this);
@@ -125,6 +143,27 @@ export default class LoadoutScene extends Phaser.Scene {
 
     this.createTouchControls();
     this.refresh();
+  }
+
+  // Narrower than DESC_WRAP only on an 800-wide touch canvas, where the shifted
+  // description would otherwise reach past the right edge.
+  descWrap() {
+    const x = isTouchMode() ? TOUCH_VALUE_X : DESKTOP_VALUE_X;
+    return Math.min(DESC_WRAP, this.scale.width - x - 12);
+  }
+
+  // Plates behind the header, the five slots and the footer hint. The slot plate
+  // has room for the longest choice and a two-line description, so cycling never
+  // needs a redraw.
+  addPlates(subtitle) {
+    const touch = isTouchMode();
+    const alpha = CFG.menu.arenaPlateAlpha;
+    const right = (touch ? TOUCH_VALUE_X : DESKTOP_VALUE_X) + this.descWrap() + 8;
+    const bottom = slotY(SKIN_SLOT) + (touch ? TOUCH_DESC_DY : 32) + 40;
+    const hint = this.hintText;
+    addPlate(this, { x: 10, y: 8, w: subtitle.width + 20, h: 74 }, alpha);
+    addPlate(this, { x: 10, y: 92, w: right - 10, h: bottom - 92 }, alpha);
+    addPlate(this, { x: 10, y: hint.y - 7, w: hint.width + 20, h: hint.height + 14 }, alpha);
   }
 
   // Touch: each slot is directly tappable to select it, with inline ◀/▶ arrows to
@@ -238,8 +277,12 @@ export default class LoadoutScene extends Phaser.Scene {
   }
 
   onKey(event) {
+    if (hasCommandModifier(event)) return;
     const action = loadoutKeyAction(event.key);
     if (!action) return;
+    // Held back/start must not re-fire on auto-repeat, e.g. an Enter carried over from the menu
+    // (AF-0154); slot and cycle keys repeat.
+    if (event.repeat && (action.type === 'back' || action.type === 'start')) return;
     if (action.type === 'back') this.back();
     else if (action.type === 'slot') this.moveSlot(action.dir);
     else if (action.type === 'cycle') this.cycle(action.dir);
