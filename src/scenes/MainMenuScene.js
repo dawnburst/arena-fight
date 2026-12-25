@@ -24,6 +24,7 @@ import { touchActive } from '../input/touchMode.js';
 import { Save } from '../save.js';
 import {
   addBadge,
+  addPlate,
   applyBadgeState,
   attachLoadingIndicator,
   coverBackground,
@@ -241,11 +242,7 @@ export default class MainMenuScene extends Phaser.Scene {
     for (const { top, bottom } of spans) {
       const y = Math.floor(top);
       const h = Math.ceil(bottom) - y;
-      const plate = this.add.graphics().setDepth(-10);
-      plate.fillStyle(COLUMN.color, COLUMN.alpha);
-      plate.fillRoundedRect(x, y, w, h, 10);
-      // Metadata only, read by the layout specs (src/testHooks.js).
-      plate.setData('plate', { x, y, w, h });
+      addPlate(this, { x, y, w, h }, COLUMN.alpha, COLUMN.color);
     }
   }
 
