@@ -247,3 +247,56 @@ describe('game-over reveal after a mid-run flush (AF-0073 follow-up)', () => {
     expect(s.scene.start).toHaveBeenCalled();
   });
 });
+
+// Owner, 2026-12-25 ("merge 421 with the Sharpshooter fix"): an achievement that
+// judges the finished run must not unlock on a mid-run flush.
+describe('run-end achievements wait for the end of the run', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    Save._clearCache();
+  });
+
+  function accurateScene() {
+    const s = makeScene({
+      recordTestEvent: () => {},
+      exitBossBackground: () => {},
+      playerFrameKey: () => 'k',
+      player: { facing: 'south', sprite: { setTexture: vi.fn() }, barrel: { setVisible: vi.fn() } },
+      physics: { resume: vi.fn(), pause: vi.fn() },
+      time: { now: 5000, paused: false, delayedCall: (_ms, fn) => fn() },
+    });
+    s.endGame = P.endGame;
+    s.runStats.shotsFired = 50;
+    s.runStats.shotsHit = 40; // 80 %
+    return s;
+  }
+
+  it('a flush at 80 % accuracy after 50 shots does not unlock Sharpshooter', () => {
+    const s = accurateScene();
+    s.flushRun();
+    expect(Save.get().achievements).not.toContain('sharpshooter');
+    // Achievements that only grow still unlock on the flush.
+    expect(Save.get().achievements).toContain('first-blood');
+  });
+
+  it('a game over with the same stats does', () => {
+    const s = accurateScene();
+    s.endGame();
+    expect(Save.get().achievements).toContain('sharpshooter');
+    expect(s.scene.start.mock.calls.at(-1)[1].newAchievements).toContain('sharpshooter');
+  });
+
+  it('a game over after a flush still unlocks and reveals it', () => {
+    const s = accurateScene();
+    s.flushRun();
+    s.endGame();
+    expect(Save.get().achievements).toContain('sharpshooter');
+    expect(s.scene.start.mock.calls.at(-1)[1].newAchievements).toContain('sharpshooter');
+  });
+
+  it('quitting from the pause menu unlocks it too', () => {
+    const s = accurateScene();
+    s.exitToMainMenu();
+    expect(Save.get().achievements).toContain('sharpshooter');
+  });
+});

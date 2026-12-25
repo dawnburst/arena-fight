@@ -194,3 +194,19 @@ describe('Arsenal progress detail', () => {
     });
   });
 });
+
+describe('run-end checks (AF-0073)', () => {
+  const accurate = { run: { shotsFired: 50, shotsHit: 40, kills: 1 }, stats: {} };
+  it('skips checks that judge the finished run when the run has not ended', () => {
+    const ids = evaluateAchievements(accurate, [], { runEnded: false });
+    expect(ids).not.toContain('sharpshooter');
+    expect(ids).toContain('first-blood');
+  });
+  it('evaluates them by default and at the end of a run', () => {
+    expect(evaluateAchievements(accurate, [])).toContain('sharpshooter');
+    expect(evaluateAchievements(accurate, [], { runEnded: true })).toContain('sharpshooter');
+  });
+  it('only Sharpshooter is a run-end check', () => {
+    expect(ACHIEVEMENTS.filter((a) => a.runEnd).map((a) => a.id)).toEqual(['sharpshooter']);
+  });
+});
