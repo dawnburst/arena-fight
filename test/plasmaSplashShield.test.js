@@ -62,6 +62,8 @@ function fire(side) {
     demo: true,
     hitAimedWeak: false,
     flashEnemyHit: () => {},
+    spawnHitSparks: () => {},
+    spawnDeathRing: () => {},
     applyDamageTint: () => {},
     maybeStartNextWave: () => {},
     damageEnemy(e, sx, sy, amt) {
