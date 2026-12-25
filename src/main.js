@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { installCanvasTint } from './canvasTint.js';
 import { installOrientationLock } from './input/orientationLock.js';
 import { lockTouchModeAtBoot } from './input/touchMode.js';
 import AchievementsScene from './scenes/AchievementsScene.js';
@@ -47,6 +48,8 @@ const config = {
       debug: false,
     },
   },
+  // Canvas draws no tints by itself; a no-op on WebGL (src/canvasTint.js).
+  callbacks: { postBoot: installCanvasTint },
   scene: [
     IntroScene,
     MainMenuScene,
