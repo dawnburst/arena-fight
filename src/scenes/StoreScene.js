@@ -3,16 +3,20 @@ import { evaluateStoreUnlocks, storeUnlockMessage } from '../achievements.js';
 import { assetPath } from '../assetPath.js';
 import { playSfx, preloadSfx } from '../audio.js';
 import { MODS, TIER_COLORS, TIERS, WEAPONS } from '../catalog.js';
+import { CFG } from '../config.js';
 import { Save } from '../save.js';
 import { skinsByPrice, skinThumb } from '../skins.js';
 import { storeHint } from './menuHints.js';
 import { takeStoreResume } from './resizeState.js';
 import {
+  addArenaBackdrop,
+  addPlate,
   addTab,
   addTouchButton,
   hasCommandModifier,
   isTouchMode,
   menuFont,
+  preloadArenaBackdrop,
   sceneMenuScale,
 } from './sceneUtils.js';
 
@@ -21,6 +25,10 @@ const HEADER_HEIGHT = 16;
 const ICON_SIZE = 28;
 const LIST_TOP = 92;
 const STORE_ITEMS = [...WEAPONS, ...MODS];
+// Widest the description wraps, so that it stays on the panel of a wide touch
+// canvas while the longest one still takes two lines at the 1.3 text scale.
+const DESC_WRAP = 820;
+const BACK_INSET = 138; // touch BACK button's left edge, from the right of the canvas
 const itemIconKey = (id) => `store-item-${id}`;
 const tierColorNumber = (tier) => Phaser.Display.Color.HexStringToColor(TIER_COLORS[tier]).color;
 
@@ -44,6 +52,7 @@ export default class StoreScene extends Phaser.Scene {
         this.load.image(key, assetPath(path));
       }
     }
+    preloadArenaBackdrop(this, Save.get().settings?.backgroundId);
     preloadSfx(this);
   }
 
@@ -54,6 +63,7 @@ export default class StoreScene extends Phaser.Scene {
     this.selectedIndex = resume.selectedIndex;
     this.confirmReset = false;
     this.menuScale = sceneMenuScale(this);
+    if (addArenaBackdrop(this, Save.get().settings?.backgroundId)) this.addPlates();
 
     const style = {
       fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
@@ -108,7 +118,7 @@ export default class StoreScene extends Phaser.Scene {
       ...style,
       fontSize: menuFont(14, this.menuScale),
       color: '#bbbbbb',
-      wordWrap: { width: this.scale.width - 110 },
+      wordWrap: { width: Math.min(this.scale.width - 110, DESC_WRAP) },
     });
 
     this.hintText = this.add.text(20, this.scale.height - 24, storeHint(isTouchMode()), {
@@ -156,6 +166,18 @@ export default class StoreScene extends Phaser.Scene {
     this.refresh();
   }
 
+  // One plate behind the title and wallet, across the canvas and above the touch
+  // BACK button; one behind the tabs, list, detail and footer of every tab.
+  addPlates() {
+    const { width, height } = this.scale;
+    const alpha = CFG.menu.arenaPlateAlpha;
+    addPlate(this, { x: 10, y: 8, w: width - 20, h: 42 }, alpha);
+    // Ends left of BACK, or passes behind all of it where the canvas is too narrow.
+    const narrow = DESC_WRAP + 90;
+    const panelWidth = 10 + narrow < width - BACK_INSET ? narrow : width - 20;
+    addPlate(this, { x: 10, y: 53, w: panelWidth, h: height - 57 }, alpha);
+  }
+
   // The list rows and the tab zones are directly tappable (see refresh() and
   // create()), so touch only needs an on-screen BACK button. Touch buys are
   // routed through a confirmation dialog (createBuyConfirm) so a stray tap can't
@@ -163,7 +185,7 @@ export default class StoreScene extends Phaser.Scene {
   createTouchControls() {
     if (!isTouchMode()) return;
     addTouchButton(this, {
-      x: this.scale.width - 138,
+      x: this.scale.width - BACK_INSET,
       y: 56,
       width: 124,
       height: 46,

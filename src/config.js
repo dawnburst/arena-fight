@@ -21,6 +21,11 @@ export const CFG = {
   // menuFontScale in viewport.js. Desktop is always exactly 1.
   menu: {
     touchFontScaleMax: 1.3,
+    // Store and Loadout: black over the arena, and the opacity of the plates
+    // behind the content. 0.97 keeps the backdrop under text no lighter than
+    // #1a1a1a even on the arena's near-white pixels, so no text loses contrast.
+    arenaDim: 0.5,
+    arenaPlateAlpha: 0.97,
   },
   // Top-left HUD HP indicator. HP is rendered as discrete pips (one per max HP)
   // instead of "HP: N/M" text so it reads at a glance mid-fight. A lost pip

@@ -1,11 +1,13 @@
 // Pure layout for the game-over "newly unlocked" badge block. Up to 7 badges keep
 // the original single row (size 48, gap 16); beyond that, shrink and wrap so every
-// badge stays inside the available box. Positions are badge centres relative to
+// badge stays inside the available box. A box too short for that shrinks them
+// further, under the usual minimum, instead of overflowing. Positions are badge centres relative to
 // the box's top-left corner.
 const FULL_SIZE = 48;
 const FULL_GAP = 16;
 const TIGHT_GAP = 8;
-const MIN_SIZE = 28;
+// Smallest badge: below 28 px only when a box is too short (narrow touch canvases).
+const FLOOR_SIZE = 16;
 
 function grid(count, size, gap, perRow) {
   const positions = [];
@@ -20,16 +22,19 @@ function grid(count, size, gap, perRow) {
 
 export function layoutBadges(count, width, height) {
   const fullPerRow = Math.floor((width + FULL_GAP) / (FULL_SIZE + FULL_GAP));
-  if (count <= fullPerRow) return grid(count, FULL_SIZE, FULL_GAP, Math.max(1, count));
-  for (let size = FULL_SIZE; size >= MIN_SIZE; size -= 2) {
+  if (count <= fullPerRow) {
+    const size = Math.max(FLOOR_SIZE, Math.min(FULL_SIZE, Math.floor(height)));
+    return grid(count, size, FULL_GAP, Math.max(1, count));
+  }
+  for (let size = FULL_SIZE; size >= FLOOR_SIZE; size -= 2) {
     const perRow = Math.floor((width + TIGHT_GAP) / (size + TIGHT_GAP));
     const rows = Math.ceil(count / perRow);
     if (rows * size + (rows - 1) * TIGHT_GAP <= height) {
       return grid(count, size, TIGHT_GAP, perRow);
     }
   }
-  const perRow = Math.max(1, Math.floor((width + TIGHT_GAP) / (MIN_SIZE + TIGHT_GAP)));
-  return grid(count, MIN_SIZE, TIGHT_GAP, perRow);
+  const perRow = Math.max(1, Math.floor((width + TIGHT_GAP) / (FLOOR_SIZE + TIGHT_GAP)));
+  return grid(count, FLOOR_SIZE, TIGHT_GAP, perRow);
 }
 
 // Right edge (x) of the Achievements header stat texts ("Lv N · P pts" and
