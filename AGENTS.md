@@ -6,14 +6,15 @@ These instructions apply to the entire repository. Follow them when working as a
 
 ## Project Overview
 
-Arena Fight is a Phaser 3 + Vite browser game using JavaScript ES modules. The desktop windowed canvas is fixed at `800x600`; on mobile/touch the game is responsive (fixed height 600, width grows to match the device aspect via `Scale.FIT`) and fullscreen-capable — see `src/viewport.js`. The main code lives in `src/`, while browser-served assets live in `public/assets/`.
+Arena Fight is a Phaser 3 + Vite browser game using JavaScript ES modules. The desktop windowed canvas is fixed at `800x600`; on mobile/touch the game is responsive (fixed height 600, width grows to match the device aspect via `Scale.FIT`, sized from the visible viewport inside the safe area) and fullscreen-capable — see `src/viewport.js`. The main code lives in `src/`, while browser-served assets live in `public/assets/`.
 
 Important files:
 
 - `src/main.js` registers Phaser scenes.
 - `src/scenes/IntroScene.js` shows the first-load intro.
 - `src/scenes/MainMenuScene.js` owns the main menu and game-over details. When a boss checkpoint exists (`Save.getCheckpointWave() > 0`) it shows **CONTINUE** (resume at `checkpointWave + 1`) and **NEW GAME** (fresh wave-1 run, keeps the checkpoint) and surfaces the checkpoint on the death screen. It also renders a "Best" showcase and the end-of-run grey→colour achievement-badge reveal.
-- `src/scenes/GameScene.js` owns gameplay, including the boss fights that replace every `CFG.boss.everyNWaves`th wave (default 10) — large, 3-phase, shielded bosses with orbiting weak points that summon their own minions. Each boss wave uses a different archetype from `CFG.boss.variants` (distinct colours/powers, difficulty scaling with the wave; final boss at wave 100), and bosses only summon enemy types from earlier waves. Generated boss art now covers all ten variants (Warden through The Annihilator); the primitive remains only as a fallback for a future variant without art. See `plan_docs/plan-boss.md` for the design and `plan_docs/boss-image-prompts.md` for per-wave sprite prompts. Boss waves also cross-fade the field to a hostile **"hell arena"** background (the `BOSS_BACKGROUND` export in `src/backgrounds.js`, kept out of the Settings picker) in lockstep with the boss music — `enterBossBackground()`/`exitBossBackground()` sit beside every `enterBossMusic`/`exitBossMusic` call — and switch standard player bullets to `CFG.bullet.bossColor` for readability over the dark floor; the player also gets a hard-pixel rim (`src/playerRim.js`, `CFG.boss.playerRim`) shown/removed with the background (WebGL and Canvas safe); prompt in `plan_docs/boss-retro-art-prompts.md`.
+- `src/scenes/GameScene.js` owns gameplay, including the boss fights that replace every `CFG.boss.everyNWaves`th wave (default 10) — large, 3-phase, shielded bosses with orbiting weak points that summon their own minions. Each boss wave uses a different archetype from `CFG.boss.variants` (distinct colours/powers, difficulty scaling with the wave; final boss at wave 100), and bosses only summon enemy types from earlier waves, from the fixed `bossSummonPool` candidate list (not healer, summoner or egg). Generated boss art now covers all ten variants (Warden through The Annihilator); the primitive remains only as a fallback for a future variant without art. See `plan_docs/plan-boss.md` for the design and `plan_docs/boss-image-prompts.md` for per-wave sprite prompts. Boss waves also cross-fade the field to a hostile **"hell arena"** background (the `BOSS_BACKGROUND` export in `src/backgrounds.js`, kept out of the Settings picker) in lockstep with the boss music — `enterBossBackground()`/`exitBossBackground()` sit beside every `enterBossMusic`/`exitBossMusic` call — and switch standard player bullets to `CFG.bullet.bossColor` for readability over the dark floor; the player also gets a hard-pixel rim (`src/playerRim.js`, `CFG.boss.playerRim`) shown/removed with the background (WebGL and Canvas safe); prompt in `plan_docs/boss-retro-art-prompts.md`.
+- `src/canvasTint.js` makes `setTint`/`setTintFill` work on the Canvas renderer, which ignores them: on Canvas only, tinted objects are drawn from cached pre-tinted copies of their frames (WebGL is untouched; call sites keep using `setTint`). Not covered: per-corner tints, cropped objects, particles, tinted `Text`, and textures redrawn in place.
 - `src/scenes/StoreScene.js`, `LoadoutScene.js`, `SettingsScene.js`, `MonstersScene.js`, and `AchievementsScene.js` own secondary screens. The Store has a third **SKINS** tab and the Loadout a fifth **SKIN** slot for character skins.
 - `src/scenes/AchievementsScene.js` is the tiered-achievement badge gallery (category tabs, grey-while-locked / colour-when-unlocked badges, tap-to-detail progress bars). `src/achievements.js` holds the tiered/boolean definitions, `evaluateAchievements`, and progress/points helpers (`tierProgress`, `unlockedPoints`, `bestUnlock`, `playerLevel`). Badge images live at `public/assets/achievements/<tierId>.png`; `src/scenes/sceneUtils.js` exposes `addBadge`/`applyBadgeState` (PNG with a drawn-medallion fallback).
 - `src/config.js` contains gameplay tuning.
@@ -52,7 +53,19 @@ npm run play -- --bot fighter --seeds 1-5 --max-wave 20   # bot runs → play-re
 npm run play -- --crawl-only --viewports desktop,mobile   # UI screenshots, text-overlap + missing-art checks, sprite sheet
 npm run play:smoke                # fixed suite vs scripts/play/baselines/smoke.json (gate for gameplay PRs)
 npm run play:smoke -- --update-baseline   # only when a gameplay change is intentional
+npm run perf:nogpu                # no-GPU check, ~1 min: Canvas chosen, 0 errors in the desktop crawl, >= 30 fps in a wave
+npm run perf:nogpu -- --compare   # also GPU and High/Low quality numbers, when available (~1.5-3 min)
 ```
+
+On Linux with a GPU render node (`/dev/dri/renderD128`), the play harness, the check and probe scripts and e2e run headless Chromium on the GPU (`scripts/lib/browserLaunch.mjs`). macOS and machines without the node keep Playwright's default. Set `AF_NO_GPU` to any non-empty value to force the default, e.g. `AF_NO_GPU=1 npm run play:smoke`.
+
+Renderer (AF-0225): before booting, the game asks for a WebGL context with `failIfMajorPerformanceCaveat` (`src/rendererChoice.js`). If it is refused (no real GPU) it boots `Phaser.CANVAS`, otherwise `Phaser.AUTO`. With `e2e=1`, `?renderer=canvas|webgl|headless` forces one and skips the probe. `E2E_RENDERER=webgl` forces WebGL on a whole e2e run, and every test asserts the renderer of each game it boots (`e2e/fixtures.js`). The daily workflow (`e2e-daily.yml`) runs the suite twice on GPU-less runners, with the default (Canvas) and with forced WebGL, and reports both in one issue: it is closed only when both pass.
+
+No-GPU performance check (AF-0227, `docs/autodev/DESIGN.md` §5.9): `npm run perf:nogpu` forces software rendering itself, so `AF_NO_GPU` need not be set. It exits non-zero unless the game picks the Canvas renderer by itself, the desktop crawl and the measured wave have no page or console errors, and the wave averages at least 30 game steps per second over 20 s, uncapped. Limits: `LIMITS` in `scripts/play/lib/noGpu.mjs`. fps numbers from one machine are not comparable with another's.
+
+Quality (AF-0226): `src/quality.js` picks High or Low from the optional `Save.settings.quality` (`auto`/`high`/`low`), which `?quality=` overrides (also without `e2e=1`). Low drops decoration only (kill shards, boss muzzle flash and death rings, boss background cross-fade) and draws the same random numbers as High; new effects that carry information (telegraphs, warnings, hitbox areas, status colours, pickups) must not depend on it. Auto is low on Canvas, or when frames are slow or keep stalling for several seconds (`CFG.quality.detect`). With `?e2e=1&fps=…` frame times are not measured.
+
+Test frame-rate cap (AF-0224): `?e2e=1&fps=30` caps the game loop at 30 fps to save CPU. It is off without the parameter and ignored without `e2e=1`. The e2e specs (`E2E_QUERY` in `e2e/fixtures.js`), the UI crawl and `scripts/probe/player-hitbox-shot.mjs` use it. Play-harness bot sessions, `e2e/harness.spec.js`, `pauseCheck.mjs` and `giftHpCheck.mjs` stay uncapped: they draw nothing, so the cap saves nothing, and it shifts seeded bot results. Leave `fps` out of the URL for performance measurements.
 
 ## Workflow & Git Standards
 
@@ -111,6 +124,28 @@ For visual changes:
 1. Check the affected screen at the desktop `800x600` canvas, and (for layout work) confirm it still reflows on a wider mobile canvas — use `this.scale.width/height` (or `GameScene.arenaW/arenaH`) instead of hard-coded `CFG.arena.width/height`.
 2. Ensure text is readable and does not overlap important UI or gameplay.
 3. Keep the retro game feel unless the user explicitly asks for a different style.
+
+## Art jobs (Codex)
+
+Codex generates the game's images on request from the autonomous loop
+(`docs/autodev/DESIGN.md` §9.1). When a message starts with `Art job:` it names
+a `job.md` file under `art-work/`:
+
+- Read `job.md` and produce exactly the files it lists, with the image
+  generation tool, at the listed pixel size, as PNG with a transparent
+  background and hard pixel edges. Open the reference images it names first.
+- Write only inside that job's folder. Leave game code, assets under
+  `public/`, the backlog and git untouched; the loop moves approved images
+  into the game.
+- Finish by writing `DONE.txt` in the job folder: one line per file (absolute
+  path, pixel size, alpha channel yes/no), or the reason a file could not be
+  made.
+
+The loop drives this with `npm run art:job -- <job dir>` (queues the message,
+waits for `DONE.txt`), `npm run art:check -- <job dir>` (size, alpha, corners,
+soft-edge share of every `- out: <abs path> <W>x<H>` line in `job.md`) and
+`npm run -s autodev:codex-gate` (weekly Codex usage). Job template:
+`scripts/art/job-template.md`.
 
 ## Autonomous development
 

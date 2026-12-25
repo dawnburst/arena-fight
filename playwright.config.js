@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { chromiumLaunchOptions } from './scripts/lib/browserLaunch.mjs';
 
 // The production build is served under the GitHub Pages base path
 // (`/arena-fight/`). `vite preview` honours that base, so the suite must
@@ -24,6 +25,8 @@ export default defineConfig({
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
+    // GPU rendering on a Linux machine that has one; see scripts/lib/browserLaunch.mjs.
+    launchOptions: chromiumLaunchOptions(),
   },
   projects: [
     {

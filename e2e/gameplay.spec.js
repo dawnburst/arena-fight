@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.js';
+import { expect, pressKey, test } from './fixtures.js';
 
 test.describe('gameplay flow', () => {
   test('starts a run, spawns enemies, and scores', async ({ game, errors }) => {
@@ -9,7 +9,7 @@ test.describe('gameplay flow', () => {
     await game.startMenu();
 
     // START is the default-selected action and starts a non-tutorial run.
-    await game.page.keyboard.press('Enter');
+    await pressKey(game.page, 'Enter');
     await game.waitForScene('GameScene');
 
     const state = await game.state();

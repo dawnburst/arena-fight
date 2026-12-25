@@ -1,5 +1,7 @@
+import TimeStep from 'phaser/src/core/TimeStep.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  getE2EFpsConfig,
   getE2ERendererType,
   getE2ESeed,
   installE2ERandom,
@@ -164,7 +166,7 @@ describe('readMissingTextures', () => {
 });
 
 describe('getE2ERendererType', () => {
-  const P = { HEADLESS: 'h', CANVAS: 'c' };
+  const P = { HEADLESS: 'h', CANVAS: 'c', WEBGL: 'w' };
   it('selects headless/canvas only in e2e mode', () => {
     window.history.replaceState({}, '', '/?renderer=canvas');
     expect(getE2ERendererType(P)).toBeNull();
@@ -172,8 +174,53 @@ describe('getE2ERendererType', () => {
     expect(getE2ERendererType(P)).toBe('c');
     window.history.replaceState({}, '', '/?e2e=1&renderer=headless');
     expect(getE2ERendererType(P)).toBe('h');
+    window.history.replaceState({}, '', '/?e2e=1&renderer=webgl');
+    expect(getE2ERendererType(P)).toBe('w');
+    window.history.replaceState({}, '', '/?e2e=1&renderer=auto');
+    expect(getE2ERendererType(P)).toBeNull();
     window.history.replaceState({}, '', '/?e2e=1');
     expect(getE2ERendererType(P)).toBeNull();
+  });
+});
+
+describe('getE2EFpsConfig (AF-0224)', () => {
+  const at = (query) => {
+    window.history.replaceState({}, '', `/${query}`);
+    return getE2EFpsConfig();
+  };
+
+  it('is off without the e2e flag', () => {
+    expect(at('')).toBeNull();
+    expect(at('?fps=30')).toBeNull();
+    expect(at('?e2e=0&fps=30')).toBeNull();
+  });
+
+  it('is off in e2e mode unless fps is asked for', () => {
+    expect(at('?e2e=1')).toBeNull();
+    expect(at('?e2e=1&seed=7&renderer=canvas')).toBeNull();
+  });
+
+  // Phaser's limiter waits for whole animation frames until the added time
+  // reaches 1000/limit, so this runs its real code on the config we hand it.
+  const stepsPerSecond = (config, frameMs) => {
+    const loop = new TimeStep({}, config);
+    let steps = 0;
+    loop.callback = () => steps++;
+    loop.deltaHistory = Array(loop.deltaSmoothingMax).fill(frameMs);
+    for (let i = 1; i <= 600; i++) loop.stepLimitFPS(i * frameMs);
+    return (steps / (600 * frameMs)) * 1000;
+  };
+
+  it('steps every second frame for fps=30, on a 60 Hz display and the fake clock', () => {
+    const config = at('?e2e=1&fps=30');
+    expect(stepsPerSecond(config, 1000 / 60)).toBeCloseTo(30, 0);
+    expect(stepsPerSecond(config, 16)).toBeCloseTo(31.25, 0); // Playwright's clock
+  });
+
+  it('ignores a value that is not a positive whole number', () => {
+    for (const bad of ['', '0', '-30', 'abc', '30abc', '29.5']) {
+      expect(at(`?e2e=1&fps=${bad}`), bad).toBeNull();
+    }
   });
 });
 
@@ -255,5 +302,142 @@ describe('AF-0112 player body hooks', () => {
     expect(canvas.width).toBe(4);
     // drawn = sprite + (centroid - size/2) * scale
     expect(out).toEqual({ bodyX: 101, bodyY: 198, drawnX: 103, drawnY: 199 });
+  });
+});
+
+describe('AF-0225 renderer staging hooks', () => {
+  beforeEach(() => window.history.replaceState({}, '', '/?e2e=1'));
+  afterEach(() => {
+    window.__arena = undefined;
+    window.history.replaceState({}, '', '/');
+  });
+
+  const install = (gs) => {
+    installTestHooks({ scene: { getScenes: () => [], getScene: () => gs } });
+    return window.__arena.control;
+  };
+
+  const makeScene = () => {
+    const list = [];
+    const gs = {
+      scene: { isActive: () => true, pause: vi.fn(), resume: vi.fn() },
+      time: { now: 1000 },
+      enemies: { getChildren: () => list },
+      applyDamageTint: vi.fn(),
+      createTank: () =>
+        list.push({
+          active: true,
+          hp: 8,
+          maxHp: 8,
+          tintTopLeft: 0xff0000,
+          clearTint: vi.fn(),
+          getBounds: () => ({ x: 1, y: 2, width: 3, height: 4 }),
+        }),
+      createNothing: () => {},
+    };
+    return { gs, list };
+  };
+
+  it('report false (or nothing) without a GameScene', () => {
+    const control = install(null);
+    expect(control.holdSpawns()).toBe(false);
+    expect(control.spawnFoe('Tank', 0, 0)).toBe(false);
+    expect(control.foes()).toEqual([]);
+    expect(control.freeze()).toBe(false);
+  });
+
+  it('holdSpawns removes the spawn timer and leaves the wave open', () => {
+    const remove = vi.fn();
+    const gs = { scene: { isActive: () => true }, activeSpawnEvent: { remove }, pendingSpawns: 4 };
+    expect(install(gs).holdSpawns()).toBe(true);
+    expect(remove).toHaveBeenCalledWith(false);
+    expect(gs.activeSpawnEvent).toBeNull();
+    expect(gs.pendingSpawns).toBe(4);
+  });
+
+  it('spawnFoe holds the warning flash or halves hp, as asked', () => {
+    const { gs, list } = makeScene();
+    const control = install(gs);
+    expect(control.spawnFoe('Tank', 5, 6)).toBe(true);
+    expect(control.spawnFoe('Tank', 5, 6, { windup: true, hurt: true })).toBe(true);
+    expect(list[0]).toMatchObject({ isProbe: true, hp: 8 });
+    expect(list[0].windupEndsAt).toBeUndefined();
+    expect(list[1]).toMatchObject({ isProbe: true, hp: 4, windupEndsAt: 601_000 });
+    expect(gs.applyDamageTint).toHaveBeenCalledExactlyOnceWith(list[1]);
+    expect(control.spawnFoe('Nothing', 0, 0)).toBe(false);
+  });
+
+  it('foes lists the staged enemies and can clear their tints', () => {
+    const { gs, list } = makeScene();
+    const control = install(gs);
+    control.spawnFoe('Tank', 0, 0);
+    gs.createTank(); // a natural spawn is not listed
+    expect(control.foes()).toEqual([{ tint: 0xff0000, x: 1, y: 2, w: 3, h: 4 }]);
+    expect(list[0].clearTint).not.toHaveBeenCalled();
+    control.foes({ clear: true });
+    expect(list[0].clearTint).toHaveBeenCalledOnce();
+  });
+
+  it('freeze pauses and resumes the scene', () => {
+    const { gs } = makeScene();
+    const control = install(gs);
+    control.freeze();
+    expect(gs.scene.pause).toHaveBeenCalledOnce();
+    control.freeze(false);
+    expect(gs.scene.resume).toHaveBeenCalledOnce();
+  });
+});
+
+describe('AF-0225 castBossPower', () => {
+  beforeEach(() => window.history.replaceState({}, '', '/?e2e=1'));
+  afterEach(() => {
+    window.__arena = undefined;
+    window.history.replaceState({}, '', '/');
+  });
+
+  const install = (gs) => {
+    installTestHooks({ scene: { getScenes: () => [], getScene: () => gs } });
+    return window.__arena.control;
+  };
+
+  it('casts through the scene, and winds the charge up itself', () => {
+    const gs = {
+      scene: { isActive: () => true },
+      time: { now: 1000 },
+      boss: {},
+      castBossPower: vi.fn(),
+    };
+    const control = install(gs);
+    expect(control.castBossPower('nova')).toBe(true);
+    expect(gs.castBossPower).toHaveBeenCalledExactlyOnceWith(gs.boss, 'nova', 1000);
+    expect(control.castBossPower('charge')).toBe(true);
+    expect(gs.boss.chargeWindupUntil).toBeGreaterThan(1000);
+    expect(gs.castBossPower).toHaveBeenCalledOnce();
+  });
+
+  it('reports false without a boss', () => {
+    expect(install({ scene: { isActive: () => true } }).castBossPower('nova')).toBe(false);
+  });
+});
+
+describe('AF-0230 step counter', () => {
+  afterEach(() => {
+    window.__arena = undefined;
+    window.history.replaceState({}, '', '/');
+  });
+
+  it('counts game steps, not browser frames', () => {
+    window.history.replaceState({}, '', '/?e2e=1');
+    const handlers = {};
+    const events = {
+      on: (name, fn) => {
+        handlers[name] = fn;
+      },
+    };
+    installTestHooks({ ...makeFakeGame(), events, loop: { frame: 99 } });
+    expect(window.__arena.steps).toBe(0);
+    handlers.poststep();
+    handlers.poststep();
+    expect(window.__arena.steps).toBe(2);
   });
 });

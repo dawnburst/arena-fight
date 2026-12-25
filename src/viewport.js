@@ -55,12 +55,104 @@ export function menuFontScale(touch, displayHeight, opts = {}) {
   return hudScaleFor(touch, displayHeight, { max: CFG.menu.touchFontScaleMax, ...opts });
 }
 
-function windowSize(win) {
+// Pinch-zoomed (visualViewport.scale > 1): the visual viewport shrinks with every
+// pinch step, so it must not drive the layout; use the layout viewport instead.
+function usableVisualViewport(w) {
+  const vv = w?.visualViewport;
+  if (!vv) return null;
+  if (Number.isFinite(vv.scale) && vv.scale > 1.01) return null;
+  const ok = (n) => Number.isFinite(n) && n > 0;
+  return ok(vv.width) && ok(vv.height) ? vv : null;
+}
+
+// The VISIBLE size in CSS px. On iOS/iPadOS `innerWidth/innerHeight` (and 100vh)
+// include the area under the browser toolbars; `visualViewport` is what the
+// player can actually see (AF-0193). Falls back to the window size (also while
+// pinch-zoomed).
+export function visibleViewportSize(win) {
   const w = win || (typeof window !== 'undefined' ? window : null);
+  const vv = usableVisualViewport(w);
+  if (vv) return { width: vv.width, height: vv.height };
   return {
     width: w?.innerWidth ?? BASE_WIDTH,
     height: w?.innerHeight ?? BASE_HEIGHT,
   };
+}
+
+// Visual viewport offset (panned/keyboard), zero when unusable or zoomed.
+export function visualViewportOffset(win) {
+  const w = win || (typeof window !== 'undefined' ? window : null);
+  const vv = usableVisualViewport(w);
+  return { left: vv?.offsetLeft || 0, top: vv?.offsetTop || 0 };
+}
+
+const windowSize = visibleViewportSize;
+
+// Pure: the box (position fixed, CSS px) the game container occupies. It is the
+// visible viewport minus the safe-area insets (notch, home indicator). In
+// fullscreen the element covers the whole screen, so insets and offsets are skipped.
+export function containerBox(visible, insets = {}, offset = {}, fullscreen = false) {
+  const num = (n) => (!fullscreen && Number.isFinite(n) && n > 0 ? n : 0);
+  const left = num(insets.left);
+  const right = num(insets.right);
+  const top = num(insets.top);
+  const bottom = num(insets.bottom);
+  return {
+    left: fullscreen ? 0 : (offset.left || 0) + left,
+    top: fullscreen ? 0 : (offset.top || 0) + top,
+    width: Math.max(1, visible.width - left - right),
+    height: Math.max(1, visible.height - top - bottom),
+  };
+}
+
+// env(safe-area-inset-*) is not readable from JS directly, so read it through one
+// hidden probe element that is created once and reused. Zeros where unsupported.
+let insetProbe = null;
+function readSafeInsets() {
+  const zero = { top: 0, right: 0, bottom: 0, left: 0 };
+  if (typeof document === 'undefined' || !document.body || !window.getComputedStyle) return zero;
+  if (!insetProbe?.isConnected) {
+    insetProbe = document.createElement('div');
+    insetProbe.style.cssText =
+      'position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;' +
+      'padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) ' +
+      'env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+    document.body.appendChild(insetProbe);
+  }
+  const cs = window.getComputedStyle(insetProbe);
+  const read = (v) => Number.parseFloat(v) || 0;
+  return {
+    top: read(cs.paddingTop),
+    right: read(cs.paddingRight),
+    bottom: read(cs.paddingBottom),
+    left: read(cs.paddingLeft),
+  };
+}
+
+// Touch only: pin the #game container to the visible viewport (inside the safe
+// area) so Phaser FITs into what the player sees rather than into 100vh, which
+// on iOS includes the toolbar area. Returns the container's content size.
+function fitTouchContainer(host) {
+  const win = typeof window !== 'undefined' ? window : null;
+  const visible = visibleViewportSize(win);
+  const fullscreen =
+    typeof document !== 'undefined' &&
+    Boolean(document.fullscreenElement ?? document.webkitFullscreenElement);
+  const box = containerBox(
+    visible,
+    fullscreen ? {} : readSafeInsets(),
+    visualViewportOffset(win),
+    fullscreen,
+  );
+  const el = host || (typeof document !== 'undefined' ? document.getElementById('game') : null);
+  if (el?.style) {
+    el.style.position = 'fixed';
+    el.style.left = `${box.left}px`;
+    el.style.top = `${box.top}px`;
+    el.style.width = `${box.width}px`;
+    el.style.height = `${box.height}px`;
+  }
+  return { width: box.width, height: box.height };
 }
 
 // Build the Phaser `scale` config block used at boot. Desktop is unchanged from
@@ -90,7 +182,9 @@ export function installViewport(game, { touch } = {}) {
 
   if (touch) {
     const applyMobileSize = () => {
-      const { width, height } = windowSize();
+      // Container first (visual viewport minus safe area), then derive the
+      // logical size from it so the FIT box and the aspect always agree.
+      const { width, height } = fitTouchContainer(scale.parent);
       const size = mobileGameSize(width, height);
       // Phaser's own window listener only marks the manager dirty, so
       // `parentSize` is stale here and setGameSize/updateScale would FIT the
@@ -106,6 +200,13 @@ export function installViewport(game, { touch } = {}) {
     if (typeof window !== 'undefined') {
       window.addEventListener('resize', applyMobileSize);
       window.addEventListener('orientationchange', applyMobileSize);
+      // iOS toolbar show/hide changes the visual viewport without a window resize.
+      window.visualViewport?.addEventListener?.('resize', applyMobileSize);
+    }
+    if (typeof document !== 'undefined') {
+      // Entering/leaving fullscreen changes the safe-area/offset rules.
+      document.addEventListener('fullscreenchange', applyMobileSize);
+      document.addEventListener('webkitfullscreenchange', applyMobileSize);
     }
     applyMobileSize();
     return;
@@ -166,6 +267,23 @@ export function requestFullscreenIfEnabled(scene) {
   try {
     scene.scale.startFullscreen();
     lockLandscape();
+  } catch (_) {
+    /* fullscreen denied — ignore */
+  }
+}
+
+// Move the real fullscreen state toward a just-saved preference (never away).
+// Call from a user-gesture handler.
+export function applyFullscreenPreference(scene, on) {
+  const scale = scene?.scale;
+  if (!scale) return;
+  try {
+    if (on && !scale.isFullscreen && scale.fullscreen?.available) {
+      scale.startFullscreen();
+      lockLandscape();
+    } else if (!on && scale.isFullscreen) {
+      scale.stopFullscreen();
+    }
   } catch (_) {
     /* fullscreen denied — ignore */
   }

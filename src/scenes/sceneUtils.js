@@ -2,6 +2,8 @@
 
 import Phaser from 'phaser';
 import { achievementBadgeKey } from '../achievements.js';
+import { backgroundKey, backgroundPath, resolveBackground } from '../backgrounds.js';
+import { CFG } from '../config.js';
 import { touchActive } from '../input/touchMode.js';
 import { menuFontScale } from '../viewport.js';
 
@@ -26,7 +28,44 @@ export function menuFont(base, scale) {
   return `${Math.round(base * scale)}px`;
 }
 
+// True when Ctrl, Cmd (Meta) or Alt is held: the key belongs to a browser or OS
+// shortcut, so scene keydown handlers must leave it alone. Shift alone is not one.
+export function hasCommandModifier(event) {
+  return Boolean(event.ctrlKey || event.metaKey || event.altKey);
+}
+
 let touchButtonSeq = 0;
+
+// Tab hit zone, in canvas units. It starts TAB_PAD_X left of the label, is
+// centred on it vertically and replaces the label as the tap target.
+const TAB_WIDTH = 140;
+const TAB_HEIGHT = 36;
+const TAB_PAD_X = 5;
+const TAB_ACTIVE_COLOR = '#ffd54f';
+const TAB_IDLE_COLOR = '#bbbbbb';
+
+// Turns a left-aligned text label into a menu tab: a fixed-size hit zone plus an
+// underline shown while the tab is active. The label itself never moves. Call
+// setActive() after any setText(), so the underline follows the label width.
+export function addTab(scene, label, onClick) {
+  const zone = scene.add
+    .zone(label.x - TAB_PAD_X, label.y + label.height / 2 - TAB_HEIGHT / 2, TAB_WIDTH, TAB_HEIGHT)
+    .setOrigin(0)
+    .setInteractive({ useHandCursor: true })
+    .on('pointerdown', onClick);
+  const underline = scene.add
+    .rectangle(label.x, label.y + label.height + 2, label.width, 3, 0xffd54f)
+    .setOrigin(0);
+  // Metadata only, read by the layout check (src/testHooks.js).
+  zone.setData('tab', { label, underline });
+
+  return {
+    setActive(active) {
+      label.setColor(active ? TAB_ACTIVE_COLOR : TAB_IDLE_COLOR);
+      underline.setSize(label.width, 3).setVisible(active);
+    },
+  };
+}
 
 // Builds a labelled, tappable button anchored in screen space (fixed to the
 // camera, high depth). `(x, y)` is the top-left corner. Returns a small API so
@@ -131,17 +170,53 @@ export function coverBackground(scene, key, existing = null) {
   return image;
 }
 
+// Queues the arena the player picked, if its texture is missing.
+export function preloadArenaBackdrop(scene, backgroundId) {
+  const background = resolveBackground(backgroundId);
+  const key = backgroundKey(background.id);
+  if (!scene.textures.exists(key)) scene.load.image(key, backgroundPath(background));
+}
+
+// The picked arena behind a dim, under all content. Draws nothing and returns
+// false when the image failed to load, which leaves the flat background colour.
+export function addArenaBackdrop(scene, backgroundId) {
+  const key = backgroundKey(resolveBackground(backgroundId).id);
+  if (!scene.textures.exists(key)) return false;
+  coverBackground(scene, key).setDepth(-20);
+  scene.add
+    .rectangle(0, 0, scene.scale.width, scene.scale.height, 0x000000, CFG.menu.arenaDim)
+    .setOrigin(0)
+    .setDepth(-20);
+  return true;
+}
+
+const PLATE_COLOR = 0x101710;
+
+// A dark rounded plate behind menu content: above the backdrop, below the text.
+export function addPlate(scene, { x, y, w, h }, alpha, color = PLATE_COLOR) {
+  const plate = scene.add.graphics().setDepth(-10);
+  plate.fillStyle(color, alpha);
+  plate.fillRoundedRect(x, y, w, h, 10);
+  // Metadata only, read by the layout specs (src/testHooks.js).
+  plate.setData('plate', { x, y, w, h });
+}
+
+// Locked badge look: darkened but still readable. The fallback ring is a Shape,
+// which ignores tints, so it is faded by the same factor instead.
+const LOCKED_TINT = 0x808080;
+const LOCKED_ALPHA = 0.7;
+const LOCKED_SHAPE_ALPHA = 0.5;
+
 // Applies the locked/unlocked visual state to a badge object (image or the
 // fallback container). Unlocked = full colour; locked = grey tint + dim alpha.
 export function applyBadgeState(obj, unlocked) {
-  if (unlocked) {
-    obj.clearTint?.();
-    obj.setAlpha(1);
-    if (obj.list) for (const child of obj.list) child.clearTint?.();
-  } else {
-    obj.setTint?.(0x404040);
-    obj.setAlpha(0.45);
-    if (obj.list) for (const child of obj.list) child.setTint?.(0x404040);
+  if (unlocked) obj.clearTint?.();
+  else obj.setTint?.(LOCKED_TINT);
+  obj.setAlpha(unlocked ? 1 : LOCKED_ALPHA);
+  for (const child of obj.list ?? []) {
+    if (!child.setTint) child.setAlpha(unlocked ? 1 : LOCKED_SHAPE_ALPHA);
+    else if (unlocked) child.clearTint();
+    else child.setTint(LOCKED_TINT);
   }
   return obj;
 }
@@ -164,6 +239,8 @@ export function addBadge(scene, x, y, tier, { size = 80, unlocked = true } = {})
       .setOrigin(0.5);
     obj.add([ring, glyph]);
   }
+  // Metadata only, read by the layout specs (src/testHooks.js).
+  obj.setData?.('badge', true);
   return applyBadgeState(obj, unlocked);
 }
 

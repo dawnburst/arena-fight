@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.js';
+import { E2E_QUERY, expect, test } from './fixtures.js';
 
 // AF-0110: Store/Monsters small text is boosted on touch (menuFontScale, cap
 // 1.3) and recomputed once per restart-on-resize; desktop stays unscaled.
@@ -29,7 +29,7 @@ test('touch Store row text is scaled once and recomputed on resize', async ({
 }) => {
   const context = await browser.newContext(MOBILE);
   const page = await context.newPage();
-  await page.goto(`${baseURL}?e2e=1&seed=7`);
+  await page.goto(`${baseURL}${E2E_QUERY}&seed=7`);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForFunction(() => window.__arena?.activeSceneKeys?.length > 0, null, {
@@ -44,28 +44,27 @@ test('touch Store row text is scaled once and recomputed on resize', async ({
     [1024, 768],
   ]) {
     await page.setViewportSize({ width: w, height: h });
-    const exp = (info) => Math.round(14 * Math.min(1.3, Math.max(1, 600 / info.displayHeight)));
+    // The canvas follows the viewport a frame or more later, and the scene restarts
+    // after that. Wait for the new size, and read size and font in the same frame.
     await page.waitForFunction(
-      () => {
-        const i = window.__arena.viewportInfo();
-        const e = Math.round(14 * Math.min(1.3, Math.max(1, 600 / i.displayHeight)));
-        return window.__arena
+      ([vw, vh]) => {
+        const { rect, displayHeight } = window.__arena.viewportInfo();
+        const resized = Math.abs(rect.width - vw) < 1 || Math.abs(rect.height - vh) < 1;
+        const want = Math.round(14 * Math.min(1.3, Math.max(1, 600 / displayHeight)));
+        const row = window.__arena
           .textLayout()
-          .texts.some(
-            (t) => t.scene === 'StoreScene' && t.text === 'Pistol' && Number.parseFloat(t.fs) === e,
-          );
+          .texts.find((t) => t.scene === 'StoreScene' && t.text === 'Pistol');
+        return resized && row && Number.parseFloat(row.fs) === want;
       },
-      null,
+      [w, h],
       { timeout: 10_000 },
     );
-    const info = await page.evaluate(() => window.__arena.viewportInfo());
-    expect(await fontOf(page, 'StoreScene', 'Pistol')).toBe(exp(info));
   }
   await context.close();
 });
 
 test('desktop Store row text stays 14px', async ({ page, baseURL }) => {
-  await page.goto(`${baseURL}?e2e=1&seed=7`);
+  await page.goto(`${baseURL}${E2E_QUERY}&seed=7`);
   await page.waitForFunction(() => window.__arena?.activeSceneKeys?.length > 0, null, {
     timeout: 30_000,
   });

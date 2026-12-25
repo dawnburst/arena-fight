@@ -105,13 +105,18 @@ test.describe('enemy hitbox follows facing', () => {
       await startRun(game);
       await control(game, 'placePlayer', playerX, 300);
       await control(game, 'spawnProbeEnemy', enemyX, 300);
+      // Wait for the probe to reach its facing, then for the physics step that
+      // absorbs the body offset change (a loaded runner can sample in between).
+      await expect
+        .poll(async () => (await control(game, 'probeEnemyBodies'))[0]?.flipX)
+        .toBe(flipped);
       await sleep(game, 150);
-      const list = (await control(game, 'probeEnemyBodies')).filter((e) => e.flipX === flipped);
-      expect(list.length).toBeGreaterThan(0);
-      for (const e of list) {
-        expect(Math.abs(e.bodyX - e.artX)).toBeLessThanOrEqual(1);
-        expect(Math.abs(e.bodyY - e.artY)).toBeLessThanOrEqual(1);
-      }
+      const list = await control(game, 'probeEnemyBodies');
+      expect(list).toHaveLength(1);
+      expect(list[0].flipX).toBe(flipped);
+      const [e] = list;
+      expect(Math.abs(e.bodyX - e.artX)).toBeLessThanOrEqual(1);
+      expect(Math.abs(e.bodyY - e.artY)).toBeLessThanOrEqual(1);
     });
   }
 });

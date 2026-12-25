@@ -13,6 +13,7 @@
 // no debt. Exits 1 on failure.
 
 import { chromium } from '@playwright/test';
+import { chromiumLaunchOptions } from '../lib/browserLaunch.mjs';
 import { buildGame, startPreview } from './lib/server.mjs';
 import { bootPage, parseLoadout } from './lib/session.mjs';
 
@@ -223,7 +224,7 @@ async function runCase(browser, url, c) {
 
 if (!argv.includes('--no-build')) buildGame();
 const { url, stop } = await startPreview(port);
-const browser = await chromium.launch();
+const browser = await chromium.launch(chromiumLaunchOptions());
 let failed = false;
 try {
   for (const c of cases) {

@@ -22,3 +22,7 @@ plan_docs/
 .claude/worktrees/
 .claude/settings.local.json
 play-reports/
+art-work/
+
+# Autonomous loop local state (usage gate high-water marks)
+.autodev/

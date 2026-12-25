@@ -21,6 +21,34 @@ export const CFG = {
   // menuFontScale in viewport.js. Desktop is always exactly 1.
   menu: {
     touchFontScaleMax: 1.3,
+    // Store and Loadout: black over the arena, and the opacity of the plates
+    // behind the content. 0.97 keeps the backdrop under text no lighter than
+    // #1a1a1a even on the arena's near-white pixels, so no text loses contrast.
+    arenaDim: 0.5,
+    arenaPlateAlpha: 0.97,
+  },
+  // Low-quality mode (src/quality.js). Low drops decoration only.
+  quality: {
+    // When Auto switches to Low on a WebGL machine (Canvas is always Low). Frame
+    // times are judged in windows of about 1 s, in ms, so the screen's refresh
+    // rate does not matter.
+    detect: {
+      minFps: 24, // a window averaging under this is bad; 25 and 30 fps are fine
+      // A window is also bad when more than `maxStallShare` of its time goes in
+      // frames longer than `stallMs`. That is above one missed refresh on a 30 Hz
+      // screen (66.7 ms), so a phone in battery saver stays High; at 60 Hz it takes
+      // 5 refreshes. Three 100 ms stalls in a second are bad, two are not.
+      stallMs: 75,
+      maxStallShare: 0.25,
+      windowMs: 1000,
+      badWindows: 3, // this many bad windows ...
+      ofWindows: 5, // ... among the last this many switch to Low
+      maxFrameMs: 900, // longer frames are pauses or 1 Hz throttled tabs: ignored
+      settleMs: 1000, // ignored after a run starts, a pause or a hidden tab
+    },
+    low: {
+      shardsPerKill: 3, // cap on kill-burst shards (High: 6 to 20, by combo)
+    },
   },
   // Top-left HUD HP indicator. HP is rendered as discrete pips (one per max HP)
   // instead of "HP: N/M" text so it reads at a glance mid-fight. A lost pip
@@ -41,6 +69,15 @@ export const CFG = {
     // so phone HUD extras (HP pips, shield/gift status lines, "N left") stay
     // legible at the ~0.65x Scale.FIT draw size. Desktop is always 1.
     touchScaleMax: 1.6,
+    // Top-centre coin count. A dark outline separates it from grass, flowers and
+    // enemies; bold keeps enough gold inside the outline on a phone. Not scaled
+    // by hudScale: the coin font is not scaled either.
+    coins: {
+      y: 7, // top edge, px; the text must end above the boss shield strip (29.5)
+      fontStyle: 'bold',
+      textStroke: 2, // px
+      textStrokeColor: '#000000',
+    },
     hpPips: {
       size: 16, // heart icon width/height in px
       gap: 18, // center-to-center spacing between pips
@@ -388,6 +425,9 @@ export const CFG = {
       y: 44,
       nameY: 66,
       width: 560,
+      // Min free px on each side of the bar (MENU button, Combo / "N left" text);
+      // the bar shrinks below `width` on canvases narrower than width + 2 * this.
+      sideClearance: 112,
       height: 16,
       // Outline + soft drop shadow for the boss name and "PHASE n/3" labels so
       // they read over the hell-arena lava (fill colours are unchanged).

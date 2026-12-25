@@ -5,13 +5,9 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pushDamage } from './damageTimeline.mjs';
+import { VIEWPORTS } from './names.mjs';
 import { bossProgressed, bossSnapshot } from './progress.mjs';
 import { installHarnessRuntime } from './runtime.js';
-
-export const VIEWPORTS = {
-  desktop: { viewport: { width: 800, height: 600 } },
-  mobile: { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true },
-};
 
 const CHUNK_MS = 1000; // game time advanced between Node-side checks
 const STUCK_MS = 60_000; // no kill, wave change or boss hp/phase/shieldUp/shield-pool drain/weak-point progress for this long = stuck

@@ -152,3 +152,45 @@ describe('progress, points and showcase helpers', () => {
     expect(playerLevel(250, 100)).toBe(3);
   });
 });
+
+describe('Arsenal progress detail', () => {
+  const allIds = WEAPONS.map((w) => w.id);
+  const arsenal = (ownedWeapons) =>
+    tierProgress(ctx({ save: { ownedWeapons } }), TIER_BY_ID.arsenal);
+
+  it('counts owned weapons when all but one are owned', () => {
+    const prog = arsenal(allIds.slice(0, -1));
+    expect(prog).toMatchObject({ current: WEAPONS.length - 1, target: WEAPONS.length });
+    expect(prog.ratio).toBeCloseTo((WEAPONS.length - 1) / WEAPONS.length);
+    expect(prog.ratio).toBeLessThan(1);
+  });
+
+  it('is complete when every weapon is owned', () => {
+    expect(arsenal(allIds)).toEqual({
+      current: WEAPONS.length,
+      target: WEAPONS.length,
+      ratio: 1,
+    });
+  });
+
+  it('is zero for empty, missing or unknown ids', () => {
+    const none = { current: 0, target: WEAPONS.length, ratio: 0 };
+    expect(arsenal([])).toEqual(none);
+    expect(arsenal(undefined)).toEqual(none);
+    expect(arsenal(['bogus', 'also-bogus'])).toEqual(none);
+    expect(tierProgress({ stats: {} }, TIER_BY_ID.arsenal)).toEqual(none);
+  });
+
+  it('never counts unknown or duplicate ids', () => {
+    expect(arsenal([allIds[0], allIds[0], 'bogus']).current).toBe(1);
+    expect(arsenal([...allIds.slice(0, -1), 'bogus']).current).toBe(WEAPONS.length - 1);
+  });
+
+  it('leaves other one-off achievements at 0 / 1 with no save', () => {
+    expect(tierProgress({ stats: {} }, TIER_BY_ID['first-blood'])).toEqual({
+      current: 0,
+      target: 1,
+      ratio: 0,
+    });
+  });
+});
