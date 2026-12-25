@@ -10,6 +10,22 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0248 | art | Codex art for muzzle flash and spark sprites | rejected | 13 | — | — | — |
+| AF-0247 | tech | Global crowd readability FX budget helper | rejected | 21 | — | — | — |
+| AF-0246 | feel | Wave and miniboss intro stings | rejected | 16 | — | — | — |
+| AF-0245 | ux | First-time on-field prompts (teach by doing) | rejected | 15 | — | — | — |
+| AF-0244 | feel | Floating score numbers on elite kills and damage numbers on all boss hits | rejected | 14 | — | — | — |
+| AF-0243 | ux | Bigger boss weak-point dots, first-boss hint and a boss-aim metric | rejected | 15 | — | — | — |
+| AF-0242 | feel | Enemy pain pose and knockback tick | rejected | 15 | — | — | — |
+| AF-0241 | feel | Weapon-fire camera shake and recoil | rejected | 13 | — | — | — |
+| AF-0240 | design | In-run gun upgrades (design first; the supply crate is one offer path) | needs-owner | 15 | owner | P2 | — |
+| AF-0239 | balance | Rare healing pickup | needs-owner | 16 | owner | P3 | — |
+| AF-0238 | ux | Arrow-key fire in 8 directions as an optional control mode | needs-owner | 15 | owner | P3 | — |
+| AF-0237 | feel | Hit-stop on big kills behind a Reduce effects setting | needs-owner | 16 | owner | P3 | — |
+| AF-0236 | feel | Player-hit edge tick and a fatal-hit beat inside the existing death pause | approved | 21 | auto | P3 | — |
+| AF-0235 | feel | Boss hit confirmation: local pain flash and an x2.5 weak-point marker | approved | 20 | auto | P3 | — |
+| AF-0234 | feel | Combo milestones and coin-chain audio | approved | 21 | auto | P2 | — |
+| AF-0233 | feel | Hit and kill FX pass: muzzle flash, impact sparks, heavy-death ring | approved | 20 | auto | P2 | — |
 | AF-0232 | bug | Fullscreen does not work in iPhone browsers | done | — | owner | P2 | #546 |
 | AF-0231 | bug | Canvas tint e2e fails when the warning flash freezes on orange | done | — | auto | P3 | #539 |
 | AF-0230 | bug | E2E key presses get lost in a slow frame | done | — | auto | P2 | #530 |
