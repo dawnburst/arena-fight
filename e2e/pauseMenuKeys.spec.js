@@ -1,4 +1,4 @@
-import { expect, pressKey, test } from './fixtures.js';
+import { expect, pressKey, test, waitSteps } from './fixtures.js';
 
 // AF-0170: the Space that activates RESUME must not also dash, and a held
 // Enter (auto-repeat) must not repeat pause-menu actions.
@@ -40,7 +40,7 @@ async function repeatEnter(game, n) {
     await game.page.evaluate(() => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true }));
     });
-    await game.page.waitForTimeout(50);
+    await waitSteps(game.page);
   }
 }
 
@@ -71,12 +71,13 @@ test.describe('pause menu keys', () => {
     await pressKey(game.page, 'ArrowDown');
     await pressKey(game.page, 'ArrowDown');
     await game.page.keyboard.down(' ');
+    await waitSteps(game.page);
     await pressKey(game.page, 'Escape');
     await pressKey(game.page, 'Escape');
     await waitResumed(game);
     await expectNoDash(game);
     await game.page.keyboard.up(' ');
-    await game.page.waitForTimeout(50); // let a frame see the release
+    await waitSteps(game.page); // let a frame see the release
     // A fresh Space after the resume dashes as normal.
     await pressKey(game.page, ' ');
     await game.page.waitForFunction(() => window.__arena.state.player.dashReady === false);

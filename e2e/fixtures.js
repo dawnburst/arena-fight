@@ -102,14 +102,23 @@ export const test = base.extend({
 
 export { expect };
 
+// Waits until the game has stepped `count` more times. The step in progress may
+// have read its input already, so two steps are needed to be sure of a whole one.
+export async function waitSteps(page, count = 2) {
+  const from = await page.evaluate(() => window.__arena.steps);
+  await page.waitForFunction((until) => window.__arena.steps >= until, from + count);
+}
+
 // Presses a key the way a person does: held for a few frames, then a gap before
 // the next event. `keyboard.press` alone sends down and up at once. When several
 // key events land in one frame, Phaser replays earlier ones (a cursor moves
-// twice) and misses taps read with JustDown (P does not pause). 50 ms is longer
-// than a frame at the 30 fps cap (33.3 ms), so each event gets its own.
+// twice) and misses taps read with JustDown (P does not pause). Waiting for game
+// steps, not milliseconds, keeps this true when the machine is slow.
 export async function pressKey(page, key) {
-  await page.keyboard.press(key, { delay: 50 });
-  await page.waitForTimeout(50);
+  await page.keyboard.down(key);
+  await waitSteps(page);
+  await page.keyboard.up(key);
+  await waitSteps(page);
 }
 
 // Waits until the `window.__arena` hook is installed and the first scene runs.
