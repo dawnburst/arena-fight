@@ -8,6 +8,7 @@ import { skinsByPrice, skinThumb } from '../skins.js';
 import { storeHint } from './menuHints.js';
 import { takeStoreResume } from './resizeState.js';
 import {
+  addTab,
   addTouchButton,
   hasCommandModifier,
   isTouchMode,
@@ -64,18 +65,14 @@ export default class StoreScene extends Phaser.Scene {
       .text(this.scale.width - 20, 22, '', { ...style, fontSize: '18px', color: '#ffd54f' })
       .setOrigin(1, 0);
 
-    this.tabWeapons = this.add
-      .text(20, 60, '[ WEAPONS ]', { ...style, fontSize: '16px' })
-      .setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => this.setTab('weapons'));
-    this.tabMods = this.add
-      .text(180, 60, 'EQUIPMENT', { ...style, fontSize: '16px' })
-      .setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => this.setTab('mods'));
-    this.tabSkins = this.add
-      .text(360, 60, 'SKINS', { ...style, fontSize: '16px' })
-      .setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => this.setTab('skins'));
+    this.tabWeapons = this.add.text(20, 60, '[ WEAPONS ]', { ...style, fontSize: '16px' });
+    this.tabMods = this.add.text(180, 60, 'EQUIPMENT', { ...style, fontSize: '16px' });
+    this.tabSkins = this.add.text(360, 60, 'SKINS', { ...style, fontSize: '16px' });
+    this.tabs = {
+      weapons: addTab(this, this.tabWeapons, () => this.setTab('weapons')),
+      mods: addTab(this, this.tabMods, () => this.setTab('mods')),
+      skins: addTab(this, this.tabSkins, () => this.setTab('skins')),
+    };
 
     this.listGroup = this.add.container(0, 0);
 
@@ -159,7 +156,7 @@ export default class StoreScene extends Phaser.Scene {
     this.refresh();
   }
 
-  // The list rows and the tab labels are directly tappable (see refresh() and
+  // The list rows and the tab zones are directly tappable (see refresh() and
   // create()), so touch only needs an on-screen BACK button. Touch buys are
   // routed through a confirmation dialog (createBuyConfirm) so a stray tap can't
   // spend coins.
@@ -443,6 +440,7 @@ export default class StoreScene extends Phaser.Scene {
     this.tabWeapons.setText(this.tab === 'weapons' ? '[ WEAPONS ]' : '  WEAPONS  ');
     this.tabMods.setText(this.tab === 'mods' ? '[ EQUIPMENT ]' : '  EQUIPMENT  ');
     this.tabSkins.setText(this.tab === 'skins' ? '[ SKINS ]' : '  SKINS  ');
+    for (const [id, tab] of Object.entries(this.tabs)) tab.setActive(id === this.tab);
 
     this.entries = [];
     if (this.tab === 'skins') {
