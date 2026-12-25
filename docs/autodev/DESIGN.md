@@ -305,6 +305,13 @@ Determinism and speed (query params, only honoured with `e2e=1`):
   for stats-only runs. Measured on the owner's Mac: ~2.4× real time headless,
   ~1.5× rendered, per worker; parallel workers multiply throughput. Screenshot
   runs use the normal renderer.
+- `?quality=low|high|auto` (AF-0226, honoured with or without `e2e=1`): wins
+  over the saved setting. With `?fps=` set, Auto never measures frame times, so
+  the quality of an e2e, crawl or smoke page depends only on its renderer:
+  Canvas is Low, WebGL is High. Uncapped pages (bot sessions) do measure; Low
+  draws the same random numbers as High, so it cannot change a seeded run.
+  `__arena.quality()` reports `{ low, override }`, and `control.killFoes()`
+  returns the live kill shards after killing the staged enemies.
 - `?fps=30` (AF-0224): caps the game loop through Phaser's `fps.limit`, to save
   CPU where the real loop renders. Off without the parameter; `main.js` then
   builds the same config as before. Phaser 3.90 steps only when the added
