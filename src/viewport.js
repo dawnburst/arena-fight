@@ -253,6 +253,12 @@ export function fullscreenPreferred(setting, touch) {
   return typeof setting === 'boolean' ? setting : Boolean(touch);
 }
 
+// AF-0232: whether this browser can fullscreen a page element. False on every
+// iPhone browser (WebKit allows it only for <video>). Feature detection only.
+export function fullscreenSupported(doc = typeof document !== 'undefined' ? document : null) {
+  return doc?.fullscreenEnabled === true || doc?.webkitFullscreenEnabled === true;
+}
+
 // The current save's resolved fullscreen preference (device-aware).
 export function isFullscreenPreferred() {
   return fullscreenPreferred(Save.get().settings?.fullscreen, touchActive());
@@ -262,6 +268,7 @@ export function isFullscreenPreferred() {
 // Must be called from a user-gesture handler (browser requirement).
 export function requestFullscreenIfEnabled(scene) {
   if (!scene?.scale) return;
+  if (!fullscreenSupported()) return;
   if (!isFullscreenPreferred()) return;
   if (scene.scale.isFullscreen) return;
   try {
@@ -277,6 +284,7 @@ export function requestFullscreenIfEnabled(scene) {
 export function applyFullscreenPreference(scene, on) {
   const scale = scene?.scale;
   if (!scale) return;
+  if (!fullscreenSupported()) return;
   try {
     if (on && !scale.isFullscreen && scale.fullscreen?.available) {
       scale.startFullscreen();
@@ -292,6 +300,7 @@ export function applyFullscreenPreference(scene, on) {
 // Toggle fullscreen from a user-gesture handler.
 export function toggleFullscreen(scene) {
   if (!scene?.scale) return;
+  if (!fullscreenSupported()) return;
   try {
     if (scene.scale.isFullscreen) {
       scene.scale.stopFullscreen();

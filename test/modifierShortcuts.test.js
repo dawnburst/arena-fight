@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+// AF-0232: these specs exercise the supported path; happy-dom has no fullscreen API.
+Object.defineProperty(document, 'fullscreenEnabled', { value: true, configurable: true });
+
 vi.mock('phaser', () => {
   class Scene {}
   const stub = {
