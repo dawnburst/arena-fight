@@ -1079,7 +1079,13 @@ export default class GameScene extends Phaser.Scene {
       .setVisible(false);
 
     this.hudCoins = this.add
-      .text(this.arenaW / 2, 8, '', { ...style, color: '#ffd54f' })
+      .text(this.arenaW / 2, CFG.hud.coins.y, '', {
+        ...style,
+        color: '#ffd54f',
+        fontStyle: CFG.hud.coins.fontStyle,
+        stroke: CFG.hud.coins.textStrokeColor,
+        strokeThickness: CFG.hud.coins.textStroke,
+      })
       .setOrigin(0.5, 0)
       .setDepth(CFG.hud.depth);
 
@@ -1376,7 +1382,7 @@ export default class GameScene extends Phaser.Scene {
     const barY = 48 + 22 * (this.hudScale ?? 1); // sits under the (scaled) counter
     this.waveBarBg?.setPosition(w - 10 - wp.barWidth, barY);
     this.waveBarFill?.setPosition(w - 10 - wp.barWidth, barY);
-    this.hudCoins?.setPosition(w / 2, 8);
+    this.hudCoins?.setPosition(w / 2, CFG.hud.coins.y);
     this.layoutPauseMenu();
     this.dashCdText?.setPosition(w / 2, h - 18);
     this.hudWeapon?.setPosition(10, h - 8);
