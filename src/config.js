@@ -60,8 +60,11 @@ export const CFG = {
     deadzone: 0.18, // fraction of the radius with no input
     dragFollow: true, // base follows a thumb dragged past the radius
     scaleMax: 2.2, // cap on the CSS-px -> logical-px scale
-    restHintAlpha: 0.22, // faint idle rings at the natural thumb spots
-    activeAlpha: 0.6, // stick ring/knob alpha while a thumb is down
+    // Kept see-through so the sticks do not hide the game (owner, 2026-12-25;
+    // half the first values of 0.22 / 0.6 / +0.2).
+    restHintAlpha: 0.11, // faint idle rings at the natural thumb spots
+    activeAlpha: 0.3, // stick knob alpha while a thumb is down
+    ringAlphaBoost: 0.1, // a stick's ring is drawn this much more opaque than its knob
     hintInsetCss: 24, // rest-hint ring edge distance from the side and bottom
     buttonMarginCss: 14, // gap between buttons and the screen edge
     dashRadiusCss: 36,
