@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { installCanvasTint } from './canvasTint.js';
 import { installOrientationLock } from './input/orientationLock.js';
 import { lockTouchModeAtBoot } from './input/touchMode.js';
+import { chooseRendererType } from './rendererChoice.js';
 import AchievementsScene from './scenes/AchievementsScene.js';
 import GameScene from './scenes/GameScene.js';
 import IntroScene from './scenes/IntroScene.js';
@@ -33,7 +34,8 @@ if (touch && typeof document !== 'undefined') {
 installE2ERandom();
 
 const config = {
-  type: getE2ERendererType(Phaser) ?? Phaser.AUTO,
+  // Canvas without a real GPU (src/rendererChoice.js).
+  type: chooseRendererType(getE2ERendererType(Phaser), Phaser),
   parent: 'game',
   backgroundColor: '#1a1a1a',
   // fullscreenTarget: make the #game element itself the fullscreen element.
