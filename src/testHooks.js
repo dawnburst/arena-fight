@@ -1,6 +1,7 @@
 import { getMod } from './catalog.js';
 import { CFG } from './config.js';
 import { ENEMY_BODY_CENTER } from './enemyBodyCenter.js';
+import { getQualityOverride, isLowQuality } from './quality.js';
 import { Save } from './save.js';
 import { installSeededRandom } from './testing/seededRandom.js';
 
@@ -446,8 +447,19 @@ function makeControl(game) {
           const tint = e.tintTopLeft;
           if (clear) e.clearTint();
           const b = e.getBounds();
-          return { tint, x: b.x, y: b.y, w: b.width, h: b.height };
+          const body = e.body && { w: e.body.width, h: e.body.height, r: e.body.halfWidth };
+          return { tint, x: b.x, y: b.y, w: b.width, h: b.height, body };
         });
+    },
+    // AF-0226: kills the staged enemies through the real damage path and returns
+    // how many kill-burst shards are then alive.
+    killFoes() {
+      const gs = activeGameScene(game);
+      if (!gs) return null;
+      for (const e of gs.enemies.getChildren().slice()) {
+        if (e.isProbe) gs.damageEnemy(e, e.x, e.y, 999);
+      }
+      return gs.killShards.filter((shard) => shard.active).length;
     },
     // Makes the live boss use one power now, whatever its variant and phase.
     castBossPower(name) {
@@ -649,6 +661,10 @@ export function installTestHooks(game) {
       return activeGameScene(game)?.missingPlayerFrames() ?? { missing: [], fallback: [] };
     },
     control: makeControl(game),
+    // AF-0226: the quality in effect and the `?quality=` URL override.
+    quality() {
+      return { low: isLowQuality(), override: getQualityOverride() };
+    },
     // AF-0112: draws Arcade bodies (the same overlay as `arcade.debug`) for screenshots.
     showPhysicsDebug() {
       const world = activeGameScene(game)?.physics.world;
