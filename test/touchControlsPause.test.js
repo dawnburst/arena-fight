@@ -67,8 +67,8 @@ describe('TouchControls while paused', () => {
 
   it('a stick touch begun during pause does not steer or aim after resume', () => {
     touch.setPaused(true);
-    tap(scene, 1, 40, 400);
-    tap(scene, 2, 760, 400);
+    tap(scene, 1, 200, 250);
+    tap(scene, 2, 600, 250);
     touch.setPaused(false);
     expect(touch.getMove()).toEqual({ x: 0, y: 0 });
     expect(touch.getAim()).toBeNull();
@@ -76,13 +76,15 @@ describe('TouchControls while paused', () => {
   });
 
   it('a stick held when pausing is dropped on resume until a new touch', () => {
-    tap(scene, 1, 40, 400);
+    tap(scene, 1, 200, 250);
+    scene.handlers.pointermove({ id: 1, x: 240, y: 250 });
     expect(touch.getMove().x).not.toBe(0);
     touch.setPaused(true);
     touch.setPaused(false);
     expect(touch.getMove()).toEqual({ x: 0, y: 0 });
     release(scene, 1);
-    tap(scene, 3, 40, 400);
+    tap(scene, 3, 200, 250);
+    scene.handlers.pointermove({ id: 3, x: 240, y: 250 });
     expect(touch.getMove().x).not.toBe(0);
   });
 

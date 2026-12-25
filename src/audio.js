@@ -214,6 +214,7 @@ function getMusicManager(scene) {
       fadeTimer: null,
       endTimer: null,
       sceneKey: null,
+      clock: null,
       unlockArmed: false,
       fading: false,
     };
@@ -224,7 +225,14 @@ function getMusicManager(scene) {
 
 function adoptScene(scene, manager) {
   const sceneKey = scene.scene.key;
-  if (manager.sceneKey === sceneKey) return;
+  const clock = scene.time;
+  // Same key and the same live clock with live timers: nothing to repair, so a
+  // Settings volume/toggle sync cannot cut a crossfade in progress. A restart
+  // keeps the key (and the Clock object) but drops its timers, which would leave
+  // `fading` stuck on and the scheduler dead.
+  if (manager.sceneKey === sceneKey && manager.clock === clock && !hasDeadTimer(manager)) {
+    return;
+  }
 
   if (manager.timer) {
     manager.timer.remove(false);
@@ -241,6 +249,7 @@ function adoptScene(scene, manager) {
 
   manager.fading = false;
   manager.sceneKey = sceneKey;
+  manager.clock = clock;
 
   let activeIndex = manager.activeIndex;
   let bestVolume = -1;
@@ -254,6 +263,12 @@ function adoptScene(scene, manager) {
   manager.tracks.forEach((track, index) => {
     if (index !== manager.activeIndex && track.isPlaying) track.stop();
   });
+}
+
+// A scheduler timer is dead once its Clock destroyed it: Clock.shutdown (a scene
+// shutdown/restart) destroys every pending event, which clears its callback.
+function hasDeadTimer(manager) {
+  return [manager.timer, manager.fadeTimer, manager.endTimer].some((ev) => ev && !ev.callback);
 }
 
 function startMusic(scene, manager) {

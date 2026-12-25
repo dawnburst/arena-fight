@@ -17,6 +17,7 @@ function fake(entryId) {
     back: vi.fn(),
     scene: { start: vi.fn() },
     openDemo: MonstersScene.prototype.openDemo,
+    snapshotUi: () => ({ mode: 'detail', detailId: entryId }),
   };
 }
 
@@ -29,6 +30,7 @@ describe('MonstersScene detail keys', () => {
         demo: true,
         demoEnemyId: 'swarmer',
         returnScene: 'MonstersScene',
+        returnData: { resumeUi: { mode: 'detail', detailId: 'swarmer' } },
       });
     }
   });

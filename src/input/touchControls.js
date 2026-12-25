@@ -1,13 +1,22 @@
-// On-screen twin-stick controls for touch devices. Left stick drives movement,
-// right stick drives aim + auto-fire while held, plus dash / weapon-switch / pause
-// buttons. GameScene reads intents through the getX()/consumeX() API so its
-// gameplay logic stays input-agnostic. Anchors are computed from the live logical
-// canvas size (sticks in the bottom corners, buttons on the edges, left/right
-// split at width/2) and recomputed via layout() on resize. Touch-mode only —
-// never built on desktop, so the mouse/keyboard path is untouched.
+// On-screen floating twin-stick controls for touch devices (AF-0194). The left
+// half of the screen moves, the right half aims and auto-fires while the thumb
+// is down. A stick's base is placed where the thumb lands, vectors are measured
+// from it, and the base follows the thumb when dragged past the radius. Faint
+// rest hints show where the thumbs naturally rest. DASH / SW / pause are
+// buttons: a button tap never starts a stick and a stick drag over a button
+// presses nothing (buttons act on pointer-down only). Sizes come from CFG.touch
+// in CSS px, converted to logical px by the displayed canvas height so they stay
+// thumb-sized on any phone. GameScene reads intents through getMove()/getAim()/
+// isFiring()/consumeX() and stays input-agnostic. Touch-mode only: never built
+// on desktop, so the mouse/keyboard path is untouched.
 
-const STICK_R = 70;
-const DEADZONE = STICK_R * 0.2;
+import { CFG } from '../config.js';
+
+const BASE_HEIGHT = 600;
+// While a thumb is dragged past the radius with drag-follow on, the base trails
+// so the thumb sits this fraction of the radius from it: direction is kept and
+// reversing needs only a short move back.
+const FOLLOW_KEEP = 0.6;
 
 const DEPTH = 1000;
 
@@ -19,6 +28,13 @@ const PICKUP_CLEARANCE = 6;
 
 export { PICKUP_CLEARANCE };
 
+// CSS px -> logical px: 600 / displayed canvas height, clamped to [1, scaleMax].
+// Phaser-free on purpose so unit tests can import this file.
+export function touchScaleFor(displayHeight) {
+  if (!Number.isFinite(displayHeight) || displayHeight <= 0) return 1;
+  return Math.min(CFG.touch.scaleMax, Math.max(1, BASE_HEIGHT / displayHeight));
+}
+
 export default class TouchControls {
   constructor(scene, { hasSwitch = true } = {}) {
     this.scene = scene;
@@ -28,8 +44,14 @@ export default class TouchControls {
 
     this.leftId = null;
     this.rightId = null;
-    this.leftVec = { x: 0, y: 0 }; // offset from base, clamped to STICK_R
+    this.leftVec = { x: 0, y: 0 }; // offset from base, clamped to the stick radius
     this.rightVec = { x: 0, y: 0 };
+    this.leftBase = { x: 0, y: 0 }; // floating: set on touch-down
+    this.rightBase = { x: 0, y: 0 };
+    this.leftHint = { x: 0, y: 0 }; // idle rest rings (also the occluded zones)
+    this.rightHint = { x: 0, y: 0 };
+    this.stickRadius = CFG.touch.stickRadiusCss;
+    this.touchScale = 1;
 
     this.dashLatched = false;
     this.pauseLatched = false;
@@ -37,15 +59,15 @@ export default class TouchControls {
     this.pressed = new Map(); // pointerId -> button (for press highlight)
     this.paused = false;
 
-    this.gfx = scene.add.graphics().setDepth(DEPTH).setScrollFactor(0).setAlpha(0.55);
+    this.gfx = scene.add.graphics().setDepth(DEPTH).setScrollFactor(0).setAlpha(1);
     const labelStyle = {
       fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
       fontSize: '14px',
       color: '#ffffff',
     };
     this.dashBtn = { x: 0, y: 0, r: 36, label: 'DASH', key: 'dash' };
-    this.switchBtn = { x: 0, y: 0, r: 30, label: 'SW', key: 'switch' };
-    this.pauseBtn = { x: 0, y: 0, r: 24, label: '||', key: 'pause' };
+    this.switchBtn = { x: 0, y: 0, r: 32, label: 'SW', key: 'switch' };
+    this.pauseBtn = { x: 0, y: 0, r: 26, label: '||', key: 'pause' };
     // SW only exists when the run has a second weapon (fixed for the run); with
     // one weapon it is left out so it is not drawn, labelled or hit-tested.
     this.buttons = hasSwitch
@@ -73,37 +95,53 @@ export default class TouchControls {
     this.draw();
   }
 
-  // Anchors derived from the live logical canvas size, so the controls hug the
-  // corners/edges on any resolution. Called from the constructor and from
-  // GameScene.handleResize.
+  // Anchors derived from the live logical canvas size and displayed height, so
+  // the controls stay thumb-sized and inside the screen edges on any phone.
+  // Called from the constructor and from GameScene.handleResize.
   layout() {
+    const T = CFG.touch;
     const w = this.scene.scale.width;
     const h = this.scene.scale.height;
-    this.leftBase = { x: 130, y: h - 130 };
-    this.rightBase = { x: w - 130, y: h - 130 };
-    this.dashBtn.x = w - 114;
-    this.dashBtn.y = h - 300;
-    this.switchBtn.x = 114;
-    this.switchBtn.y = h - 300;
-    // Pause sits under DASH, centred in the gap between DASH and the right
-    // stick ring, so it stays clear of the top-right HUD (Wave/Combo/left).
+    const k = touchScaleFor(this.scene.scale.displaySize?.height);
+    this.touchScale = k;
+    const R = T.stickRadiusCss * k;
+    this.stickRadius = R;
+    const inset = T.hintInsetCss * k;
+    this.leftHint = { x: inset + R, y: h - inset - R };
+    this.rightHint = { x: w - inset - R, y: h - inset - R };
+    const margin = T.buttonMarginCss * k;
+    const gap = 10 * k;
+    this.dashBtn.r = T.dashRadiusCss * k;
+    this.switchBtn.r = T.switchRadiusCss * k;
+    this.pauseBtn.r = T.pauseRadiusCss * k;
+    // DASH sits just above the right rest hint, inside the right thumb's reach.
+    this.dashBtn.x = w - margin - this.dashBtn.r;
+    this.dashBtn.y = this.rightHint.y - R - this.dashBtn.r - gap;
+    this.switchBtn.x = margin + this.switchBtn.r;
+    this.switchBtn.y = this.leftHint.y - R - this.switchBtn.r - gap;
+    // Pause stacks above DASH toward the top edge, clear of the HUD text.
     this.pauseBtn.x = this.dashBtn.x;
-    this.pauseBtn.y = (this.dashBtn.y + this.dashBtn.r + (this.rightBase.y - STICK_R)) / 2;
+    // Clamped so a very short canvas (scale at its cap) keeps it on screen.
+    this.pauseBtn.y = Math.max(
+      this.pauseBtn.r + margin,
+      this.dashBtn.y - this.dashBtn.r - this.pauseBtn.r - gap,
+    );
     this.split = w / 2;
     if (this.labels) {
       this.labels.forEach((label, i) => {
         label.setPosition(this.buttons[i].x, this.buttons[i].y);
+        label.setFontSize?.(`${Math.round(14 * k)}px`);
       });
     }
     this.draw();
   }
 
-  // True when (x, y) lies within (radius + margin) of either stick ring or any
-  // button, or inside the top-left MENU rect grown by margin. Reads the live
+  // True when (x, y) lies within (radius + margin) of either rest-hint zone or
+  // any button, or inside the top-left MENU rect grown by margin. Reads the live
   // anchors, so it stays correct after layout().
   isOccluded(x, y, margin = 0) {
-    for (const base of [this.leftBase, this.rightBase]) {
-      if (Math.hypot(x - base.x, y - base.y) <= STICK_R + margin) return true;
+    for (const hint of [this.leftHint, this.rightHint]) {
+      if (Math.hypot(x - hint.x, y - hint.y) <= this.stickRadius + margin) return true;
     }
     for (const btn of this.buttons) {
       if (Math.hypot(x - btn.x, y - btn.y) <= btn.r + margin) return true;
@@ -133,14 +171,36 @@ export default class TouchControls {
     return null;
   }
 
+  // Touch-down on a half: the base lands where the thumb is, vector starts at 0.
+  startStick(side, x, y) {
+    if (side === 'left') {
+      this.leftBase = { x, y };
+      this.leftVec = { x: 0, y: 0 };
+    } else {
+      this.rightBase = { x, y };
+      this.rightVec = { x: 0, y: 0 };
+    }
+  }
+
+  // Measure the pointer from the stick's base. Past the radius the vector is
+  // clamped and, with drag-follow, the base trails the thumb.
   setStickFromPointer(side, px, py) {
+    const R = this.stickRadius;
     const base = side === 'left' ? this.leftBase : this.rightBase;
     let dx = px - base.x;
     let dy = py - base.y;
     const len = Math.hypot(dx, dy);
-    if (len > STICK_R) {
-      dx = (dx / len) * STICK_R;
-      dy = (dy / len) * STICK_R;
+    if (len > R) {
+      const ux = dx / len;
+      const uy = dy / len;
+      const follow = CFG.touch.dragFollow;
+      const keep = follow ? R * FOLLOW_KEEP : R;
+      if (follow) {
+        base.x = px - ux * keep;
+        base.y = py - uy * keep;
+      }
+      dx = ux * keep;
+      dy = uy * keep;
     }
     if (side === 'left') this.leftVec = { x: dx, y: dy };
     else this.rightVec = { x: dx, y: dy };
@@ -168,11 +228,11 @@ export default class TouchControls {
     if (x < this.split) {
       if (this.leftId === null) {
         this.leftId = pointer.id;
-        this.setStickFromPointer('left', x, y);
+        this.startStick('left', x, y);
       }
     } else if (this.rightId === null) {
       this.rightId = pointer.id;
-      this.setStickFromPointer('right', x, y);
+      this.startStick('right', x, y);
     }
   }
 
@@ -208,18 +268,22 @@ export default class TouchControls {
 
   // --- Intent API consumed by GameScene -------------------------------------
 
+  deadzonePx() {
+    return CFG.touch.deadzone * this.stickRadius;
+  }
+
   getMove() {
     if (this.leftId === null) return { x: 0, y: 0 };
     const { x, y } = this.leftVec;
     const len = Math.hypot(x, y);
-    if (len < DEADZONE) return { x: 0, y: 0 };
+    if (len < this.deadzonePx()) return { x: 0, y: 0 };
     return { x: x / len, y: y / len };
   }
 
   getAim() {
     if (this.rightId === null) return null;
     const { x, y } = this.rightVec;
-    if (Math.hypot(x, y) < DEADZONE) return null;
+    if (Math.hypot(x, y) < this.deadzonePx()) return null;
     return Math.atan2(y, x);
   }
 
@@ -253,11 +317,15 @@ export default class TouchControls {
 
   draw() {
     const g = this.gfx;
-    if (!g || !this.leftBase) return;
+    if (!g || !this.leftHint) return;
     g.clear();
 
-    this.drawStick(g, this.leftBase, this.leftId !== null ? this.leftVec : null);
-    this.drawStick(g, this.rightBase, this.rightId !== null ? this.rightVec : null);
+    // An active stick is drawn at its floating base; an idle one as a faint
+    // rest hint at the natural thumb spot.
+    const l = this.leftId !== null;
+    const r = this.rightId !== null;
+    this.drawStick(g, l ? this.leftBase : this.leftHint, l ? this.leftVec : null);
+    this.drawStick(g, r ? this.rightBase : this.rightHint, r ? this.rightVec : null);
 
     for (const btn of this.buttons) {
       const held = [...this.pressed.values()].includes(btn);
@@ -269,12 +337,16 @@ export default class TouchControls {
   }
 
   drawStick(g, base, vec) {
-    g.lineStyle(3, 0xb9d7b3, 0.8);
-    g.strokeCircle(base.x, base.y, STICK_R);
-    const tx = base.x + (vec ? vec.x : 0);
-    const ty = base.y + (vec ? vec.y : 0);
-    g.fillStyle(0x69f0ae, vec ? 0.7 : 0.4);
-    g.fillCircle(tx, ty, 30);
+    const T = CFG.touch;
+    const alpha = vec ? T.activeAlpha : T.restHintAlpha;
+    g.lineStyle(3, 0xb9d7b3, Math.min(1, alpha + T.ringAlphaBoost));
+    g.strokeCircle(base.x, base.y, this.stickRadius);
+    g.fillStyle(0x69f0ae, alpha);
+    g.fillCircle(
+      base.x + (vec ? vec.x : 0),
+      base.y + (vec ? vec.y : 0),
+      this.stickRadius * T.knobRatio,
+    );
   }
 
   destroy() {

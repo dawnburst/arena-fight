@@ -47,9 +47,11 @@ describe('TouchControls SW button', () => {
     const touch = new TouchControls(scene, { hasSwitch: false });
     expect(scene.log.labels).not.toContain('SW');
     expect(scene.log.labels).toEqual(['DASH', '||']);
-    expect(scene.log.circles.some(([x, y]) => x === 114 && y === 300)).toBe(false);
+    expect(
+      scene.log.circles.some(([x, y]) => x === touch.switchBtn.x && y === touch.switchBtn.y),
+    ).toBe(false);
 
-    tap(scene, 1, 114, 600 - 300);
+    tap(scene, 1, touch.switchBtn.x, touch.switchBtn.y);
     expect(touch.consumeSwitch()).toBe(false);
     expect(touch.leftId).toBe(1);
   });
@@ -65,9 +67,11 @@ describe('TouchControls SW button', () => {
     const scene = makeScene();
     const touch = new TouchControls(scene, { hasSwitch: true });
     expect(scene.log.labels).toContain('SW');
-    expect(scene.log.circles.some(([x, y]) => x === 114 && y === 300)).toBe(true);
+    expect(
+      scene.log.circles.some(([x, y]) => x === touch.switchBtn.x && y === touch.switchBtn.y),
+    ).toBe(true);
 
-    tap(scene, 1, 114, 600 - 300);
+    tap(scene, 1, touch.switchBtn.x, touch.switchBtn.y);
     expect(touch.consumeSwitch()).toBe(true);
     expect(touch.consumeSwitch()).toBe(false);
     expect(touch.leftId).toBe(null);

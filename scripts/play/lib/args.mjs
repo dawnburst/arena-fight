@@ -2,6 +2,7 @@
 // so it can be unit-tested).
 
 import { cpus } from 'node:os';
+import { BOT_NAMES, VIEWPORTS } from './names.mjs';
 
 export function parseSeeds(spec) {
   const out = [];
@@ -86,5 +87,24 @@ export function parseArgs(argv) {
         throw new Error(`unknown argument: ${a}`);
     }
   }
+  validateOptions(o);
   return o;
+}
+
+// Throws a clear error for values that would otherwise run silently wrong
+// (a typo'd bot plays as fighter, an unknown viewport as desktop, an empty
+// seed list produces a report with no sessions).
+export function validateOptions(o) {
+  if (!BOT_NAMES.includes(o.bot)) {
+    throw new Error(`unknown --bot "${o.bot}" (valid: ${BOT_NAMES.join(', ')})`);
+  }
+  const viewports = Object.keys(VIEWPORTS);
+  for (const v of String(o.viewports).split(',')) {
+    if (!viewports.includes(v)) {
+      throw new Error(`unknown --viewports entry "${v}" (valid: ${viewports.join(', ')})`);
+    }
+  }
+  if (parseSeeds(o.seeds).length === 0) {
+    throw new Error(`--seeds "${o.seeds}" gives no seeds (use e.g. 1-5 or 1,4,6-7)`);
+  }
 }

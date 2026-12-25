@@ -18,15 +18,17 @@ Recent implementation has moved beyond the original Phase 1 notes below:
 - Sound effects are loaded from `public/assets/sounds/*.wav` through `src/audio.js` (the `SFX` map) and played via `playSfx(scene, id)`. Gameplay cues (enemy hit/death, boss hit/spawn/phase/defeat, player hit, shield block, dash ready, combo up/break, big coin, mod grant, shield pickup, wave start/clear, game start) fire from `GameScene`; UI cues (`uiMove`/`uiConfirm`/`uiCancel`, `purchase`/`purchaseFail`) fire from the menu, store, loadout, settings, and monsters scenes (each calls `preloadSfx` in `preload`). Generation prompts and target durations are in `plan_docs/sound-effects-prompts.md`.
 - Music settings persist in `Save.settings` as `musicEnabled` and `musicVolume`.
 - Sound-effect settings persist in `Save.settings` as `sfxEnabled` and `sfxVolume`.
-- `SettingsScene` controls arena background, music on/off and volume, sound-effect on/off and volume, the touch-controls mode (Auto / On / Off), and the fullscreen toggle (On / Off). Volume keys: `+`/`=` and `-`/`_` step music volume, `[` / `]` (or the physical bracket keys) step SFX volume, 0.05 per press, clamped 0..1; the key-to-action mapping is the pure `volumeKeyAction` in `src/scenes/settingsKeys.js`, and desktop (non-touch) shows small `+/-` and `[/]` labels right of the sliders.
+- `SettingsScene` controls arena background, music on/off and volume, sound-effect on/off and volume, the touch-controls mode (Auto / On / Off), the fullscreen toggle (On / Off) and the quality setting (Auto / High / Low, `Q`, in the header). Volume keys: `+`/`=` and `-`/`_` step music volume, `[` / `]` (or the physical bracket keys) step SFX volume, 0.05 per press, clamped 0..1; the key-to-action mapping is the pure `volumeKeyAction` in `src/scenes/settingsKeys.js`, and desktop (non-touch) shows small `+/-` and `[/]` labels right of the sliders.
 - Touch/mobile mode persists in `Save.settings` as `touchControls` (`'auto' | 'on' | 'off'`); resolved at boot by `src/input/touchMode.js`.
+- **Quality** (`src/quality.js`, AF-0226) persists as the optional `Save.settings.quality` (`'auto' | 'high' | 'low'`; an unknown value reads as auto); `?quality=` overrides it for one page and is never stored. Low drops decoration only: kill-burst shards are capped at `CFG.quality.low.shardsPerKill`, no boss muzzle flash or death rings, and the boss background swaps without a cross-fade. It draws the same random numbers as High, so gameplay is the same. Auto is low on the Canvas renderer, or once frame times say the machine is slow (`CFG.quality.detect`: 3 of the last 5 one-second windows either average under 24 fps or spend more than a quarter of their time in frames over 75 ms). It reads raw animation-frame timestamps while GameScene is running and unpaused, ignores frames over 900 ms and the first second after any break, and stays low until the page is reloaded or the setting changes.
 - Achievements are tiered (`src/achievements.js`): tiered entries declare ascending `tiers` targets + a `progress(ctx)` evaluator (one unlockable id per tier, `<id>-N`), boolean entries declare `check(ctx)` + `points`. Tier metals carry points (Bronze 10 / Silver 25 / Gold 50 / Diamond 100). `evaluateAchievements(ctx, unlockedIds)` returns newly-passing ids; helpers `tierProgress`, `unlockedPoints`, `bestUnlock`, `playerLevel` drive the UI. `AchievementsScene` (reached via the menu **ACHIEVEMENTS** button / `A`) is a category-tabbed grid of badge tiles — full colour when unlocked, grey-tinted while locked — with a tap-to-open detail popup showing a `current/target` progress bar. Badges are PNGs at `public/assets/achievements/<tierId>.png`; `sceneUtils.addBadge`/`applyBadgeState` render them (with a drawn-medallion fallback when a PNG is missing). `MainMenuScene` adds a "Best" showcase (Best Wave / Best Score / Bosses Defeated, rarest badge, achievement level/points) and a grey→colour badge reveal for new unlocks at game over. `Save.achievements` is still an array of ids; the `v3 → v4` migration (`CURRENT_VERSION = 6`) remaps the old flat ids to tiers (recomputed from lifetime stats). `CFG.achievements.pointsPerLevel` tunes the points→level curve.
 - Static generated assets live under `public/assets/...`; Phaser code resolves them through `src/assetPath.js` so builds work at `/arena-fight/` on GitHub Pages. Windows `*:Zone.Identifier` sidecars are ignored.
+- **Button frames (AF-0214):** `public/assets/ui/button.png` and `button-selected.png` (48x48 nine-slices, 16 px slices, light-grey rim on a dark centre) frame the main-menu and pause buttons. `src/buttonFrames.js` composes each button at its size plus 2 px per side onto a cached canvas texture, rim multiplied by the action colour (no `setTint`, so WebGL and Canvas match), with nearest filtering. Both menu and `GameScene` preload them; if a file is missing the buttons are drawn with Graphics as before. `addTouchButton` does not use them.
 - The player-held weapon overlay now swaps per equipped weapon. `GameScene.preload()` loads the two equipped held sprites from `public/assets/player/weapons/<weaponId>.png` with texture keys `weapon-held-<weaponId>`; `setBarrelTexture()` falls back to `player-rifle` (`public/assets/player/rifle.png`) if a dedicated texture is missing.
 - The wave-10 Warden and wave-20 Juggernaut each have complete 21-frame 256×256 sprite sets, the wave-30 Hexweaver and wave-40 Bombardier each have 23 frames, the wave-50 Phantom, wave-60 Overlord, wave-70 Tempest, and wave-80 Colossus each have 25 frames, the wave-90 Voidcaller has 27 frames, and the wave-100 final boss Annihilator has 31 frames under `public/assets/enemies/boss/`; `BOSS_SPRITES` registers their directional idle, movement, power, enrage, and death frames.
 - Boss art is not preloaded (AF-0094). `GameScene.preload()` skips `BOSS_SPRITES` and the ten boss `idle_s` sheets; `create()` calls `queueBossArt()`, which feeds the shared background loader in `src/bossArt.js` (plain `Image` fetches added to the game-wide texture manager, next boss tier first, so it survives scene restarts without duplicate-key errors). `createBoss` uses art only when the variant's `idle_s` texture exists, else the drawn fallback; every frame swap goes through `bossFrameReady`/`textures.exists`. The hit radius is identical either way (`bossBodyGeometry`). A fallback boss stays drawn for that whole fight even if the art arrives mid-fight.
-- `src/viewport.js` owns the responsive scale strategy. **Desktop windowed** stays `Scale.NONE` 800×600 (unchanged); **desktop fullscreen** switches to `Scale.FIT` (4:3 scaled up, centered) and back to 800×600 on exit; **mobile/touch** uses `Scale.FIT` with a fixed logical height (600) and a width set to `round(600 × innerW/innerH)` (clamped 600–1400) so the canvas fills the device with no letterbox bars — the arena simply gets wider. On mobile, window resize/rotate recomputes that width via `game.scale.setGameSize(w, 600)`, which emits Phaser's `RESIZE` event. `applyMobileSize` first calls `scale.getParentBounds()` (Phaser's window listener only marks the manager dirty, so its `parentSize` is stale) and, when the logical size is unchanged but the window changed, calls `scale.refresh()` once, so the FIT canvas always matches the current window. `GameScene` reflows live on resize (`handleResize` updates `this.arenaW/arenaH`, world bounds, background fit, HUD via `layoutHud()`, and touch-control anchors) with **no scene restart**; menu scenes rebuild via restart-on-resize. Fullscreen defaults **on for mobile/touch, off for desktop**: `Save.settings.fullscreen` is `null` (device default, resolved by `fullscreenPreferred(setting, touch)`) until the player picks On/Off via `F` or the Settings row; it auto-enters on the first Intro tap only when the resolved preference is on. Shared cover-fit background helper: `src/scenes/sceneUtils.js` → `coverBackground(scene, key, existing?)`.
-- **Touch has no keyboard**, so `src/scenes/sceneUtils.js` also exposes `isTouchMode()` and `addTouchButton(scene, {...})` (a screen-anchored, high-depth tappable button). When touch is active each scene adds on-screen equivalents for its keyboard actions: `GameScene` a top-left **MENU** button (opens the pause menu, whose Resume/Restart/Settings/Quit buttons are all tappable); `StoreScene` makes the tab labels and each list row directly tappable (click a row to select + buy, with a touch-only BUY/CANCEL confirm dialog) plus a BACK button; `LoadoutScene` makes each slot tappable to select with inline ◀/▶ arrows to cycle its choice, plus BACK and START buttons; `MonstersScene`/`SettingsScene` a BACK button. `TouchControls.handleDown` ignores pointers over depth ≥ 1500 UI buttons so taps don't also drive the movement stick.
+- `src/viewport.js` owns the responsive scale strategy. **Desktop windowed** stays `Scale.NONE` 800×600 (unchanged); **desktop fullscreen** switches to `Scale.FIT` (4:3 scaled up, centered) and back to 800×600 on exit; **mobile/touch** uses `Scale.FIT` with a fixed logical height (600) and a width set to `round(600 × innerW/innerH)` (clamped 600–1400) so the canvas fills the device with no letterbox bars — the arena simply gets wider. On mobile, window resize/rotate recomputes that width via `game.scale.setGameSize(w, 600)`, which emits Phaser's `RESIZE` event. `applyMobileSize` first calls `scale.getParentBounds()` (Phaser's window listener only marks the manager dirty, so its `parentSize` is stale) and, when the logical size is unchanged but the window changed, calls `scale.refresh()` once, so the FIT canvas always matches the current window. `GameScene` reflows live on resize (`handleResize` updates `this.arenaW/arenaH`, world bounds, background fit, HUD via `layoutHud()`, and touch-control anchors) with **no scene restart**; menu scenes rebuild via restart-on-resize. **Visible-area sizing (AF-0193):** on touch, the logical width comes from `visibleViewportSize()` (`window.visualViewport` where available, else `innerWidth/innerHeight`; iOS `innerHeight`/`100vh` include the toolbar area) and the `#game` container is pinned (`position: fixed`) to the visual viewport minus `env(safe-area-inset-*)` (`containerBox`, `fitTouchContainer`), re-applied on window `resize`/`orientationchange` and on `visualViewport` `resize` (toolbar show/hide). Desktop is untouched. Fullscreen defaults **on for mobile/touch, off for desktop**: `Save.settings.fullscreen` is `null` (device default, resolved by `fullscreenPreferred(setting, touch)`) until the player picks On/Off via `F` or the Settings row; it auto-enters on the first Intro tap only when the resolved preference is on. Shared cover-fit background helper: `src/scenes/sceneUtils.js` → `coverBackground(scene, key, existing?)`.
+- **Touch has no keyboard**, so `src/scenes/sceneUtils.js` also exposes `isTouchMode()` and `addTouchButton(scene, {...})` (a screen-anchored, high-depth tappable button). When touch is active each scene adds on-screen equivalents for its keyboard actions: `GameScene` a top-left **MENU** button (opens the pause menu, whose Resume/Restart/Settings/Quit buttons are all tappable); `StoreScene` makes the tabs (140x36 zones from the shared `addTab()`, also used by `AchievementsScene`) and each list row directly tappable (click a row to select + buy, with a touch-only BUY/CANCEL confirm dialog) plus a BACK button; `LoadoutScene` makes each slot tappable to select with inline ◀/▶ arrows to cycle its choice, plus BACK and START buttons; `MonstersScene`/`SettingsScene` a BACK button. `TouchControls.handleDown` ignores pointers over depth ≥ 1500 UI buttons so taps don't also drive the movement stick.
 
 ---
 
@@ -54,7 +56,7 @@ Recent implementation has moved beyond the original Phase 1 notes below:
 
 **Genre & loop:**
 
-- WASD (ZQSD on AZERTY)/arrows to move, mouse aim, hold-click to fire, `Space` to dash, `C` to swap between two equipped weapons (touch: twin-stick on-screen controls).
+- WASD (ZQSD on AZERTY)/arrows to move, mouse aim, hold-click to fire, `Space` to dash, `C` to swap between two equipped weapons (touch: floating twin sticks, left half moves / right half aims).
 - Survive escalating waves on the arena (800×600 on desktop; wider on mobile). New enemy types unlock as waves climb; every 10th wave is a multi-phase boss.
 - Build a combo multiplier by chaining kills without taking damage.
 - Grab mid-wave pickups: a **gift** (temporary random mod) and a **gold-star shield**.
@@ -72,7 +74,7 @@ Recent implementation has moved beyond the original Phase 1 notes below:
 | Game framework | Phaser | `^3.80.1` (resolved: 3.90.0) |
 | Build tool / dev server | Vite | `^8.0.16` |
 | Language | JavaScript ESM (no TypeScript) | — |
-| Physics / renderer | Phaser Arcade Physics; `Phaser.AUTO` (WebGL, Canvas fallback) | — |
+| Physics / renderer | Phaser Arcade Physics; `Phaser.AUTO` with a real GPU, `Phaser.CANVAS` without (`src/rendererChoice.js`) | — |
 | Persistence | `localStorage` (single key, see §9) | — |
 | Unit tests | Vitest (+ `@vitest/coverage-v8`, happy-dom) | `^4.1.8` |
 | E2E tests | Playwright (Chromium) | `^1.50.0` |
@@ -94,6 +96,7 @@ npm run test:run # Vitest unit suite with coverage
 npm run test:e2e # Playwright end-to-end suite (builds + previews, drives Chromium)
 npm run play      # play harness: bots + reports (scripts/play/, see docs/autodev/DESIGN.md §5)
 npm run play:smoke # fixed bot suite + UI crawl compared to scripts/play/baselines/smoke.json
+npm run perf:nogpu # no-GPU check: Canvas, error-free crawl, >= 30 fps (docs/autodev/DESIGN.md §5.9)
 ```
 
 **End-to-end tests** live in `e2e/` (Playwright) and exercise the real built game:
@@ -114,15 +117,29 @@ The hook also serves the autodev **play harness** (`docs/autodev/DESIGN.md` §5)
   dash, switchWeapon })` (bot input overriding keyboard/mouse/touch; `null`
   hands control back), `drainEvents()` (waveStart / waveClear / kill / damage
   with `source` / pickup / bossPhase / gameOver).
+- Renderer checks: `control.castBossPower(name)` (any boss power, now),
+  `control.holdSpawns()`, `spawnFoe(type, x, y, { windup,
+  hurt })`, `foes({ clear })` and `freeze(on)` (pauses GameScene, which is still
+  drawn) stage a still picture.
 - `?seed=<int>` seeds `Math.random` before Phaser boots (`src/testing/seededRandom.js`).
-- `?renderer=canvas` forces the Canvas renderer (to check WebGL-free fallbacks).
+- `?renderer=canvas` / `?renderer=webgl` force that renderer and skip the GPU
+  probe; without them the game picks Canvas when there is no real GPU
+  (`src/rendererChoice.js`). `E2E_RENDERER=webgl` adds the parameter to a whole
+  e2e run.
+  Canvas ignores tints by itself; `src/canvasTint.js` draws them from cached
+  pre-tinted frames and `e2e/canvasTint.spec.js` checks the pixels.
+- `?quality=low|high|auto` (also without `e2e=1`) overrides the quality setting.
+  With `?e2e=1&fps=…` Auto never measures frame times; Canvas is still low.
+- `?fps=30` caps the game loop for lighter browser tests (e2e and the UI crawl
+  use it; performance measurements and seeded bot runs do not).
 - `?renderer=headless` boots Phaser HEADLESS (logic only) for faster stats runs;
   `IntroScene` and `GameScene` skip renderer-only work (blend mode, generated
   textures) when `game.renderer` is null.
 - Runs go faster than real time by driving Playwright's fake clock
   (`page.clock.install()` + `runFor(ms)`); see `e2e/harness.spec.js`. The suite runs daily via
-`.github/workflows/e2e-daily.yml` (06:00 UTC cron) and opens/updates a GitHub issue
-on failure. Note: the Intro screen is left by **clicking the canvas** (its
+`.github/workflows/e2e-daily.yml` (06:00 UTC cron) twice, with the default renderer
+(Canvas on GitHub's GPU-less runners) and with forced WebGL, and opens/updates one
+GitHub issue unless both pass. Note: the Intro screen is left by **clicking the canvas** (its
 `pointerdown` handler) once `IntroScene` is active — Playwright key events only reach
 Phaser after the canvas has been focused by that first click.
 
@@ -141,11 +158,23 @@ Phaser after the canvas has been focused by that first click.
 | Dev cheat console | `` ` `` (dev builds only, §6.17) |
 
 On touch devices (phones/tablets) the game auto-switches to on-screen **twin-stick**
-controls: left stick moves, right stick aims and auto-fires, plus dash, pause, and
+controls (AF-0194, floating sticks): touching the left half moves, touching the right half
+aims and auto-fires while held. The stick base is placed where the thumb lands, vectors
+are measured from it, and the base follows the thumb past the radius (`CFG.touch.dragFollow`).
+Sizes are CSS px in `CFG.touch` (stick radius 60, deadzone, rest-hint alpha, button radii)
+scaled by `touchScaleFor(displayHeight)` = clamp(600 / displayed canvas height, 1, `scaleMax`),
+so the stick is about 90 logical px / 60 CSS px on a phone. Faint rest hints mark the
+natural thumb spots (bottom corners) and, with the buttons and MENU rect, are the zones
+`isOccluded` keeps pickups out of. A button tap never starts a stick and a stick drag over a
+button presses nothing. Plus dash, pause, and
 a weapon-switch (SW) button that shows only with a two-weapon loadout. The game is landscape-only there — a "rotate your device"
 overlay shows and the game loop sleeps while held in portrait. Desktop/web is
 unchanged. Touch mode is auto-detected (`pointer: coarse`) and overridable in
-`SettingsScene` (Auto / On / Off, persisted as `Save.settings.touchControls`).
+`SettingsScene` (Auto / On / Off, persisted as `Save.settings.touchControls`);
+the value is latched at boot (`lockTouchModeAtBoot()`), so a change applies on reload.
+In touch mode a live run (not tutorial or demo) auto-pauses when the device turns to
+portrait (`orientation-portrait` on `game.events`) or the game is hidden (Phaser
+`HIDDEN`), so combo, shield and temp-mod timers freeze; the player taps RESUME.
 See `src/input/touchMode.js`, `src/input/touchControls.js`, and
 `src/input/orientationLock.js`.
 
@@ -171,7 +200,7 @@ arena-fight/
 ├── .github/workflows/        # deploy.yml, pr-build.yml, e2e-daily.yml
 ├── e2e/                      # Playwright specs (smoke, navigation, gameplay, persistence) + fixtures
 ├── test/                     # Vitest unit tests (achievements, catalog, config, save, viewport, …)
-├── public/assets/            # intro, music, sounds, player (+skins, weapons), enemies (+boss), backgrounds, achievements, store icons
+├── public/assets/            # intro, music, sounds, player (+skins, weapons), enemies (+boss), backgrounds, achievements, store icons, ui (button frames)
 └── src/
     ├── main.js               # Phaser.Game config; registers scenes; installs viewport, orientation lock, test hooks
     ├── assetPath.js          # prefixes public asset paths with Vite's base URL
@@ -183,12 +212,17 @@ arena-fight/
     ├── achievements.js       # tiered/boolean achievement definitions + evaluators
     ├── audio.js              # music manager (normal/boss tracks) + SFX map, playSfx
     ├── backgrounds.js        # selectable arena backgrounds + BOSS_BACKGROUND
+    ├── bossStats.js          # bossMaxHp(tier), shared by GameScene and MonstersScene
     ├── tutorial.js           # TUTORIAL_SCRIPT + TutorialController
     ├── viewport.js           # responsive scale strategy + fullscreen
     ├── testHooks.js          # window.__arena (only with ?e2e=1)
+    ├── canvasTint.js         # tint support for the Canvas renderer (cached pre-tinted frames)
+    ├── buttonFrames.js       # pixel-art frames for the menu and pause buttons (cached textures)
+    ├── rendererChoice.js     # Canvas without a real GPU, else Phaser.AUTO
+    ├── quality.js            # low-quality mode: Auto/High/Low, ?quality=, slow-frame detection
     ├── input/
     │   ├── touchMode.js      # resolves touch mode (auto/on/off)
-    │   ├── touchControls.js  # on-screen twin-stick + buttons
+    │   ├── touchControls.js  # floating twin sticks + buttons (CFG.touch)
     │   └── orientationLock.js# portrait "rotate device" overlay
     └── scenes/
         ├── IntroScene.js     # splash; tap/Enter → MainMenuScene
@@ -196,7 +230,7 @@ arena-fight/
         ├── GameScene.js      # ~5,300 lines: gameplay, bosses, tutorial, demo sandbox, HUD, pause
         ├── StoreScene.js     # buy weapons / equipment / skins
         ├── LoadoutScene.js   # 2 weapons + 2 mods + skin
-        ├── SettingsScene.js  # background, audio, touch mode, fullscreen
+        ├── SettingsScene.js  # background, audio, touch mode, fullscreen, quality
         ├── MonstersScene.js  # bestiary + per-enemy demo
         ├── AchievementsScene.js # tabbed badge gallery
         └── sceneUtils.js     # coverBackground, touch buttons, badge helpers
@@ -232,7 +266,7 @@ IntroScene ──tap/Enter──▶ MainMenuScene ◀─────────
 ```
 
 Notes:
-- On death, `GameScene.endGame()` calls `finalizeRun()` (records the run + achievements) immediately, then after 400ms `scene.start('MainMenuScene', { gameOver: true, score, wave, coinsEarned, walletSaved, summary, newAchievements })`.
+- On death, `GameScene.endGame()` calls `finalizeRun()` (records the run + achievements) immediately, then after 400ms `scene.start('MainMenuScene', { gameOver: true, score, wave, coinsEarned, walletSaved, summary, newAchievements, cause })`.
 - `MainMenuScene` keeps that payload as `gameOverData` and forwards it (plus `returnScene`, `startWave`) to Store/Loadout/Achievements so returning re-renders the game-over view. Nothing is persisted on re-entry, so there is no double-credit risk.
 - `LoadoutScene` saves the loadout on every change (`cycle()` → `Save.setLoadout`), so `B`/`Esc`/BACK and resize restarts keep the picks; `Enter` then starts `GameScene` with `{ tutorial: false, startWave }`.
 - `GameScene.create(data)` reads the loadout (`computeRuntime`) and `data.startWave` / `data.tutorial` / `data.demo`.
@@ -285,7 +319,7 @@ All inside `GameScene.js` unless noted.
 ### 6.1 Player movement
 
 - Visual: a directional sprite (8 directions × 6 poses, key `player-<dir>-<pose>` or the equipped skin's `player-skin-<id>-<dir>-<pose>` via `playerFrameKey()`), plus a held-weapon overlay (`player.barrel`). Pose/facing updated in `updatePlayerVisuals()`.
-- Physics: Arcade body sized by `PLAYER_HITBOX` (18x26, centred on the drawn character per the opaque-pixel centroid, AF-0112; check with `node scripts/probe/player-hitbox.mjs`), collides with world bounds (`arenaW × arenaH`).
+- Physics: Arcade body sized by `PLAYER_HITBOX` (18x26, centred on the drawn character per the opaque-pixel centroid, AF-0112; check with `node scripts/probe/player-hitbox.mjs`), collides with a player-only bounds rectangle (`body.setBoundsRectangle`): the arena inset per side by `PLAYER_BOUNDS_INSET` (from `PLAYER_ART_MARGIN`, the tightest opaque margin across all skins × `PLAYER_BODY_SCALE`) so the drawn character never leaves the canvas (AF-0191); `handleResize` resizes it and clamps the player back inside.
 - Movement: `handleMovementAndDash(time)` reads WASD/ZQSD/arrows (or the touch stick), normalizes diagonals, multiplies by `runtime.playerSpeed`.
 - Dash (`tryDash`): on `Space` when `time >= dashReadyAt`; direction = movement intent or aim if idle; sets `dashEndsAt`, `dashReadyAt` (`runtime.dashCooldownMs`), `invulnerableUntil = dashEndsAt`; velocity = `dashDir × runtime.dashSpeed` for `CFG.player.dashDurationMs`.
 
@@ -294,7 +328,7 @@ All inside `GameScene.js` unless noted.
 - `updateAim()` sets `this.aimAngle` toward the pointer (or right stick); the held weapon art (`weapon-held-<id>`, fallback `player-rifle`) rotates and flips when aiming left. Desktop uses a custom reticle cursor in the arena.
 - `handleFire(time)` is gated by `player.nextFireAt`:
   - **Burst** (`fire.burst`): salvo state machine (`burstShotsRemaining`, `burstNextAt`), then `cooldownMs`.
-  - **Hitscan** (`bulletMods.hitscan`, Sniper): `fireLaser()` damages every enemy whose body intersects the aim line across the arena (`bulletMods.damage`), drawing a fading blue beam.
+  - **Hitscan** (`bulletMods.hitscan`, Sniper): `fireLaser()` damages every enemy whose body intersects the aim line across the arena (`bulletMods.damage`), drawing a fading blue beam. Each laser counts as one `runStats.shotsFired` and, if any target took damage, one `shotsHit` (piercing counts once; demo excluded). These per-run counters feed the game-over "Accuracy" line and the Sharpshooter achievement (80%+ over 50+ shots, bullets and lasers blended); they are not persisted.
   - **Normal**: fire every angle in `fire.angles`, then `nextFireAt = time + rateMs × runtime.fireRateMult`.
 - `switchWeapon()` (key `C` / touch) toggles between `loadout.weapons[0..1]`; firing is blocked for `CFG.player.weaponSwapDelayMs`.
 - Clicking while a boomerang is out recalls it (`recallBoomerangs`, desktop only).
@@ -388,7 +422,8 @@ The HUD's top-right "N left" bar tracks wave progress (hidden on boss waves).
 
 - `endGame()`: `gameOver = true`, cancel slow-mo, `exitBossMusic` + `exitBossBackground`, cancel boss action, `lose` SFX + death pose, pause physics, despawn pickups, end shield, `finalizeRun()`.
 - `finalizeRun()`: `buildRunSummary()` (wave, score, coins, duration, kills by type, bosses, longest combo, shots fired/hit, boss no-hit) → `Save.recordRun(...)` (stats only) → `evaluateAchievements` → `Save.unlockAchievements(new)`. The one persisted-state achievement (Arsenal) is also evaluated in `StoreScene` right after a weapon purchase (`evaluateStoreUnlocks`, no run ctx, so run-only ids cannot fire); the Store flashes the unlock in its hint line for 2.5 s.
-- After 400ms → `MainMenuScene` with `{ gameOver: true, score, wave, coinsEarned, walletSaved, summary, newAchievements }`. `MainMenuScene.createGameOverDetails` renders the results, the checkpoint line ("You'll continue from Wave N"), and the grey→colour badge reveal; its first button reads RETRY (or CONTINUE/NEW GAME when a checkpoint exists).
+- After 400ms → `MainMenuScene` with `{ gameOver: true, score, wave, coinsEarned, walletSaved, summary, newAchievements, cause }`. `MainMenuScene.createGameOverDetails` renders the results, a "Killed by: <label>" subtitle (`src/deathCause.js` `deathCauseLabel(cause)`, from `lastDamageSource`; unknown/test sources keep "run ended"), the checkpoint line ("You'll continue from Wave N"), and the grey→colour badge reveal; its first button reads RETRY (or CONTINUE/NEW GAME when a checkpoint exists).
+- **Summary plates:** the game-over details, the footer lines and the idle menu's BEST block sit on code-drawn dark plates (`COLUMN` in `MainMenuScene.js`; depth -10, above the backdrop dim at -15, below text and badges). Plates are sized from the laid-out content and end left of the menu selection caret. With the larger touch text, rows flow from real text heights and the footer takes two rows instead of three. Touch canvases narrower than `COLUMN.largeTextMinWidth` (880 logical px; a 480x320 phone is 900) keep the desktop layout and font sizes, and the badge row shrinks (`layoutBadges`, below 28 px only when needed) to stay above the footer. Below 720 logical px the column stops narrowing and runs under the buttons. `e2e/menuPlate.spec.js` checks containment and font sizes.
 - Leaving mid-run via the pause menu's QUIT (`exitToMainMenu`) also records the run (skipped in tutorial/demo).
 
 ### 6.12 Store
@@ -399,6 +434,8 @@ The HUD's top-right "N left" bar tracks wave progress (hidden on boss waves).
 - `↑/↓` select, `Enter` buys immediately (`Save.buyWeapon`/`buyMod`) with `purchase`/`purchaseFail` SFX; on touch a row tap opens a BUY/CANCEL confirm (`pendingBuy`, `Y`/`Enter` / `N`/`Esc`). `B`/`Esc` returns to `data.returnScene` (MainMenu). `R` → reset-save confirm (`Y` wipes).
 
 **Skins tab** (`src/skins.js`): flat list sorted cheapest → most expensive, each row with the skin's `south-idle` thumbnail (`skinThumb()`), name, price and a badge: `[EQUIPPED]`, `[EQUIP]` (owned → `Save.equipSkin`), `[BUY]` (`Save.buySkin` + auto-equip), `[NEED ¢X]`. The default "Recruit" skin is free and always owned.
+
+**Backdrop** (Store and Loadout): the arena picked in Settings, cover-fit under a black dim (`CFG.menu.arenaDim` 0.5), with the content on dark plates (`addPlate` in `sceneUtils.js`, also used by `MainMenuScene`'s summary column). Everything is built once per scene start (`preloadArenaBackdrop` / `addArenaBackdrop`, then each scene's `addPlates`). Store: a header bar across the canvas and one panel for tabs, list and detail (its description wraps at 820 px at most, so it stays on the panel). Loadout: header, slots and footer hint. The plates are `CFG.menu.arenaPlateAlpha` 0.97 opaque because the dimmest text (`#666`, epic `#ab47bc`) needs a backdrop no lighter than `#1a1a1a`, so new text must sit on a plate. If the arena image fails to load, neither is drawn and the flat `#1a1a1a` game background shows. `e2e/menuBackdrop.spec.js` checks this.
 
 ### 6.13 Loadout
 
@@ -413,7 +450,7 @@ The HUD's top-right "N left" bar tracks wave progress (hidden on boss waves).
 
 - `get()` (lazy load + migrate + deep-merge defaults), `set(updater)` (function or object; writes the whole JSON).
 - Economy: `addToWallet`, `buyWeapon`, `buyMod`, `buySkin`, `equipSkin`, `setLoadout(weapons, mods, skin)`.
-- Settings: `setBackground`, `setMusicEnabled`, `setMusicVolume`, `setSfxEnabled`, `setSfxVolume`, `setTouchControls`, `setFullscreen`.
+- Settings: `setBackground`, `setMusicEnabled`, `setMusicVolume`, `setSfxEnabled`, `setSfxVolume`, `setTouchControls`, `setFullscreen`, `setQuality`.
 - Progress: `recordRun({ wave, score, coinsEarned, persistCoins = true, longestCombo, kills, bosses })` (updates stats; adds coins only if `persistCoins`), `unlockAchievements(ids)`, `markTutorialSeen` / `resetTutorial`, `getCheckpointWave` / `setCheckpointWave` (monotonic, boss-wave-validated, capped at `CFG.boss.finalWave`) / `resetCheckpoint`, `reset()`.
 
 Storage key `arenaFight.save.v1`; pre-migration backup `arenaFight.save.backup`.
@@ -422,16 +459,16 @@ Storage key `arenaFight.save.v1`; pre-migration backup `arenaFight.save.backup`.
 
 Built in `createHUD()`, positioned in `layoutHud()` (reflows on resize), refreshed by `updateHUD(time)` each frame.
 
-- Top-left: HP heart pips (`renderHpPips`, `CFG.hud.hpPips`; shifted right on touch for the MENU button) and `Score: N`. **Touch HUD scale:** `GameScene.hudScale = hudScaleFor(touchMode, scale.displaySize.height)` (`src/viewport.js`) is `clamp(600 / displayedCanvasHeight, 1, CFG.hud.touchScaleMax)` (cap 1.6) on touch and exactly 1 on desktop. It scales only the HP pips (size/gap), shield/gift status lines + shield icon, and the "N left" counter (its bar moves down to stay clear); score/wave/combo/coins/boss bar keep their size. Recomputed in `handleResize` (`updateHudScale`/`applyHudScale`), which also rebuilds the pip row. **Touch menu text scale:** `menuFontScale(touch, displayHeight)` (`src/viewport.js`, cap `CFG.menu.touchFontScaleMax` = 1.3, exactly 1 off touch) boosts the <=15px text in `StoreScene` and `MonstersScene` only (via `sceneMenuScale`/`menuFont` in `sceneUtils.js`, read once in `create()`; both scenes restart on resize so it is recomputed, never compounded). Monster card names step down to fit the card; the detail text shrink loop works in scaled sizes. Below them: shield icon + text, gift (temp mod) icon + countdown.
+- Top-left: HP heart pips (`renderHpPips`, `CFG.hud.hpPips`; shifted right on touch for the MENU button) and `Score: N`. **Touch HUD scale:** `GameScene.hudScale = hudScaleFor(touchMode, scale.displaySize.height)` (`src/viewport.js`) is `clamp(600 / displayedCanvasHeight, 1, CFG.hud.touchScaleMax)` (cap 1.6) on touch and exactly 1 on desktop. It scales only the HP pips (size/gap), shield/gift status lines + shield icon, and the "N left" counter (its bar moves down to stay clear); score/wave/combo/coins/boss bar keep their size. Recomputed in `handleResize` (`updateHudScale`/`applyHudScale`), which also rebuilds the pip row. **Touch menu text scale:** `menuFontScale(touch, displayHeight)` (`src/viewport.js`, cap `CFG.menu.touchFontScaleMax` = 1.3, exactly 1 off touch) boosts the <=15px text in `StoreScene` and `MonstersScene`, and the <=16px game-over and BEST text in `MainMenuScene` (via `sceneMenuScale`/`menuFont` in `sceneUtils.js`, read once in `create()`; these scenes restart on resize so it is recomputed, never compounded). Monster card names step down to fit the card; the detail text shrink loop works in scaled sizes. Below them: shield icon + text, gift (temp mod) icon + countdown.
 - Top-right: `Wave: N`, `Combo: xN`, then the "N left" wave-progress bar (`CFG.hud.waveProgress`).
-- Top-center: `¢ N` (coins this run); boss HP/shield bar + name + phase pips during boss waves (`CFG.boss.bar`).
+- Top-center: `¢ N` (coins this run; bold with a dark outline, `CFG.hud.coins`); boss HP/shield bar + name + phase pips during boss waves (`CFG.boss.bar`).
 - Bottom: dash cooldown text; bottom-left loadout icons (weapons + mods, active weapon highlighted) and weapon name (`[C swap]` when two are equipped).
 - Also: pause menu (§6.16), cheat console (§6.17), wave banner, touch MENU button.
 
 ### 6.16 Pause
 
-- `togglePause()` toggles `this.paused`, `physics.pause()/resume()`, `time.paused`, and the pause menu (`setPauseMenuVisible`). `update()` and `onPointerDown()` ignore input while paused. All timers freeze.
-- **Pause menu** (`buildPauseMenu()`, `layoutPauseMenu()`): dimmed backdrop (depth `CFG.pause.depth` 1400) with **RESUME**, **RESTART RUN** (`restartRun()` → `leaveRun('GameScene')`, a fresh `GameScene` at the same start wave), **SETTINGS** (inline MUSIC / SOUND toggles + ‹ BACK), **QUIT TO MENU** (`exitToMainMenu()` → `leaveRun('MainMenuScene')`). Both exits go through the once-only `leaveRun()` (guarded by `leaving`/`gameOver`), which records the run via `finalizeRun()` (stats + achievements; none for tutorial/demo). Achievements unlocked this way are persisted but skip the game-over reveal. Keyboard (arrows/`W`/`S` + `Enter`/`Space`), mouse, and touch. `P`/`Esc` resume (or back out of the settings sub-panel). Tuning in `CFG.pause`.
+- `togglePause()` toggles `this.paused`, `physics.pause()/resume()`, `time.paused`, `tweens.pauseAll()/resumeAll()` (so wave/boss banners and telegraph fills freeze with the clock; `openCheat`/`closeCheat` and `leaveRun` follow the same flags), and the pause menu (`setPauseMenuVisible`). `update()` and `onPointerDown()` ignore input while paused. All timers and tweens freeze.
+- **Pause menu** (`buildPauseMenu()`, `layoutPauseMenu()`): dimmed backdrop (depth `CFG.pause.depth` 1400) with **RESUME**, **RESTART RUN** (`restartRun()` → `leaveRun('GameScene')`, a fresh `GameScene` at the same start wave), **SETTINGS** (inline MUSIC / SOUND toggles + ‹ BACK), **QUIT TO MENU** (`exitToMainMenu()` → `leaveRun('MainMenuScene')`). Both exits go through the once-only `leaveRun()` (guarded by `leaving`/`gameOver`), which records the run via `finalizeRun()` (stats + achievements; none for tutorial/demo). Achievements unlocked this way are persisted but skip the game-over reveal. Keyboard (arrows/`W`/`S`, or `Z`/`S` on AZERTY, + `Enter`/`Space`), mouse, and touch. `P`/`Esc` resume (or back out of the settings sub-panel). Tuning in `CFG.pause`.
 - The cheat console hides the overlay while open and restores it if the game was already paused (`preCheatPaused`).
 
 ### 6.17 Dev-only cheat console: jump to wave / add coins (backtick)
@@ -451,15 +488,15 @@ With Phoenix equipped, `phoenixCharges` starts at 1. On a lethal hit (`onPlayerH
 Large, multi-phase bosses appear on every boss wave (`CFG.boss.everyNWaves`, default 10 → waves 10, 20, 30, …). Each boss wave runs a different **archetype** with its own colours, weak-point counts, and move set; the final boss (**The Annihilator**) is at `CFG.boss.finalWave` (100). All tuning is in `CFG.boss`.
 
 - **Wave flow:** `startBossWave(n)` shows a harmless shadow telegraph (`shadowMs`, `bossSpawning` holds the wave), then creates the boss (`createBoss(tier)`); it also calls `enterBossMusic` and `enterBossBackground`. No edge spawns happen; only variants whose `phasePowers` include `'summon'` (Warden, Voidcaller, Annihilator) spawn adds, and the other bosses use their own powers. `tier = floor(n / everyNWaves)`. The wave advances only when the boss and adds are dead (the boss is a normal member of `this.enemies`).
-- **Variants & scaling:** `CFG.boss.variants[]` holds 10 archetypes (Warden, Juggernaut, Hexweaver, Bombardier, Phantom, Overlord, Tempest, Colossus, Voidcaller, Annihilator); `bossVariant(tier)` clamps, so tiers past 10 repeat the final boss. Each variant defines `id`, `name`, palette (`body`/`accent`/`core`/`proj`), `weakPointsByPhase`, and `phasePowers`. HP (`baseHp 90` + `hpPerTier 75`), shield (`45` + `30`/tier), cadence (`bossCadence`), projectile speed, move and orbit speed all scale with tier.
+- **Variants & scaling:** `CFG.boss.variants[]` holds 10 archetypes (Warden, Juggernaut, Hexweaver, Bombardier, Phantom, Overlord, Tempest, Colossus, Voidcaller, Annihilator); `bossVariant(tier)` clamps, so tiers past 10 repeat the final boss. Each variant defines `id`, `name`, palette (`body`/`accent`/`core`/`proj`), `weakPointsByPhase`, and `phasePowers`. HP (`baseHp 90` + `hpPerTier 75`, computed by `bossMaxHp(tier)` in `src/bossStats.js`, shared with the Monsters screen), shield (`45` + `30`/tier), cadence (`bossCadence`), projectile speed, move and orbit speed all scale with tier.
 - **Rendering:** all ten variants have 256×256 sprite sets registered in `BOSS_SPRITES` (21–31 frames: eight directional idles, four movement frames, telegraph/release power pairs, enrage, four death frames). `GameScene` preserves world-space collision size while scaling sprites, delays art-backed powers through their telegraphs, and blocks additional casts until the pending release fires. A palette-tinted `Arc` remains the fallback for any variant without art. Shield rings and orbiting weak points are code-drawn overlays.
 - **Hexweaver phase 2:** `mirrorClones` summons two one-hit Rune Prowlers (`RUNE_PROWLER_SPRITES`, eight player-facing frames, 26px collision radius).
 - **Damage model (`damageBoss`):** a hit within a weak point's `hitRadius` always damages HP (×`weakPoint.damageMult` 2.5), bypassing the shield. Otherwise, if `shieldUp`, the hit chips the shield (shatters at 0); once down, hits damage HP. The shield is restored each new phase. Piercing bullets are throttled per-bullet (`pierceHitCooldownMs`).
 - **Phases (3):** `bossTryPhaseChange` advances at 66% / 33%: restore shield, idle `transitionMs`, reconfigure weak points, `resetBossPowerTimers`, flash/shake, `bossPhase` SFX.
 - **Powers (`updateBoss` → `castBossPower`):** each power in the variant's current-phase list runs on its own scaled cooldown (`bossPowerCooldown`). Library (`CFG.boss.powers`): `summon`, `barrage`, `spiral`, `aimedVolley`, `charge` (→ `bossSlam` shockwave), `nova`, `beamSweep`, `mirrorClones`, `gravityWell`, `dotField`, `missiles` (Overlord homing missiles, sprite `overlord_missile.png`), `shieldSlam`.
-- **Wave-gated summons:** `bossSummonPool(wave)` returns only enemy types whose `appearFromWave` is **strictly below** the boss's wave (a wave-10 boss can only summon swarmers).
+- **Wave-gated summons:** `bossSummonPool(wave)` returns only enemy types whose `appearFromWave` is **strictly below** the boss's wave (a wave-10 boss can only summon swarmers). The pool is a fixed candidate list in `bossSummonPool`, not derived from `ENEMY_TYPE_ORDER`, so `healer`, `summoner` and `egg` are never summoned.
 - **Contact:** `onPlayerHitEnemy` never destroys the boss.
-- **Death:** `damageEnemy → killBoss → onEnemyKilled('boss')`: `bossDefeat` SFX, `payBossReward` (big coin), `bossDeathBurst` + death frames, bullet-time slow-mo (`CFG.bulletTime`), `clearBossAdds`, **`Save.setCheckpointWave(this.wave)`** (only on a genuine kill), then `teardownBossState()` (exit boss music/background, clear effects, hide bar). `jumpToWave` and `endGame` tear down without setting the checkpoint.
+- **Death:** `damageEnemy → killBoss → onEnemyKilled('boss')`: `bossDefeat` SFX, `payBossReward` (big coin), `bossDeathBurst` + death frames, bullet-time slow-mo (`CFG.bulletTime`), `clearBossAdds`, `clearBossProjectiles` (destroys every in-flight `enemyProjectiles` bullet, or only `sourceType === 'boss'` when `CFG.boss.clearAddsOnBossDeath` is false; boss-kill branch only, so `jumpToWave`/`endGame` leave bullets alone), **`Save.setCheckpointWave(this.wave)`** (only on a genuine kill), then `teardownBossState()` (exit boss music/background, clear effects, hide bar). `jumpToWave` and `endGame` tear down without setting the checkpoint.
 
 The boss is **not** in `ENEMY_TYPE_ORDER`; it is only created by `startBossWave()`. The bestiary shows real south-facing portraits for all ten bosses.
 
@@ -515,7 +552,7 @@ Behavior notes:
 | ID | Name | Tier | Price | Effect |
 |---|---|---|---|---|
 | `quick-draw` | Quick Draw | common | 600 | `fireRateMult *= 0.9` |
-| `pocket-wallet` | Pocket Wallet | common | 900 | `coinDropMult *= 1.2` |
+| `pocket-wallet` | Pocket Wallet | common | 900 | `coinDropMult *= 1.2` (kill and wave-clear coins; not the boss reward coin) |
 | `stride` | Stride | common | 650 | `moveSpeedMult *= 1.1` |
 | `steel-plate` | Steel Plate | uncommon | 1500 | `maxHpDelta += 1` |
 | `rocket-boots` | Rocket Boots | uncommon | 1400 | `dashSpeedMult *= 1.35` (dash faster/farther) |
@@ -523,8 +560,8 @@ Behavior notes:
 | `extra-dash` | Extra Dash | rare | 3600 | `dashCooldownMult *= 0.5` (800→400ms) |
 | `eagle-eye` | Eagle Eye | epic | 6800 | bullet speed and lifetime ×1.25 (Shotgun/Beam: speed only, fixed lifetime; no effect on Sniper) |
 | `glass-cannon` | Glass Cannon | epic | 8000 | −1 max HP, `fireRateMult *= 1/1.4` |
-| `lucky-charm` | Lucky Charm | legendary | 15000 | `luckyChance = 0.3` (double kill and wave-clear coins), `giftRateMult *= 0.9` |
-| `phoenix` | Phoenix | legendary | 18000 | `phoenixCharges += 1` (revive + blast + shield) |
+| `lucky-charm` | Lucky Charm | legendary | 15000 | `luckyChance = 0.3` (double kill and wave-clear coins, not the boss reward), `giftRateMult *= 0.9` |
+| `phoenix` | Phoenix | legendary | 18000 | `phoenixCharges += 1` (revive at 1 HP + blast + shield for 20s or 5 hits) |
 
 Mods on the same field stack multiplicatively; the loadout disallows the same mod twice. `magnetRangeMult` remains in the context but no mod uses it now.
 
@@ -547,7 +584,7 @@ Mods on the same field stack multiplicatively; the loadout disallows the same mo
 | `enemy` (swarmer) | `speed 60`, `hp 1`, `radius 12`, `contactDamage 1` |
 | Enemy types | `tank`, `firecaster`, `splitter`, `bomber`, `egg`, `slime`, `healer`, `summoner`, `dasher`, `shielded`, `teleporter`, `sniper` — each with `hp`, `radius`, `speed`, `appearFromWave`, `spawnRatio`, `maxAlive` plus type-specific timings (see §6.6) |
 | `enemyFireball` | `speed 230`, `damage 1`, `lifetimeMs 2600` |
-| `boss` | `everyNWaves 10`, `finalWave 100`, `radius 46`/`hitRadius 66`, `shadowMs 1500`, `introMs 1200`, `transitionMs 700`, `baseHp 90`+`hpPerTier 75`, `baseShield 45`+`shieldPerTier 30`, cadence/proj/move/orbit per-tier scaling, `phaseThresholds [0.66, 0.33]`, `weakPoint` (`damageMult 2.5`), `powers{…}`, `reward {baseCoins 350, coinsPerTier 100}`, `bar`, `variants[10]` |
+| `boss` | `everyNWaves 10`, `finalWave 100`, `radius 46`/`hitRadius 66`, `shadowMs 1500`, `introMs 1200`, `transitionMs 700`, `baseHp 90`+`hpPerTier 75`, `baseShield 45`+`shieldPerTier 30`, cadence/proj/move/orbit per-tier scaling, `phaseThresholds [0.66, 0.33]`, `weakPoint` (`damageMult 2.5`), `powers{…}`, `reward {baseCoins 350, coinsPerTier 100}`, `bar` (`width 560` is a cap: `GameScene.bossBarWidth(w)` shrinks it to `w - 2 * (sideClearance 112 + 3)` on narrow canvases so it clears MENU and Combo / "N left"), `variants[10]` |
 | `waves` | `baseCount 5`, `growthPerWave 3`, `spawnIntervalMs 600`, `interWaveDelayMs 1500`, `enemySpeedGrowth 4`, `speedCapWave 15` |
 | `combo` | `resetMs 2500`, `maxMultiplier 50`, `effectScaleCap 8`, `scorePerKillBase 100` |
 | `bulletTime` | `scale 0.3`, `durationMs 1000` (boss-kill slow-mo) |
@@ -575,7 +612,7 @@ Storage key: `arenaFight.save.v1`. Example value:
   "loadout": { "weapon": "spread", "weapons": ["spread", null], "mods": ["quick-draw", null], "skin": "ninja" },
   "settings": {
     "backgroundId": "meadow", "musicEnabled": true, "musicVolume": 0.55,
-    "sfxEnabled": true, "sfxVolume": 0.75, "touchControls": "auto", "fullscreen": null
+    "sfxEnabled": true, "sfxVolume": 0.75, "touchControls": "auto", "fullscreen": null, "quality": "auto"
   },
   "stats": {
     "runsPlayed": 12, "bestWave": 18, "bestScore": 8400, "totalCoinsEarned": 4321,
@@ -593,7 +630,7 @@ Defaults on first launch: `wallet 0`, `ownedWeapons ['pistol']`, `ownedMods []`,
 - `tutorialSeen` — set when the tutorial starts (§6.20).
 - `progress.checkpointWave` — highest boss wave cleared (0 = none); CONTINUE starts at `checkpointWave + 1`. Set only on a confirmed boss kill; monotonic, boss-wave-validated, capped at `CFG.boss.finalWave`.
 - `ownedSkins` / `loadout.skin` — cosmetic skins (`'default'` always owned).
-- `settings` — background, music/SFX on+volume, touch mode, fullscreen preference.
+- `settings` — background, music/SFX on+volume, touch mode, fullscreen preference, quality.
 
 Migrations (`MIGRATIONS`, keyed by source version): `v1 → v2` two-slot `weapons` array; `v2 → v3` adds `progress`; `v3 → v4` remaps flat achievement ids to tiers (recomputed from stats); `v4 → v5` backfills skins; `v5 → v6` turns the old stored `fullscreen: false` default into `null` (device default; explicit `true` kept). `CURRENT_VERSION` is **6**.
 
@@ -613,7 +650,7 @@ Cross-tab: `Save` refreshes its cache on `storage` events for the save key, adop
 - `MainMenuScene` → `GameScene`: `{ tutorial, startWave }` (CONTINUE: `checkpointWave + 1`; START/RETRY/NEW GAME: `1`; TUTORIAL: `{ tutorial: true }`).
 - `MainMenuScene` → `StoreScene` / `LoadoutScene` / `AchievementsScene`: `{ returnScene: 'MainMenuScene', startWave, ...gameOverData }`; their Back calls `scene.start(data.returnScene, data)`, restoring the game-over view.
 - `LoadoutScene` → `GameScene`: `{ tutorial: false, startWave }`.
-- `GameScene` → `MainMenuScene` (death): `{ gameOver: true, score, wave, coinsEarned, walletSaved, summary, newAchievements }`; (pause QUIT / tutorial exit): no data.
+- `GameScene` → `MainMenuScene` (death): `{ gameOver: true, score, wave, coinsEarned, walletSaved, summary, newAchievements, cause }`; (pause QUIT / tutorial exit): no data.
 - `MonstersScene` → `GameScene`: `{ demo: true, demoEnemyId, returnScene: 'MonstersScene' }`.
 - `SettingsScene` / `MonstersScene` → `MainMenuScene`: no data.
 
@@ -631,9 +668,9 @@ Coins are added to the wallet live during play, and `finalizeRun()` records the 
 - **Touch settings apply on reload.** Scale mode, multitouch pointer count, and the orientation lock are boot-time decisions; changing the touch-controls mode takes effect on the next reload.
 - **The store catalog is hard-coded** in `catalog.js`. No external content.
 - **Lucky Charm's double-drop** doubles the *count* of 1¢ coin objects spawned (more visual chaos). It also applies to the wave-clear bonus (`payWaveClearBonus`), which is credited straight to the wallet (no coin objects) with its own `luckyChance` roll.
-- **`magnetRangeMult` is unused** since Magnet Boots became Rocket Boots; `CFG.player.fireRateMs` is likewise a legacy value.
+- **`magnetRangeMult` is always 1** (no mod changes it since Magnet Boots became Rocket Boots) but is still multiplied into the magnet radius; `CFG.player.fireRateMs` and `CFG.firecaster.preferredRange` are legacy values nothing reads (firecaster AI uses only `minRange`/`maxRange`).
 - **Glass Cannon + Steel Plate** net to `maxHp 3`; deltas are additive so order doesn't matter. Max HP is clamped to ≥ 1.
-- **Menu scenes restart on resize** (only `GameScene` reflows live).
+- **Menu scenes restart on resize** (only `GameScene` reflows live). Store and Loadout carry their tab/selection and slot cursor through the restart via a one-shot `resumeUi` key (`src/scenes/resizeState.js`); a fresh entry opens at the defaults and confirm prompts are dropped.
 - **`GameScene.js` is ~5,300 lines** and hosts gameplay, bosses, tutorial, demo, HUD and pause; read it with grep + line ranges.
 
 ---
@@ -658,7 +695,7 @@ Coins are added to the wallet live during play, and `finalizeRun()` records the 
 1. Add a `CFG.<type>` block with `hp`, `radius`, `speed`, `contactDamage`, `appearFromWave`, `spawnRatio`, `maxAlive`, and any timings.
 2. Add `createX(x, y)` (usually via `createEnemySprite`) and an `updateX(...)` branch in `updateEnemies`; add the case to `createEnemyByType`.
 3. Insert the type into `ENEMY_TYPE_ORDER` (rarer/later types first).
-4. Register sprites in `ENEMY_SPRITES`, a bestiary entry in `ENEMY_BESTIARY`, and a `CFG.kill.shardColors` tint. Boss summons pick it up via `appearFromWave`.
+4. Register sprites in `ENEMY_SPRITES`, a bestiary entry in `ENEMY_BESTIARY`, and a `CFG.kill.shardColors` tint. It is not boss-summonable via `appearFromWave` alone: add it to the `candidates` list in `GameScene.bossSummonPool` if bosses should summon it.
 
 ### 12.4 Add a new pickup type
 
@@ -682,7 +719,7 @@ All numbers live in `src/config.js` (Vite HMR). Common knobs:
 1. Create `src/scenes/MyScene.js` extending `Phaser.Scene` with `super('MyScene')`.
 2. Import it in `src/main.js` and add it to `scene: [...]`.
 3. Transition with `this.scene.start('MyScene', data)`; pass `returnScene` if it should return somewhere other than the main menu.
-4. Remove `keydown` and `scale` `RESIZE` listeners on `SHUTDOWN`; for responsive layout use `this.scale.width/height` and restart-on-resize; add touch buttons via `sceneUtils.addTouchButton`; call `preloadSfx` for UI sounds.
+4. Remove `keydown` and `scale` `RESIZE` listeners on `SHUTDOWN`; for responsive layout use `this.scale.width/height` and restart-on-resize; add touch buttons via `sceneUtils.addTouchButton`; start each `keydown` handler with `if (hasCommandModifier(event)) return;` (`sceneUtils.js`) so Ctrl/Cmd/Alt browser shortcuts pass through; call `preloadSfx` for UI sounds.
 5. Add the source file to the `src` filter in `.github/workflows/pr-build.yml` if needed.
 
 ---

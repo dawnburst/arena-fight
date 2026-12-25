@@ -73,10 +73,12 @@ Pausing opens an in-game menu — **Resume**, **Restart Run**, **Settings** (tog
 music and sound without dying), and **Quit to Menu** — navigable by keyboard,
 mouse, or touch.
 
-On phones and tablets the game switches to on-screen **twin-stick** controls: the
-left stick moves, the right stick aims and fires automatically, and there are
-on-screen dash, pause, and weapon-switch buttons. The controls hug the screen
-corners. A top-left **MENU** button opens the pause menu (Resume, Restart Run,
+On phones and tablets the game switches to on-screen **floating twin-stick**
+controls: touch anywhere on the **left half** of the screen to move and anywhere
+on the **right half** to aim (you fire while your thumb is down). The stick
+starts where your thumb lands and follows it if you drag past the ring, and faint
+rings show where thumbs naturally rest. There are also large on-screen dash,
+pause, and weapon-switch buttons. A top-left **MENU** button opens the pause menu (Resume, Restart Run,
 Settings, Quit to Menu — all tappable), and
 every menu screen (Store, Loadout, Settings, Monsters, Achievements) gets on-screen **BACK** and
 navigation buttons so the whole game is playable without a keyboard. Play in
@@ -118,7 +120,8 @@ The Settings menu lets you choose the arena background and control the looping b
 - Sound effects volume slider.
 - Touch controls mode: Auto / On / Off (applies on reload).
 - Fullscreen On / Off (persisted; applies immediately).
-- Keyboard shortcuts: `M` toggles music, `S` toggles sound, `T` cycles touch controls, `F` toggles fullscreen, `+` / `-` adjusts volume.
+- Quality Auto / High / Low (persisted; applies immediately). Low drops some decoration (most kill shards, boss muzzle flashes and death rings, the boss background cross-fade); gameplay and warnings are the same. Auto picks Low when the game draws on Canvas (no real GPU) or runs below about 24 fps, or keeps stalling, for several seconds. `?quality=low|high|auto` in the URL overrides the setting for that page (the Settings row is then read-only).
+- Keyboard shortcuts: `M` toggles music, `S` toggles sound, `T` cycles touch controls, `F` toggles fullscreen, `Q` cycles quality, `+` / `-` adjusts volume.
 - Gameplay sound effects play for shots, coins, dash and dash-ready, gifts/mods, shield pickups and blocks, enemy hits and deaths, boss spawn/hit/phase/defeat, player hits, combo up/break, wave start/clear, game start, and game over.
 - UI sound effects play for menu navigation, confirm/cancel, and store purchase success/failure.
 
@@ -171,7 +174,7 @@ shielded boss with its own colours and moves — from **The Warden** at wave 10 
 to the final boss, **The Annihilator**, at wave 100 — and they get tougher the
 deeper you go. Boss waves have no normal spawns. The Warden, The Voidcaller and
 The Annihilator summon minions, and only monster types that have already appeared
-in earlier waves; other bosses use their own tactics instead (for example
+in earlier waves (never healers, summoners or eggs); other bosses use their own tactics instead (for example
 Hexweaver's mirror clones or Overlord's homing missiles). The arena
 also transforms for the fight: the field cross-fades to a scorched **Hell Arena**
 background and your standard bullets glow a bright color so they stay readable

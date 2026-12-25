@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.js';
+import { expect, pressKey, test } from './fixtures.js';
 
 // Menu hotkey -> destination scene. Each submenu returns to the menu via Escape.
 const DESTINATIONS = [
@@ -13,11 +13,11 @@ test.describe('scene navigation', () => {
     await game.startMenu();
 
     for (const { key, scene } of DESTINATIONS) {
-      await game.page.keyboard.press(key);
+      await pressKey(game.page, key);
       await game.waitForScene(scene);
       expect(await game.activeScenes()).toContain(scene);
 
-      await game.page.keyboard.press('Escape');
+      await pressKey(game.page, 'Escape');
       await game.waitForScene('MainMenuScene');
       expect(await game.activeScenes()).toContain('MainMenuScene');
     }

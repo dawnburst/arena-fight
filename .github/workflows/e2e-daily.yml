@@ -14,9 +14,25 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Two full runs. GitHub's runners have no GPU, so the default run gets the
+  # Canvas renderer (src/rendererChoice.js); the second forces WebGL, rendered in
+  # software, to keep that path covered. Every test asserts the renderer it got.
   e2e:
+    name: E2E (${{ matrix.run }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - run: canvas
+            renderer: ''
+          - run: webgl
+            renderer: webgl
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      AF_NO_GPU: '1' # the assertions assume no GPU
+      E2E_RENDERER: ${{ matrix.renderer }}
+      E2E_EXPECT_RENDERER: ${{ matrix.run }}
     steps:
       - uses: actions/checkout@v5
 
@@ -38,22 +54,33 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v6
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.run }}
           path: |
             playwright-report/
             test-results/
             e2e-results/
           retention-days: 14
 
+  # One verdict for both runs: `needs.e2e.result` is `success` only when both
+  # passed. A failed, cancelled or timed-out run opens (or comments on) the issue.
+  # Manual starts leave issues alone.
+  issue:
+    needs: e2e
+    if: ${{ always() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
       - name: Open or update failure issue
-        if: ${{ failure() && github.event_name == 'schedule' }}
+        if: ${{ needs.e2e.result != 'success' }}
         uses: actions/github-script@v8
+        env:
+          E2E_RESULT: ${{ needs.e2e.result }}
         with:
           script: |
             const title = 'Daily E2E tests failing';
             const label = 'e2e-failure';
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
-            const body = `The daily E2E run failed.\n\nRun: ${runUrl}\nDate: ${new Date().toISOString()}`;
+            const body = `The daily E2E run did not pass (${process.env.E2E_RESULT}).\n\nRun: ${runUrl}\nDate: ${new Date().toISOString()}`;
 
             // Ensure the tracking label exists.
             try {
@@ -86,7 +113,7 @@ jobs:
             }
 
       - name: Close failure issue on success
-        if: ${{ success() && github.event_name == 'schedule' }}
+        if: ${{ needs.e2e.result == 'success' }}
         uses: actions/github-script@v8
         with:
           script: |

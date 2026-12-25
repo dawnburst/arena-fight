@@ -34,6 +34,21 @@ describe('layoutBadges', () => {
     }
   });
 
+  it('shrinks a single row that is taller than the box (AF-0215)', () => {
+    const l = layoutBadges(1, W, 35);
+    expect(l.size).toBe(35);
+    expect(l.positions).toEqual([{ x: 17.5, y: 17.5 }]);
+  });
+
+  it('goes under 28 px rather than overflow a short box (AF-0215)', () => {
+    const l = layoutBadges(24, 352, 52);
+    expect(l.size).toBeLessThan(28);
+    for (const p of l.positions) {
+      expect(p.x + l.size / 2).toBeLessThanOrEqual(352);
+      expect(p.y + l.size / 2).toBeLessThanOrEqual(52);
+    }
+  });
+
   it('does not overlap badges', () => {
     const l = layoutBadges(24, W, H);
     const keys = new Set(l.positions.map((p) => `${p.x},${p.y}`));
