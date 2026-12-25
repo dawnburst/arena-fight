@@ -107,6 +107,7 @@ export async function runSession(browser, url, opts) {
     deathCause: null,
     damageBySource: {},
     killsByType: {},
+    fxPeak: 0, // most hit/kill FX objects (AF-0233) live at once
     waveStartMs: {},
     pickups: {},
     bossPhases: [],
@@ -166,6 +167,7 @@ export async function runSession(browser, url, opts) {
       result.gameMs = last.t - t0;
       if (last.bossHits) result.bossHits = last.bossHits;
       result.score = Math.max(result.score, last.score || 0);
+      result.fxPeak = Math.max(result.fxPeak, last.fxPeak || 0);
 
       for (const ev of events) {
         switch (ev.type) {

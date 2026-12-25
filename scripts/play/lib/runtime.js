@@ -229,6 +229,7 @@ export function installHarnessRuntime(cfg) {
       enemyCount: s.enemyCount,
       combo: s.combo,
       coins: s.coinsThisRun,
+      fxPeak: s.fx?.peak || 0,
       bossHits: s.bossHits,
       boss: s.boss
         ? {
