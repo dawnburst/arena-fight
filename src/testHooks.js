@@ -404,6 +404,56 @@ function makeControl(game) {
       gs.closeCheat();
       return true;
     },
+    // Staging for the renderer checks (AF-0225): stop the wave spawner (the
+    // wave stays open), place an enemy in a tinted state, freeze the scene.
+    holdSpawns() {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.activeSpawnEvent?.remove(false);
+      gs.activeSpawnEvent = null;
+      return true;
+    },
+    // `type` names a GameScene creator (e.g. 'Firecaster'). `windup` holds its
+    // warning flash; `hurt` halves its hp so the damage tint shows.
+    spawnFoe(type, x, y, { windup = false, hurt = false } = {}) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      const before = new Set(gs.enemies.getChildren());
+      gs[`create${type}`](x, y);
+      const enemy = gs.enemies.getChildren().find((e) => !before.has(e));
+      if (!enemy) return false;
+      enemy.isProbe = true;
+      if (windup) enemy.windupEndsAt = gs.time.now + 600_000;
+      if (hurt) {
+        enemy.hp = enemy.maxHp / 2;
+        gs.applyDamageTint(enemy);
+      }
+      return true;
+    },
+    // The staged enemies with their tints; `clear` removes the tints (frozen
+    // scene only), giving the same picture untinted for comparison.
+    foes({ clear = false } = {}) {
+      // Not activeGameScene: a frozen (paused) scene is not "active".
+      const gs = game.scene.getScene('GameScene');
+      if (!gs?.enemies) return [];
+      return gs.enemies
+        .getChildren()
+        .filter((e) => e.active && e.isProbe)
+        .map((e) => {
+          const tint = e.tintTopLeft;
+          if (clear) e.clearTint();
+          const b = e.getBounds();
+          return { tint, x: b.x, y: b.y, w: b.width, h: b.height };
+        });
+    },
+    // A paused scene is still drawn but never updated.
+    freeze(on = true) {
+      const gs = game.scene.getScene('GameScene');
+      if (!gs) return false;
+      if (on) gs.scene.pause();
+      else gs.scene.resume();
+      return true;
+    },
     // Returns and clears the gameplay event buffer (kills, damage, waves…).
     drainEvents() {
       const gs = activeGameScene(game);
