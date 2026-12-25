@@ -1,6 +1,6 @@
 import { quantizeTint } from '../src/canvasTint.js';
 import { CFG } from '../src/config.js';
-import { BASE_QUERY, expect, test, waitForHook } from './fixtures.js';
+import { BASE_QUERY, expect, test, waitForHook, waitSteps } from './fixtures.js';
 
 // AF-0225: the Canvas renderer draws no tints by itself (src/canvasTint.js).
 // These read the pixels of the game canvas: hearts, a warning flash, a damage tint.
@@ -13,10 +13,12 @@ const channels = (color) => [(color >> 16) & 0xff, (color >> 8) & 0xff, color & 
 const control = (page, name, ...args) =>
   page.evaluate(([n, a]) => window.__arena.control[n](...a), [name, args]);
 
-// RGBA bytes of a box of the 800x600 game canvas, after two more drawn frames.
-function pixels(page, box) {
-  return page.evaluate(async ({ x, y, w, h }) => {
-    for (let i = 0; i < 4; i++) await new Promise((done) => requestAnimationFrame(done));
+// RGBA bytes of a box of the 800x600 game canvas, once the game has stepped and
+// drawn again. Browser frames are not enough: with the fps cap several pass
+// without a game step (AF-0231).
+async function pixels(page, box) {
+  await waitSteps(page);
+  return page.evaluate(({ x, y, w, h }) => {
     const ctx = document.querySelector('#game canvas').getContext('2d');
     return Array.from(ctx.getImageData(x, y, w, h).data);
   }, box);
@@ -34,6 +36,13 @@ const count = (data, [r, g, b]) => {
 function heartBox(i) {
   const { size, gap, y } = CFG.hud.hpPips;
   return { x: 10 + i * gap, y: y - size / 2, w: size, h: size };
+}
+
+// Pauses GameScene. The pause takes effect at the next game step, and until then
+// a windup keeps setting its tint, so wait for steps before reading anything.
+async function freeze(page) {
+  await control(page, 'freeze');
+  await waitSteps(page);
 }
 
 async function startCanvasRun(page) {
@@ -54,7 +63,7 @@ test('full and lost hearts are red', async ({ page, errors }) => {
   await control(page, 'hurtPlayer', 1);
   // The lost heart pops in the flash colour, then settles into the red outline.
   await page.waitForTimeout(CFG.hud.hpPips.flashMs + 500);
-  await control(page, 'freeze');
+  await freeze(page);
 
   const full = await pixels(page, heartBox(0));
   const lost = await pixels(page, heartBox(2));
@@ -71,8 +80,12 @@ test('full and lost hearts are red', async ({ page, errors }) => {
   expect(errors.messages).toEqual([]);
 });
 
-// The staged enemy, read tinted and then untinted: the pixels that change are
-// its art, and they change by the tint's share of each channel.
+// The staged enemy, read tinted and then untinted. Where the art covers a pixel
+// fully, the tinted value is the plain one times the tint's share of each channel.
+// Edge pixels blend with the arena behind and fit no tint, so most, not all, of
+// the changed pixels must fit. A per-channel median does not work here: the
+// green it saw came mostly from such edges, so an orange flash read as yellow
+// (AF-0231).
 async function expectTinted(page, allowed) {
   const [{ tint, x, y, w, h }] = await control(page, 'foes');
   expect(allowed).toContain(tint);
@@ -81,35 +94,41 @@ async function expectTinted(page, allowed) {
   await control(page, 'foes', { clear: true });
   const plain = await pixels(page, box);
 
-  const ratios = [[], [], []];
+  const share = channels(quantizeTint(tint));
   let changed = 0;
+  let fit = 0;
   for (let i = 0; i < plain.length; i += 4) {
     if ([0, 1, 2].every((c) => tinted[i + c] === plain[i + c])) continue;
     changed++;
-    for (let c = 0; c < 3; c++) {
-      if (plain[i + c] > 60) ratios[c].push(tinted[i + c] / plain[i + c]);
+    if ([0, 1, 2].every((c) => Math.abs(tinted[i + c] - (plain[i + c] * share[c]) / 255) <= 2)) {
+      fit++;
     }
   }
   expect(changed).toBeGreaterThan(100);
-  channels(quantizeTint(tint)).forEach((want, c) => {
-    const sorted = ratios[c].sort((a, b) => a - b);
-    expect(sorted[Math.floor(sorted.length / 2)]).toBeCloseTo(want / 255, 1);
-  });
+  expect(
+    fit / changed,
+    `${fit} of ${changed} changed pixels fit ${tint.toString(16)}`,
+  ).toBeGreaterThan(0.5);
 }
 
-test('a warning flash tints the enemy', async ({ page, errors }) => {
-  await startCanvasRun(page);
-  await control(page, 'spawnFoe', 'Firecaster', 400, 150, { windup: true });
-  await page.waitForTimeout(200);
-  await control(page, 'freeze');
-  await expectTinted(page, WARNING_TINTS);
-  expect(errors.messages).toEqual([]);
-});
+// Two waits, so that both flash colours are usually checked: at the 30 fps cap
+// 200 ms after the spawn tends to freeze on yellow and 280 ms on orange. Either
+// colour must pass.
+for (const wait of [200, 280]) {
+  test(`a warning flash tints the enemy (${wait} ms)`, async ({ page, errors }) => {
+    await startCanvasRun(page);
+    await control(page, 'spawnFoe', 'Firecaster', 400, 150, { windup: true });
+    await page.waitForTimeout(wait);
+    await freeze(page);
+    await expectTinted(page, WARNING_TINTS);
+    expect(errors.messages).toEqual([]);
+  });
+}
 
 test('a damage tint shows on a hurt enemy', async ({ page, errors }) => {
   await startCanvasRun(page);
   await control(page, 'spawnFoe', 'Tank', 400, 150, { hurt: true });
-  await control(page, 'freeze');
+  await freeze(page);
   const [{ tint }] = await control(page, 'foes');
   expect(tint).not.toBe(0xffffff);
   await expectTinted(page, [tint]);
