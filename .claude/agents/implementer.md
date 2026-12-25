@@ -29,7 +29,7 @@ clean working tree diff and a report.
 2. Make the change: the smallest one that satisfies every acceptance
    criterion. Locate code with Grep and read `GameScene.js` in ranges.
 3. **Green**: `npm run check`, `npm run build`, `npm run test:run`,
-   `npm run test:e2e`, `npm run play:smoke`. If smoke drifts because the
+   `npm run test:e2e -- --workers 1`, `npm run play:smoke`. If smoke drifts because the
    change is an intended gameplay change, run
    `npm run play:smoke -- --update-baseline` and say why in the report.
    If smoke fails with "known UI issue resolved", your change fixed it: delete
@@ -37,12 +37,18 @@ clean working tree diff and a report.
    An e2e spec unrelated to your change that fails and then passes on rerun:
    name it under "flaky" in the report; leave `STATE.md` to the orchestrator.
 4. UI items: capture before/after screenshots with
-   `npm run play -- --crawl-only --viewports desktop,mobile --out <dir>`
-   (run once on the untouched tree first for "before").
+   `npm run play -- --crawl-only --viewports desktop --out <dir>`
+   (run once on the untouched tree first for "before"). Use `mobile` instead
+   when the item only changes the phone layout: one viewport either way. The
+   full desktop+mobile crawl is the one inside `play:smoke`; run that once, on
+   the final tree.
 5. Leave the save schema (`src/save.js` version, migrations, default shape),
    `package.json` dependencies and the lockfile exactly as they are; if the
    item cannot be done without touching them, stop and report it.
-6. **Long commands**: run them in the foreground with a `timeout`, or in the
+6. **One browser run at a time**: start each crawl, probe, smoke or e2e run
+   after the previous one has ended (`npm run test:e2e -- --workers 1`). The
+   host is a small machine that overheats.
+7. **Long commands**: run them in the foreground with a `timeout`, or in the
    background and wait for the completion notice. If you must poll, bound the
    loop (`for i in $(seq 60); do …; sleep 10; done`) and test a file or an
    exit status. A `pgrep -f <text>` wait matches the waiting shell itself and
