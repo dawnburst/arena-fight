@@ -9,7 +9,12 @@ import MainMenuScene from './scenes/MainMenuScene.js';
 import MonstersScene from './scenes/MonstersScene.js';
 import SettingsScene from './scenes/SettingsScene.js';
 import StoreScene from './scenes/StoreScene.js';
-import { getE2ERendererType, installE2ERandom, installTestHooks } from './testHooks.js';
+import {
+  getE2EFpsConfig,
+  getE2ERendererType,
+  installE2ERandom,
+  installTestHooks,
+} from './testHooks.js';
 import { installViewport, resolveInitialScaleConfig } from './viewport.js';
 
 // Resolved once at boot. When false (desktop/web), the scale stays NONE 800x600
@@ -53,6 +58,10 @@ const config = {
     AchievementsScene,
   ],
 };
+
+// E2E only (`?e2e=1&fps=30`): a capped loop for lighter browser tests.
+const e2eFps = getE2EFpsConfig();
+if (e2eFps) config.fps = e2eFps;
 
 const game = new Phaser.Game(config);
 

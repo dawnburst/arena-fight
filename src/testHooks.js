@@ -46,6 +46,19 @@ export function getE2ERendererType(Phaser) {
   return null;
 }
 
+// `?e2e=1&fps=30`: cap the game loop so browser tests cost less (AF-0224). Null
+// without the switch, so the boot config is then untouched.
+//
+// Phaser 3.90 steps only once the added animation-frame time reaches 1000/limit
+// and carries no remainder over, so `limit: 30` waits for a third frame whenever two
+// add up to just under 33.3 ms: about 22 steps/s at 60 Hz and 20.8 under
+// Playwright's 16 ms clock. 10% headroom (limit 33) steps every second frame.
+export function getE2EFpsConfig() {
+  if (!isE2EEnabled()) return null;
+  const fps = Number(queryParam('fps'));
+  return Number.isInteger(fps) && fps > 0 ? { limit: Math.floor(fps * 1.1) } : null;
+}
+
 // Must run before Phaser boots so every random roll in the run is seeded.
 export function installE2ERandom() {
   const seed = getE2ESeed();
