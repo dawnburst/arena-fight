@@ -53,7 +53,8 @@ Run `npm run -s autodev:gate`:
 
 - If `current` is set: resume that item at its `phase` (step 6), then continue.
 - If `lastHealth` is older than 24 h: on `main` run `npm run test:run`,
-  `npm run test:e2e`, `npm run play:smoke`. Judge each by its **exit status**,
+  `npm run test:e2e`, `npm run play:smoke`, then `npm run perf:nogpu` alone
+  (DESIGN §5.9; a failure is red too, after one rerun on an idle machine). Judge each by its **exit status**,
   captured straight from the command with output sent to a log file:
   `npm run -s test:e2e -- --workers 1 > "$LOG" 2>&1; echo "exit=$?"; tail -30 "$LOG"`.
   Read the status from that `echo`, never through a pipe. Exit 0 = pass; any

@@ -2,6 +2,8 @@
 
 import Phaser from 'phaser';
 import { achievementBadgeKey } from '../achievements.js';
+import { backgroundKey, backgroundPath, resolveBackground } from '../backgrounds.js';
+import { CFG } from '../config.js';
 import { touchActive } from '../input/touchMode.js';
 import { menuFontScale } from '../viewport.js';
 
@@ -168,17 +170,53 @@ export function coverBackground(scene, key, existing = null) {
   return image;
 }
 
+// Queues the arena the player picked, if its texture is missing.
+export function preloadArenaBackdrop(scene, backgroundId) {
+  const background = resolveBackground(backgroundId);
+  const key = backgroundKey(background.id);
+  if (!scene.textures.exists(key)) scene.load.image(key, backgroundPath(background));
+}
+
+// The picked arena behind a dim, under all content. Draws nothing and returns
+// false when the image failed to load, which leaves the flat background colour.
+export function addArenaBackdrop(scene, backgroundId) {
+  const key = backgroundKey(resolveBackground(backgroundId).id);
+  if (!scene.textures.exists(key)) return false;
+  coverBackground(scene, key).setDepth(-20);
+  scene.add
+    .rectangle(0, 0, scene.scale.width, scene.scale.height, 0x000000, CFG.menu.arenaDim)
+    .setOrigin(0)
+    .setDepth(-20);
+  return true;
+}
+
+const PLATE_COLOR = 0x101710;
+
+// A dark rounded plate behind menu content: above the backdrop, below the text.
+export function addPlate(scene, { x, y, w, h }, alpha, color = PLATE_COLOR) {
+  const plate = scene.add.graphics().setDepth(-10);
+  plate.fillStyle(color, alpha);
+  plate.fillRoundedRect(x, y, w, h, 10);
+  // Metadata only, read by the layout specs (src/testHooks.js).
+  plate.setData('plate', { x, y, w, h });
+}
+
+// Locked badge look: darkened but still readable. The fallback ring is a Shape,
+// which ignores tints, so it is faded by the same factor instead.
+const LOCKED_TINT = 0x808080;
+const LOCKED_ALPHA = 0.7;
+const LOCKED_SHAPE_ALPHA = 0.5;
+
 // Applies the locked/unlocked visual state to a badge object (image or the
 // fallback container). Unlocked = full colour; locked = grey tint + dim alpha.
 export function applyBadgeState(obj, unlocked) {
-  if (unlocked) {
-    obj.clearTint?.();
-    obj.setAlpha(1);
-    if (obj.list) for (const child of obj.list) child.clearTint?.();
-  } else {
-    obj.setTint?.(0x404040);
-    obj.setAlpha(0.45);
-    if (obj.list) for (const child of obj.list) child.setTint?.(0x404040);
+  if (unlocked) obj.clearTint?.();
+  else obj.setTint?.(LOCKED_TINT);
+  obj.setAlpha(unlocked ? 1 : LOCKED_ALPHA);
+  for (const child of obj.list ?? []) {
+    if (!child.setTint) child.setAlpha(unlocked ? 1 : LOCKED_SHAPE_ALPHA);
+    else if (unlocked) child.clearTint();
+    else child.setTint(LOCKED_TINT);
   }
   return obj;
 }
@@ -201,6 +239,8 @@ export function addBadge(scene, x, y, tier, { size = 80, unlocked = true } = {})
       .setOrigin(0.5);
     obj.add([ring, glyph]);
   }
+  // Metadata only, read by the layout specs (src/testHooks.js).
+  obj.setData?.('badge', true);
   return applyBadgeState(obj, unlocked);
 }
 

@@ -10,23 +10,24 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0231 | bug | Canvas tint e2e fails when the warning flash freezes on orange | done | — | auto | P3 | #539 |
 | AF-0230 | bug | E2E key presses get lost in a slow frame | done | — | auto | P2 | #530 |
 | AF-0229 | bug | Font scale spec races with the resize | done | — | auto | P2 | #529 |
 | AF-0228 | bug | Test hook `refillPlayerHp` sets HP to undefined | proposed | — | — | — | — |
-| AF-0227 | tech | No-GPU performance check | in-review | — | owner | P1 | #532 |
+| AF-0227 | tech | No-GPU performance check | done | — | owner | P1 | #532 |
 | AF-0226 | ux | Low-quality mode with an Auto / High / Low setting | in-review | — | owner | P1 | #531 |
 | AF-0225 | tech | Canvas renderer without a real GPU, and forced WebGL in CI | done | — | auto | P1 | #527, #528 |
 | AF-0224 | tech | Lighter browser tests: 30 fps test mode | done | — | auto | P1 | #526 |
 | AF-0223 | tech | Headless Chromium uses the VM's GPU when there is one | done | — | auto | P1 | #524 |
 | AF-0222 | ux | Icons on the menu and pause buttons | rejected | 14 | — | — | — |
 | AF-0221 | ux | Loadout: silhouettes in empty slots | rejected | 16 | — | — | — |
-| AF-0220 | ux | Store and Loadout: show the player's arena behind a strong dim | approved | 19 | auto | P3 | — |
+| AF-0220 | ux | Store and Loadout: show the player's arena behind a strong dim | done | 19 | auto | P3 | #538 |
 | AF-0219 | ux | Touch buttons: stronger DASH / SW / pause contrast (after #493) | approved | 20 | auto | P3 | — |
 | AF-0218 | ux | HUD: the coin count blends into grass and flowers | done | 21 | auto | P3 | #523 |
 | AF-0217 | ux | Store and Achievements tabs: larger touch targets and a clear active state | done | 21 | auto | P3 | #522 |
-| AF-0216 | ux | Achievements: locked badges and their labels are too dark to read | approved | 20 | auto | P3 | — |
-| AF-0215 | ux | Game over and BEST block: larger touch text on a dark plate | approved | 20 | auto | P3 | — |
-| AF-0214 | ux | Menu and pause buttons: pixel-art frames (generated images) | approved | 18 | owner | P3 | — |
+| AF-0216 | ux | Achievements: locked badges and their labels are too dark to read | done | 20 | auto | P3 | #537 |
+| AF-0215 | ux | Game over and BEST block: larger touch text on a dark plate | done | 20 | auto | P3 | #536 |
+| AF-0214 | ux | Menu and pause buttons: pixel-art frames (generated images) | in-review | 18 | owner | P3 | #534 |
 | AF-0213 | bug | Touch: rotating to portrait or leaving the app mid-run drains run timers and resumes live | done | 21 | auto | P2 | #518 |
 | AF-0212 | bug | Touch tutorial: the DASH tap that closes the DASH panel also dashes and completes the step | done | 21 | auto | P3 | #517 |
 | AF-0211 | bug | Ctrl/Cmd/Alt + W/S/arrows/Enter/Space act as pause-menu keys | done | 18 | auto | P3 | #514 |

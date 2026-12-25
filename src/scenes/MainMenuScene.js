@@ -30,13 +30,35 @@ import { touchActive } from '../input/touchMode.js';
 import { Save } from '../save.js';
 import {
   addBadge,
+  addPlate,
   applyBadgeState,
   attachLoadingIndicator,
   coverBackground,
   hasCommandModifier,
+  menuFont,
+  sceneMenuScale,
 } from './sceneUtils.js';
 
 const MENU_FONT = 'ui-monospace, Menlo, Consolas, monospace';
+
+// The summary column (game-over details or BEST) and the dark plates behind it.
+const COLUMN = {
+  x: 62, // left edge of the game-over text
+  maxWidth: 640, // wrap width cap on wide touch canvases
+  // The wrap edge never goes left of this (its value at 720 wide): narrower
+  // columns grow too tall, so below that the text runs under the buttons.
+  minRight: 414,
+  plateX: 48,
+  padRight: 6,
+  // Plate right edge stays this far left of the buttons, clear of the caret.
+  buttonGap: 20,
+  color: 0x101710,
+  alpha: 0.85,
+  // Touch canvases narrower than this (logical px) keep the desktop layout and
+  // font sizes: the larger text wraps onto extra lines that do not fit 600 high.
+  // Measured; 480x320, the smallest phone, is 900 wide.
+  largeTextMinWidth: 880,
+};
 
 // enemy `type` string → display name for the run-summary kills breakdown.
 const ENEMY_LABELS = {
@@ -93,34 +115,17 @@ export default class MainMenuScene extends Phaser.Scene {
     const selectedBackground = resolveBackground(Save.get().settings?.backgroundId);
 
     coverBackground(this, backgroundKey(selectedBackground.id)).setDepth(-20);
-    this.add.rectangle(0, 0, this.scale.width, this.scale.height, 0x000000, 0.34).setOrigin(0);
+    // The dim sits under the summary plates (depth -10), which sit under the text.
+    this.add
+      .rectangle(0, 0, this.scale.width, this.scale.height, 0x000000, 0.34)
+      .setOrigin(0)
+      .setDepth(-15);
 
     this.add.text(58, 72, 'ARENA FIGHT', {
       ...style,
       fontSize: '54px',
       color: '#ffd54f',
     });
-    if (this.gameOverData) {
-      const cause = deathCauseLabel(this.gameOverData.cause);
-      this.add.text(62, 132, cause ? `Killed by: ${cause}` : 'run ended', {
-        ...style,
-        fontSize: '16px',
-        color: '#ff8a80',
-      });
-    }
-
-    if (this.gameOverData) {
-      this.createGameOverDetails(style);
-    } else {
-      this.createBestShowcase(style);
-    }
-
-    this.add.text(62, this.scale.height - 46, `Arena: ${selectedBackground.name}`, {
-      ...style,
-      fontSize: '14px',
-      color: '#d7f5c3',
-    });
-
     this.actionIndex = 0;
     // Boss checkpoint: the highest cleared boss wave. When > 0, a CONTINUE entry
     // resumes the climb at checkpoint + 1; NEW GAME still starts fresh at wave 1
@@ -138,17 +143,11 @@ export default class MainMenuScene extends Phaser.Scene {
       ...(this.gameOverData || {}),
     });
 
-    // Idle menu: surface the checkpoint just under the title. (On the death
-    // screen the same info is shown by createGameOverDetails instead, to avoid
-    // colliding with the "run ended" / GAME OVER stack.)
-    if (checkpointWave > 0 && !this.gameOverData) {
-      const cleared = Math.floor(checkpointWave / CFG.boss.everyNWaves);
-      this.add.text(
-        62,
-        130,
-        `Checkpoint · Boss ${cleared} cleared · Continue at Wave ${continueWave}`,
-        { ...style, fontSize: '14px', color: '#69f0ae' },
-      );
+    const arena = `Arena: ${selectedBackground.name}`;
+    if (this.gameOverData) {
+      this.createGameOverDetails(style, arena);
+    } else {
+      this.createBestShowcase(style, arena);
     }
 
     let playActions;
@@ -232,31 +231,99 @@ export default class MainMenuScene extends Phaser.Scene {
     this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this);
   }
 
-  createGameOverDetails(style) {
+  // Wrap edge of the summary column: left of the menu buttons at any width.
+  columnRight() {
+    const beforeButtons = this.scale.width - 280 - COLUMN.buttonGap - COLUMN.padRight;
+    return Math.max(COLUMN.minRight, Math.min(beforeButtons, COLUMN.x + COLUMN.maxWidth));
+  }
+
+  // Touch text scale for the summary column, 1 where the canvas is too narrow.
+  summaryScale() {
+    return this.scale.width < COLUMN.largeTextMinWidth ? 1 : sceneMenuScale(this);
+  }
+
+  // One dark plate per `{ top, bottom }` span, all as wide as the widest content.
+  addPlates(contentRight, spans) {
+    const x = COLUMN.plateX;
+    const w = Math.ceil(contentRight) + COLUMN.padRight - x;
+    for (const { top, bottom } of spans) {
+      const y = Math.floor(top);
+      const h = Math.ceil(bottom) - y;
+      addPlate(this, { x, y, w, h }, COLUMN.alpha, COLUMN.color);
+    }
+  }
+
+  createGameOverDetails(style, arena) {
     const data = this.gameOverData;
     const summary = data.summary || {};
     // Live balance, not the death-time snapshot: Store/Loadout hand the game-over
     // data back, so a snapshot would go stale after a purchase or reset.
     const wallet = Save.get().wallet;
+    // Touch phones get larger small text; rows then flow from real text heights.
+    // Desktop (scale 1) keeps its fixed positions.
+    const scale = this.summaryScale();
+    const desktop = scale === 1;
+    const x = COLUMN.x;
+    const right = this.columnRight();
+    let contentRight = x;
+    const add = (tx, ty, text, size, color, extra) => {
+      const t = this.add.text(tx, ty, text, {
+        ...style,
+        fontSize: menuFont(size, scale),
+        color,
+        ...extra,
+      });
+      contentRight = Math.max(contentRight, tx + t.width);
+      return t;
+    };
+    const bottomOf = (t) => t.y + t.height;
 
-    this.add.text(62, 158, 'GAME OVER', {
-      ...style,
-      fontSize: '30px',
-      color: '#ff4242',
-    });
+    // Footer first: it is anchored to the bottom and bounds the badge box.
+    const totalUnlocked = (Save.get().achievements || []).length;
+    const achievements = `Achievements: ${totalUnlocked} / ${ACHIEVEMENT_TIER_COUNT}`;
+    const h = this.scale.height;
+    let footerTop;
+    let footerBottom;
+    if (desktop) {
+      add(x, h - 84, achievements, 14, '#d7c4f5');
+      add(x, h - 66, `Wallet: ${wallet}`, 14, '#d0d0d0');
+      footerBottom = bottomOf(add(x, h - 46, arena, 14, '#d7f5c3')) + 4;
+      footerTop = h - 88;
+    } else {
+      // Two rows instead of three, so the larger text above has room.
+      const last = add(x, 0, arena, 14, '#d7f5c3');
+      last.setY(h - 8 - last.height);
+      const left = add(x, last.y - last.height, achievements, 14, '#d7c4f5');
+      add(x + left.width + 24, left.y, `Wallet: ${wallet}`, 14, '#d0d0d0');
+      footerTop = left.y - 4;
+      footerBottom = h - 4;
+    }
+
+    const cause = deathCauseLabel(data.cause);
+    add(x, 132, cause ? `Killed by: ${cause}` : 'run ended', 16, '#ff8a80');
+    // The headline is already large, so it is not scaled.
+    contentRight = Math.max(
+      contentRight,
+      x +
+        this.add.text(x, 158, 'GAME OVER', { ...style, fontSize: '30px', color: '#ff4242' }).width,
+    );
 
     // Reward the death with the checkpoint: CONTINUE (the primary action on the
     // right) resumes from here instead of wave 1.
+    let statsTop = desktop ? 204 : 195;
     const checkpointWave = Save.getCheckpointWave();
     if (checkpointWave > 0) {
-      this.add.text(62, 190, `You'll continue from Wave ${checkpointWave + 1}`, {
-        ...style,
-        fontSize: '13px',
-        color: '#69f0ae',
-      });
+      const line = add(
+        x,
+        desktop ? 190 : 193,
+        `You'll continue from Wave ${checkpointWave + 1}`,
+        13,
+        '#69f0ae',
+      );
+      if (!desktop) statsTop = bottomOf(line) + 1;
     }
 
-    // Two-column stat grid: left col x=62, right col x=300.
+    // Two-column stat grid.
     const fired = summary.shotsFired ?? 0;
     const accuracy = fired > 0 ? `${Math.round(((summary.shotsHit ?? 0) / fired) * 100)}%` : '—';
     const rows = [
@@ -265,12 +332,14 @@ export default class MainMenuScene extends Phaser.Scene {
       [`Longest combo: x${summary.longestCombo ?? 1}`, `Accuracy: ${accuracy}`],
       [`Enemies slain: ${summary.kills ?? 0}`, `Bosses: ${summary.bosses ?? 0}`],
     ];
-    const statStyle = { ...style, fontSize: '15px', color: '#eeeeee' };
-    rows.forEach(([left, right], i) => {
-      const y = 204 + i * 24;
-      this.add.text(62, y, left, statStyle);
-      this.add.text(290, y, right, statStyle);
+    const pitch = Math.max(24, Math.round(19 * scale));
+    const leftStats = rows.map(([left], i) => add(x, statsTop + i * pitch, left, 15, '#eeeeee'));
+    // The right column starts at 290, or past the longest left entry.
+    const rightX = Math.max(290, x + Math.max(...leftStats.map((t) => t.width)) + 18);
+    rows.forEach(([, value], i) => {
+      add(rightX, statsTop + i * pitch, value, 15, '#eeeeee');
     });
+    let nextY = bottomOf(leftStats[leftStats.length - 1]) + 4;
 
     // Kills-by-type breakdown (only types actually killed), word-wrapped.
     const byType = summary.killsByType || {};
@@ -278,71 +347,61 @@ export default class MainMenuScene extends Phaser.Scene {
       .filter(([, n]) => n > 0)
       .sort((a, b) => b[1] - a[1])
       .map(([type, n]) => `${enemyLabel(type)} ${n}`);
-    let nextY = 304;
     if (parts.length) {
-      this.add.text(62, nextY, 'Kills by type', { ...style, fontSize: '13px', color: '#ffd54f' });
-      this.add.text(62, nextY + 18, parts.join('   '), {
-        ...style,
-        fontSize: '12px',
-        color: '#bdbdbd',
-        wordWrap: { width: 446 },
+      const head = add(x, desktop ? 304 : nextY, 'Kills by type', 13, '#ffd54f');
+      const list = add(x, desktop ? 322 : bottomOf(head), parts.join('   '), 12, '#e0e0e0', {
+        wordWrap: { width: right - x },
       });
-      nextY += 18 + 18 * Math.ceil(parts.length / 5);
+      nextY = bottomOf(list) + (desktop ? 8 : 3);
     }
+    let detailsBottom = nextY;
 
     // Newly unlocked achievements: animate each badge popping grey → colour.
     const unlocked = (data.newAchievements || []).filter((id) => TIER_BY_ID[id]);
-    nextY = Math.max(nextY, 356);
     if (unlocked.length) {
-      this.revealUnlocks(unlocked, 62, nextY);
+      const block = this.revealUnlocks(unlocked, x, desktop ? Math.max(nextY, 356) : nextY, {
+        scale,
+        right,
+        bottom: footerTop - 8,
+      });
+      contentRight = Math.max(contentRight, block.right);
+      detailsBottom = block.bottom + 4;
     }
 
-    const totalUnlocked = (Save.get().achievements || []).length;
-    this.add.text(
-      62,
-      this.scale.height - 84,
-      `Achievements: ${totalUnlocked} / ${ACHIEVEMENT_TIER_COUNT}`,
-      {
-        ...style,
-        fontSize: '14px',
-        color: '#d7c4f5',
-      },
-    );
-    this.add.text(62, this.scale.height - 66, `Wallet: ${wallet}`, {
-      ...style,
-      fontSize: '14px',
-      color: '#d0d0d0',
-    });
+    this.addPlates(contentRight, [
+      { top: 128, bottom: detailsBottom },
+      { top: footerTop, bottom: footerBottom },
+    ]);
   }
 
   // End-of-run announcement: a celebratory headline + each newly earned badge
   // popping in and turning from grey to full colour (gray→color "earned" feel).
-  revealUnlocks(ids, x, y) {
+  // Returns the block's right and bottom edges.
+  revealUnlocks(ids, x, y, { scale, right, bottom }) {
+    const desktop = scale === 1;
     const points = ids.reduce((sum, id) => sum + (TIER_BY_ID[id]?.points || 0), 0);
     const first = TIER_BY_ID[ids[0]];
     const headline =
       ids.length === 1
         ? `Achievement Unlocked — ${first.name}${first.label ? ` (${first.label})` : ''}`
         : `${ids.length} Achievements Unlocked!`;
-    this.add.text(x, y, `🏆 ${headline}`, {
+    const title = this.add.text(x, y, `🏆 ${headline}`, {
       fontFamily: MENU_FONT,
-      fontSize: '15px',
+      fontSize: menuFont(15, scale),
       color: '#ffd54f',
+      wordWrap: { width: right - x },
     });
-    this.add.text(x, y + 20, `+${points} pts`, {
+    const ptsY = y + (desktop ? Math.max(20, title.height + 2) : title.height);
+    const pts = this.add.text(x, ptsY, `+${points} pts`, {
       fontFamily: MENU_FONT,
-      fontSize: '12px',
+      fontSize: menuFont(12, scale),
       color: '#ffe082',
     });
 
-    // Keep the badges inside the left column (clear of the menu buttons) and above
-    // the footer lines: shrink/wrap past 7 badges (unchanged up to 7).
-    const boxTop = y + 40;
-    const layout = layoutBadges(
-      ids.length,
-      this.scale.width - 280 - 8 - x,
-      this.scale.height - 84 - 4 - boxTop,
-    );
+    // Keep the badges inside the column (clear of the menu buttons) and above
+    // the footer lines: shrink/wrap when they don't fit one full-size row.
+    const boxTop = ptsY + (desktop ? 20 : pts.height + 2);
+    const layout = layoutBadges(ids.length, right - x, bottom - boxTop);
     const size = layout.size;
     ids.forEach((id, i) => {
       const tier = TIER_BY_ID[id];
@@ -365,17 +424,62 @@ export default class MainMenuScene extends Phaser.Scene {
         },
       });
     });
+
+    const edge = (axis) => Math.max(...layout.positions.map((p) => p[axis])) + size / 2;
+    return {
+      right: Math.max(x + title.width, x + pts.width, x + edge('x')),
+      bottom: boxTop + edge('y'),
+    };
   }
 
   // Main-menu "Best" showcase: the player's proudest stats, rarest badge, and
   // achievement level. Shown only on the idle menu (the game-over screen uses the
   // left column for the run summary).
-  createBestShowcase(style) {
+  createBestShowcase(style, arena) {
     const save = Save.get();
     const stats = save.stats || {};
+    const scale = this.summaryScale();
+    const desktop = scale === 1;
     const x = 58;
-    let y = 150;
-    this.add.text(x, y, 'BEST', { ...style, fontSize: '20px', color: '#ffd54f' });
+    const right = this.columnRight();
+    let contentRight = x;
+    let contentBottom = 0;
+    const add = (tx, ty, text, size, color, extra) => {
+      const t = this.add.text(tx, ty, text, {
+        ...style,
+        fontSize: menuFont(size, scale),
+        color,
+        ...extra,
+      });
+      contentRight = Math.max(contentRight, tx + t.width);
+      contentBottom = Math.max(contentBottom, ty + t.height);
+      return t;
+    };
+
+    // Surface the checkpoint just under the title. (On the death screen the same
+    // info is part of createGameOverDetails.)
+    let top = 144;
+    // BEST starts lower when the checkpoint line wraps.
+    let y = desktop ? 150 : 156;
+    const checkpointWave = Save.getCheckpointWave();
+    if (checkpointWave > 0) {
+      const cleared = Math.floor(checkpointWave / CFG.boss.everyNWaves);
+      const line = add(
+        x,
+        130,
+        `Checkpoint · Boss ${cleared} cleared · Continue at Wave ${checkpointWave + 1}`,
+        14,
+        '#69f0ae',
+        { wordWrap: { width: right - x } },
+      );
+      top = 126;
+      y = Math.max(y, line.y + line.height + 4);
+    }
+
+    contentRight = Math.max(
+      contentRight,
+      x + this.add.text(x, y, 'BEST', { ...style, fontSize: '20px', color: '#ffd54f' }).width,
+    );
     y += 30;
 
     const rows = [
@@ -383,39 +487,41 @@ export default class MainMenuScene extends Phaser.Scene {
       `Best Score: ${stats.bestScore || 0}`,
       `Bosses Defeated: ${stats.bossesDefeated || 0}`,
     ];
+    const pitch = Math.max(24, Math.round(21 * scale));
     rows.forEach((row, i) => {
-      this.add.text(x, y + i * 24, row, { ...style, fontSize: '16px', color: '#eeeeee' });
+      add(x, y + i * pitch, row, 16, '#eeeeee');
     });
-    y += rows.length * 24 + 14;
+    y += rows.length * pitch + 14;
 
     const points = unlockedPoints(save.achievements);
     const level = playerLevel(points, CFG.achievements?.pointsPerLevel ?? 100);
-    this.add.text(x, y, `Level ${level}  ·  ${points} pts`, {
-      ...style,
-      fontSize: '14px',
-      color: '#d7c4f5',
-    });
-    y += 30;
+    add(x, y, `Level ${level}  ·  ${points} pts`, 14, '#d7c4f5');
+    y += Math.max(30, Math.round(26 * scale));
 
     const best = bestUnlock(save.achievements);
-    this.add.text(x, y, 'Rarest unlock', { ...style, fontSize: '13px', color: '#ffd54f' });
+    const label = add(x, y, 'Rarest unlock', 13, '#ffd54f');
+    const header = desktop ? 18 : label.height + 2;
     if (best) {
-      const badge = addBadge(this, x + 26, y + 50, best, { size: 52, unlocked: true });
-      void badge;
+      const size = 52;
+      const badgeY = y + header + 32;
+      addBadge(this, x + size / 2, badgeY, best, { size, unlocked: true });
       const name = best.label ? `${best.name} — ${best.label}` : best.name;
-      this.add.text(x + 60, y + 36, name, { ...style, fontSize: '14px', color: '#ffffff' });
-      this.add.text(x + 60, y + 56, `+${best.points} pts`, {
-        ...style,
-        fontSize: '12px',
-        color: '#ffe082',
+      const title = add(x + 60, y + header + 18, name, 14, '#ffffff', {
+        wordWrap: { width: right - x - 60 },
       });
+      const ptsY = title.y + (desktop ? Math.max(20, title.height + 2) : title.height);
+      add(x + 60, ptsY, `+${best.points} pts`, 12, '#ffe082');
+      contentBottom = Math.max(contentBottom, badgeY + size / 2);
     } else {
-      this.add.text(x, y + 24, 'None yet — go earn one!', {
-        ...style,
-        fontSize: '13px',
-        color: '#999999',
-      });
+      add(x, y + header + 6, 'None yet — go earn one!', 13, '#bbbbbb');
     }
+    const blockBottom = contentBottom + 8;
+
+    const footer = add(x, this.scale.height - 46, arena, 14, '#d7f5c3');
+    this.addPlates(contentRight, [
+      { top, bottom: blockBottom },
+      { top: footer.y - 6, bottom: footer.y + footer.height + 6 },
+    ]);
   }
 
   createMenu(style) {
