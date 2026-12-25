@@ -10,15 +10,16 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0223 | tech | Headless Chromium uses the VM's GPU when there is one | in-review | — | auto | P1 | #524 |
 | AF-0222 | ux | Icons on the menu and pause buttons | rejected | 14 | — | — | — |
 | AF-0221 | ux | Loadout: silhouettes in empty slots | rejected | 16 | — | — | — |
 | AF-0220 | ux | Store and Loadout: show the player's arena behind a strong dim | approved | 19 | auto | P3 | — |
 | AF-0219 | ux | Touch buttons: stronger DASH / SW / pause contrast (after #493) | approved | 20 | auto | P3 | — |
-| AF-0218 | ux | HUD: the coin count blends into grass and flowers | in-review | 21 | auto | P3 | #523 |
+| AF-0218 | ux | HUD: the coin count blends into grass and flowers | done | 21 | auto | P3 | #523 |
 | AF-0217 | ux | Store and Achievements tabs: larger touch targets and a clear active state | done | 21 | auto | P3 | #522 |
 | AF-0216 | ux | Achievements: locked badges and their labels are too dark to read | approved | 20 | auto | P3 | — |
 | AF-0215 | ux | Game over and BEST block: larger touch text on a dark plate | approved | 20 | auto | P3 | — |
-| AF-0214 | ux | Menu and pause buttons: pixel-art frames (generated images) | blocked | 18 | owner | P3 | — |
+| AF-0214 | ux | Menu and pause buttons: pixel-art frames (generated images) | approved | 18 | owner | P3 | — |
 | AF-0213 | bug | Touch: rotating to portrait or leaving the app mid-run drains run timers and resumes live | done | 21 | auto | P2 | #518 |
 | AF-0212 | bug | Touch tutorial: the DASH tap that closes the DASH panel also dashes and completes the step | done | 21 | auto | P3 | #517 |
 | AF-0211 | bug | Ctrl/Cmd/Alt + W/S/arrows/Enter/Space act as pause-menu keys | done | 18 | auto | P3 | #514 |
