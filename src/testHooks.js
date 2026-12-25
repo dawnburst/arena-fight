@@ -406,6 +406,7 @@ function makeControl(game) {
 function readTextLayout(game) {
   const out = [];
   const buttons = [];
+  const tabs = [];
   forEachVisible(game, (obj, scene) => {
     const buttonId = obj.getData?.('touchButton');
     if (buttonId) {
@@ -417,6 +418,20 @@ function readTextLayout(game) {
         y: Math.round(b.y),
         w: Math.round(b.width),
         h: Math.round(b.height),
+      });
+      return;
+    }
+    const tab = obj.getData?.('tab');
+    if (tab) {
+      const b = obj.getBounds();
+      tabs.push({
+        scene: scene.scene.key,
+        x: Math.round(b.x),
+        y: Math.round(b.y),
+        w: Math.round(b.width),
+        h: Math.round(b.height),
+        color: tab.label.style.color,
+        underlineW: tab.underline.visible ? Math.round(tab.underline.width) : 0,
       });
       return;
     }
@@ -436,7 +451,7 @@ function readTextLayout(game) {
       labelOf: obj.getData?.('touchLabelOf') || undefined,
     });
   });
-  return { width: game.scale.width, height: game.scale.height, texts: out, buttons };
+  return { width: game.scale.width, height: game.scale.height, texts: out, buttons, tabs };
 }
 
 // Calls fn(obj, scene) for every visible display object of every active scene,
