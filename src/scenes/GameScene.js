@@ -37,6 +37,7 @@ import { buildRuntimeStats, getWeapon, MODS, WEAPONS } from '../catalog.js';
 import { CFG } from '../config.js';
 import { BOSS_SPRITES, ENEMY_SPRITES, RUNE_PROWLER_SPRITES } from '../enemies.js';
 import { ENEMY_BODY_CENTER, enemyBodyOffsetX } from '../enemyBodyCenter.js';
+import { acquire, isHeavyKill, liveCount, ringFrame, sparkAngles, sparkCount } from '../hitFx.js';
 import { ORIENTATION_PORTRAIT_EVENT } from '../input/orientationLock.js';
 import TouchControls, { PICKUP_CLEARANCE } from '../input/touchControls.js';
 import { touchActive } from '../input/touchMode.js';
@@ -109,6 +110,7 @@ const RUNE_PROWLER_SCALE = 0.27;
 // Kill-burst shards render above gameplay/FX (enemies 4, bullets/boss FX ≤4.7)
 // but below the HUD (≥20) so they never cover score/combo readouts.
 const KILL_SHARD_DEPTH = 7;
+const HIT_FX_DEPTH = 7.2; // above the kill shards, below the HUD
 const ENEMY_TYPE_ORDER = [
   'sniper',
   'teleporter',
@@ -433,6 +435,7 @@ export default class GameScene extends Phaser.Scene {
       this.unwatchTouchInterrupts();
       this.input.setDefaultCursor('default');
       this.destroyKillShards();
+      this.destroyHitFx();
       this.cancelSlowMo();
     });
 
@@ -456,6 +459,7 @@ export default class GameScene extends Phaser.Scene {
       this.createShieldIconTexture();
     }
     this.initKillBurst();
+    this.initHitFx();
     this.createHUD();
 
     this.input.keyboard.on('keydown', this.onKeyDown, this);
@@ -1536,6 +1540,7 @@ export default class GameScene extends Phaser.Scene {
     this.updateHazards(time);
     this.updateCoins(time, delta);
     this.updateKillShards(delta);
+    this.updateHitFx(delta);
     this.despawnExpiredBullets(time);
     this.maybeDecayCombo(time);
     this.updateShield(time);
@@ -1831,6 +1836,7 @@ export default class GameScene extends Phaser.Scene {
     for (const offsetDeg of weapon.fire.angles) {
       this.fireBullet(time, offsetDeg);
     }
+    this.spawnMuzzleFlash();
     this.playWeaponSfx(time);
     this.player.nextFireAt = time + weapon.fire.rateMs * this.runtime.fireRateMult;
   }
@@ -1893,6 +1899,7 @@ export default class GameScene extends Phaser.Scene {
     for (const offsetDeg of this.weaponDef.fire.angles) {
       this.fireBullet(time, offsetDeg);
     }
+    this.spawnMuzzleFlash();
     this.playWeaponSfx(time);
   }
 
@@ -4099,15 +4106,18 @@ export default class GameScene extends Phaser.Scene {
     enemy.hp -= damage;
     if (enemy.hp > 0) {
       this.flashEnemyHit(enemy, frontBlocked);
+      this.spawnHitSparks(enemy.x, enemy.y, sourceX, sourceY);
       playSfx(this, 'enemyHit');
       return damage;
     }
     const ex = enemy.x;
     const ey = enemy.y;
     const type = enemy.type;
+    const maxHp = enemy.maxHp;
     this.cleanupEnemyExtras(enemy);
     enemy.destroy();
     this.onEnemyKilled(type, ex, ey);
+    if (!this.demo && isHeavyKill(type, maxHp)) this.spawnDeathRing(ex, ey);
     return damage;
   }
 
@@ -4294,6 +4304,132 @@ export default class GameScene extends Phaser.Scene {
     if (!this.killShards) return;
     for (const shard of this.killShards) shard.destroy();
     this.killShards = [];
+  }
+
+  // ── Hit and kill FX (AF-0233) ───────────────────────────────────────────
+  // Muzzle flash, impact sparks and the heavy-death ring. Three small pools, each
+  // with its own cap (CFG.hitFx), separate from the kill shards. Plain fills and
+  // strokes only (no tint, so Canvas draws them), nothing random, and none of it
+  // exists in Low quality. Advanced in updateHitFx() after the paused guard.
+
+  initHitFx() {
+    this.hitMuzzle = [];
+    this.hitSparks = [];
+    this.hitRings = [];
+    this.hitFxPeak = 0;
+  }
+
+  // One flash per fire event, at the spot the first bullet appears.
+  spawnMuzzleFlash() {
+    if (isLowQuality() || !this.hitMuzzle) return;
+    const f = CFG.hitFx.muzzle;
+    const flash = acquire(this.hitMuzzle, f.max, () =>
+      this.add
+        .circle(0, 0, f.radius, f.color)
+        .setDepth(HIT_FX_DEPTH)
+        .setActive(false)
+        .setVisible(false),
+    );
+    if (!flash) return;
+    flash.life = f.lifeMs;
+    flash
+      .setPosition(
+        this.player.sprite.x + Math.cos(this.aimAngle) * PLAYER_BULLET_OFFSET,
+        this.player.sprite.y + Math.sin(this.aimAngle) * PLAYER_BULLET_OFFSET,
+      )
+      .setAlpha(f.alpha)
+      .setActive(true)
+      .setVisible(true);
+  }
+
+  // Non-lethal hit on a non-boss enemy: sparks fly the way the hit pushes it.
+  spawnHitSparks(x, y, sourceX, sourceY) {
+    if (isLowQuality() || !this.hitSparks) return;
+    const c = CFG.hitFx.sparks;
+    const count = sparkCount(this.enemies.countActive(true), c);
+    const angles = sparkAngles(sourceX, sourceY, x, y, count, c.offsets);
+    for (const angle of angles) {
+      const spark = acquire(this.hitSparks, c.maxSparks, () =>
+        this.add
+          .rectangle(0, 0, c.size, c.size, c.color)
+          .setDepth(HIT_FX_DEPTH)
+          .setActive(false)
+          .setVisible(false),
+      );
+      if (!spark) return;
+      spark.vx = Math.cos(angle) * c.speed;
+      spark.vy = Math.sin(angle) * c.speed;
+      spark.life = c.lifeMs;
+      spark.setPosition(x, y).setAlpha(1).setActive(true).setVisible(true);
+    }
+  }
+
+  // Heavy death: one expanding ring on top of the kill shards.
+  spawnDeathRing(x, y) {
+    if (isLowQuality() || !this.hitRings) return;
+    const r = CFG.hitFx.ring;
+    const ring = acquire(this.hitRings, r.max, () =>
+      this.add
+        .circle(0, 0, r.startRadius)
+        .setStrokeStyle(r.width, r.color)
+        .setDepth(HIT_FX_DEPTH)
+        .setActive(false)
+        .setVisible(false),
+    );
+    if (!ring) return;
+    ring.life = r.lifeMs;
+    ring
+      .setPosition(x, y)
+      .setRadius(r.startRadius)
+      .setAlpha(r.alpha)
+      .setActive(true)
+      .setVisible(true);
+  }
+
+  updateHitFx(delta) {
+    if (!this.hitSparks) return;
+    const dt = delta / 1000;
+    const damp = Math.max(0, 1 - CFG.hitFx.sparks.drag * dt);
+    const fade = (item, lifeMs, apply) => {
+      if (!item.active) return;
+      item.life -= delta;
+      if (item.life <= 0) {
+        item.setActive(false).setVisible(false);
+        return;
+      }
+      apply(item, lifeMs - item.life);
+    };
+    for (const flash of this.hitMuzzle) {
+      fade(flash, CFG.hitFx.muzzle.lifeMs, (f, age) =>
+        f.setAlpha(CFG.hitFx.muzzle.alpha * (1 - age / CFG.hitFx.muzzle.lifeMs)),
+      );
+    }
+    for (const spark of this.hitSparks) {
+      fade(spark, CFG.hitFx.sparks.lifeMs, (sp, age) => {
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.vx *= damp;
+        sp.vy *= damp;
+        sp.setAlpha(1 - age / CFG.hitFx.sparks.lifeMs);
+      });
+    }
+    for (const ring of this.hitRings) {
+      fade(ring, CFG.hitFx.ring.lifeMs, (rg, age) => {
+        const frame = ringFrame(age, CFG.hitFx.ring.lifeMs, CFG.hitFx.ring);
+        rg.setRadius(frame.radius).setAlpha(frame.alpha);
+      });
+    }
+    const live = liveCount(this.hitMuzzle) + liveCount(this.hitSparks) + liveCount(this.hitRings);
+    if (live > this.hitFxPeak) this.hitFxPeak = live;
+  }
+
+  destroyHitFx() {
+    for (const pool of [this.hitMuzzle, this.hitSparks, this.hitRings]) {
+      if (pool) for (const item of pool) item.destroy();
+    }
+    this.hitMuzzle = [];
+    this.hitSparks = [];
+    this.hitRings = [];
   }
 
   dropCoinsForKill(x, y) {
@@ -5838,6 +5974,12 @@ export default class GameScene extends Phaser.Scene {
       coins,
       boss,
       pendingSpawns: this.pendingSpawns,
+      fx: {
+        muzzle: liveCount(this.hitMuzzle || []),
+        sparks: liveCount(this.hitSparks || []),
+        rings: liveCount(this.hitRings || []),
+        peak: this.hitFxPeak || 0,
+      },
     };
   }
 

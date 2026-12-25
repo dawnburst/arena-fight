@@ -69,6 +69,8 @@ describe('enemy group iteration survives destroy-on-kill', () => {
       demo: true,
       hitAimedWeak: false,
       flashEnemyHit: () => {},
+      spawnHitSparks: () => {},
+      spawnDeathRing: () => {},
       applyDamageTint: () => {},
       cleanupEnemyExtras: () => {},
       onEnemyKilled: () => {},

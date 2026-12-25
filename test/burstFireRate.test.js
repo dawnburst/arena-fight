@@ -28,6 +28,7 @@ function makeScene(weaponId, fireRateMult) {
     burstShotsRemaining: 0,
     burstNextAt: 0,
     fireWeaponShot: (t) => shots.push(t),
+    spawnMuzzleFlash: () => {},
     fireBullet: (t) => shots.push(t),
     playWeaponSfx: () => {},
     handleFire: GameScene.prototype.handleFire,
