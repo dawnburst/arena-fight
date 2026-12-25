@@ -23,7 +23,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0238 | ux | Arrow-key fire in 8 directions as an optional control mode | needs-owner | 15 | owner | P3 | — |
 | AF-0237 | feel | Hit-stop on big kills behind a Reduce effects setting | needs-owner | 16 | owner | P3 | — |
 | AF-0236 | feel | Player-hit edge tick and a fatal-hit beat inside the existing death pause | approved | 21 | auto | P3 | — |
-| AF-0235 | feel | Boss hit confirmation: local pain flash and an x2.5 weak-point marker | approved | 20 | auto | P3 | — |
+| AF-0235 | feel | Boss hit confirmation: local pain flash and an x2.5 weak-point marker | done | 20 | auto | P3 | #552 |
 | AF-0234 | feel | Combo milestones and coin-chain audio | done | 21 | auto | P2 | #551 |
 | AF-0233 | feel | Hit and kill FX pass: muzzle flash, impact sparks, heavy-death ring | done | 20 | auto | P2 | #550 |
 | AF-0232 | bug | Fullscreen does not work in iPhone browsers | done | — | owner | P2 | #546 |
