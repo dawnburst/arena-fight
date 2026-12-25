@@ -17,6 +17,12 @@ import {
   resolveBackground,
 } from '../backgrounds.js';
 import { layoutBadges } from '../badgeLayout.js';
+import {
+  addButtonFrame,
+  preloadButtonFrames,
+  prepareButtonFrames,
+  showButtonFrame,
+} from '../buttonFrames.js';
 import { CFG } from '../config.js';
 import { deathCauseLabel } from '../deathCause.js';
 import { ENEMY_BESTIARY } from '../enemies.js';
@@ -72,6 +78,7 @@ export default class MainMenuScene extends Phaser.Scene {
         this.load.image(key, achievementBadgePath(tier.tierId));
       }
     }
+    preloadButtonFrames(this);
     preloadMusic(this);
     preloadSfx(this);
     attachLoadingIndicator(this);
@@ -443,6 +450,8 @@ export default class MainMenuScene extends Phaser.Scene {
       const top = y + index * (height + gap);
       const container = this.add.container(x, top);
       const bg = this.add.graphics();
+      const frame = addButtonFrame(this);
+      prepareButtonFrames(this, width, height, action.color);
       const label = this.add
         .text(28, height / 2, action.label, {
           ...style,
@@ -458,7 +467,7 @@ export default class MainMenuScene extends Phaser.Scene {
         .setOrigin(0.5)
         .setVisible(!touchActive());
 
-      container.add([bg, label, shortcut]);
+      container.add([bg, frame, label, shortcut].filter(Boolean));
       // Use a dedicated Zone matching the button's exact on-screen rectangle so
       // hover/click hit-testing is accurate (independent of container scaling).
       this.add
@@ -472,7 +481,7 @@ export default class MainMenuScene extends Phaser.Scene {
         .on('pointerout', () => this.input.setDefaultCursor('default'))
         .on('pointerdown', () => this.activateAction(index));
 
-      return { container, bg, label, shortcut };
+      return { container, bg, frame, label, shortcut };
     });
 
     this.add
@@ -555,10 +564,14 @@ export default class MainMenuScene extends Phaser.Scene {
       const rw = this.menuRow?.width ?? 220;
       const rh = this.menuRow?.height ?? 54;
       view.bg.clear();
-      view.bg.fillStyle(0x101710, selected ? 0.96 : 0.78);
-      view.bg.fillRoundedRect(0, 0, rw, rh, 8);
-      view.bg.lineStyle(selected ? 4 : 2, action.color, 1);
-      view.bg.strokeRoundedRect(0, 0, rw, rh, 8);
+      const spec = { width: rw, height: rh, color: action.color, selected };
+      // Graphics button only when the frame art is missing.
+      if (!showButtonFrame(this, view.frame, spec)) {
+        view.bg.fillStyle(0x101710, selected ? 0.96 : 0.78);
+        view.bg.fillRoundedRect(0, 0, rw, rh, 8);
+        view.bg.lineStyle(selected ? 4 : 2, action.color, 1);
+        view.bg.strokeRoundedRect(0, 0, rw, rh, 8);
+      }
       if (selected) {
         view.bg.fillStyle(action.color, 1);
         view.bg.fillTriangle(-16, rh / 2, -5, rh / 2 - 7, -5, rh / 2 + 7);
