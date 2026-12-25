@@ -11,6 +11,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from '@playwright/test';
+import { chromiumLaunchOptions } from '../lib/browserLaunch.mjs';
 import { parseArgs, parseSeeds } from './lib/args.mjs';
 import { crawl } from './lib/crawler.mjs';
 import { aggregate, findAnomalies, summaryMarkdown, zeroShotWarning } from './lib/report.mjs';
@@ -51,7 +52,7 @@ export async function runPlay(o, { log = console.log } = {}) {
     buildGame();
   }
   const server = await startPreview(o.port);
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(chromiumLaunchOptions());
   try {
     const plan = [];
     if (!o.crawlOnly) {
