@@ -18,8 +18,9 @@ Recent implementation has moved beyond the original Phase 1 notes below:
 - Sound effects are loaded from `public/assets/sounds/*.wav` through `src/audio.js` (the `SFX` map) and played via `playSfx(scene, id)`. Gameplay cues (enemy hit/death, boss hit/spawn/phase/defeat, player hit, shield block, dash ready, combo up/break, big coin, mod grant, shield pickup, wave start/clear, game start) fire from `GameScene`; UI cues (`uiMove`/`uiConfirm`/`uiCancel`, `purchase`/`purchaseFail`) fire from the menu, store, loadout, settings, and monsters scenes (each calls `preloadSfx` in `preload`). Generation prompts and target durations are in `plan_docs/sound-effects-prompts.md`.
 - Music settings persist in `Save.settings` as `musicEnabled` and `musicVolume`.
 - Sound-effect settings persist in `Save.settings` as `sfxEnabled` and `sfxVolume`.
-- `SettingsScene` controls arena background, music on/off and volume, sound-effect on/off and volume, the touch-controls mode (Auto / On / Off), and the fullscreen toggle (On / Off). Volume keys: `+`/`=` and `-`/`_` step music volume, `[` / `]` (or the physical bracket keys) step SFX volume, 0.05 per press, clamped 0..1; the key-to-action mapping is the pure `volumeKeyAction` in `src/scenes/settingsKeys.js`, and desktop (non-touch) shows small `+/-` and `[/]` labels right of the sliders.
+- `SettingsScene` controls arena background, music on/off and volume, sound-effect on/off and volume, the touch-controls mode (Auto / On / Off), the fullscreen toggle (On / Off) and the quality setting (Auto / High / Low, `Q`, in the header). Volume keys: `+`/`=` and `-`/`_` step music volume, `[` / `]` (or the physical bracket keys) step SFX volume, 0.05 per press, clamped 0..1; the key-to-action mapping is the pure `volumeKeyAction` in `src/scenes/settingsKeys.js`, and desktop (non-touch) shows small `+/-` and `[/]` labels right of the sliders.
 - Touch/mobile mode persists in `Save.settings` as `touchControls` (`'auto' | 'on' | 'off'`); resolved at boot by `src/input/touchMode.js`.
+- **Quality** (`src/quality.js`, AF-0226) persists as the optional `Save.settings.quality` (`'auto' | 'high' | 'low'`; an unknown value reads as auto); `?quality=` overrides it for one page and is never stored. Low drops decoration only: kill-burst shards are capped at `CFG.quality.low.shardsPerKill`, no boss muzzle flash or death rings, and the boss background swaps without a cross-fade. It draws the same random numbers as High, so gameplay is the same. Auto is low on the Canvas renderer, or once frame times say the machine is slow (`CFG.quality.detect`: 3 of the last 5 one-second windows either average under 24 fps or spend more than a quarter of their time in frames over 75 ms). It reads raw animation-frame timestamps while GameScene is running and unpaused, ignores frames over 900 ms and the first second after any break, and stays low until the page is reloaded or the setting changes.
 - Achievements are tiered (`src/achievements.js`): tiered entries declare ascending `tiers` targets + a `progress(ctx)` evaluator (one unlockable id per tier, `<id>-N`), boolean entries declare `check(ctx)` + `points`. Tier metals carry points (Bronze 10 / Silver 25 / Gold 50 / Diamond 100). `evaluateAchievements(ctx, unlockedIds)` returns newly-passing ids; helpers `tierProgress`, `unlockedPoints`, `bestUnlock`, `playerLevel` drive the UI. `AchievementsScene` (reached via the menu **ACHIEVEMENTS** button / `A`) is a category-tabbed grid of badge tiles — full colour when unlocked, grey-tinted while locked — with a tap-to-open detail popup showing a `current/target` progress bar. Badges are PNGs at `public/assets/achievements/<tierId>.png`; `sceneUtils.addBadge`/`applyBadgeState` render them (with a drawn-medallion fallback when a PNG is missing). `MainMenuScene` adds a "Best" showcase (Best Wave / Best Score / Bosses Defeated, rarest badge, achievement level/points) and a grey→colour badge reveal for new unlocks at game over. `Save.achievements` is still an array of ids; the `v3 → v4` migration (`CURRENT_VERSION = 6`) remaps the old flat ids to tiers (recomputed from lifetime stats). `CFG.achievements.pointsPerLevel` tunes the points→level curve.
 - Static generated assets live under `public/assets/...`; Phaser code resolves them through `src/assetPath.js` so builds work at `/arena-fight/` on GitHub Pages. Windows `*:Zone.Identifier` sidecars are ignored.
 - **Button frames (AF-0214):** `public/assets/ui/button.png` and `button-selected.png` (48x48 nine-slices, 16 px slices, light-grey rim on a dark centre) frame the main-menu and pause buttons. `src/buttonFrames.js` composes each button at its size plus 2 px per side onto a cached canvas texture, rim multiplied by the action colour (no `setTint`, so WebGL and Canvas match), with nearest filtering. Both menu and `GameScene` preload them; if a file is missing the buttons are drawn with Graphics as before. `addTouchButton` does not use them.
@@ -127,6 +128,8 @@ The hook also serves the autodev **play harness** (`docs/autodev/DESIGN.md` §5)
   e2e run.
   Canvas ignores tints by itself; `src/canvasTint.js` draws them from cached
   pre-tinted frames and `e2e/canvasTint.spec.js` checks the pixels.
+- `?quality=low|high|auto` (also without `e2e=1`) overrides the quality setting.
+  With `?e2e=1&fps=…` Auto never measures frame times; Canvas is still low.
 - `?fps=30` caps the game loop for lighter browser tests (e2e and the UI crawl
   use it; performance measurements and seeded bot runs do not).
 - `?renderer=headless` boots Phaser HEADLESS (logic only) for faster stats runs;
@@ -208,6 +211,7 @@ arena-fight/
     ├── canvasTint.js         # tint support for the Canvas renderer (cached pre-tinted frames)
     ├── buttonFrames.js       # pixel-art frames for the menu and pause buttons (cached textures)
     ├── rendererChoice.js     # Canvas without a real GPU, else Phaser.AUTO
+    ├── quality.js            # low-quality mode: Auto/High/Low, ?quality=, slow-frame detection
     ├── input/
     │   ├── touchMode.js      # resolves touch mode (auto/on/off)
     │   ├── touchControls.js  # on-screen twin-stick + buttons
@@ -218,7 +222,7 @@ arena-fight/
         ├── GameScene.js      # ~5,300 lines: gameplay, bosses, tutorial, demo sandbox, HUD, pause
         ├── StoreScene.js     # buy weapons / equipment / skins
         ├── LoadoutScene.js   # 2 weapons + 2 mods + skin
-        ├── SettingsScene.js  # background, audio, touch mode, fullscreen
+        ├── SettingsScene.js  # background, audio, touch mode, fullscreen, quality
         ├── MonstersScene.js  # bestiary + per-enemy demo
         ├── AchievementsScene.js # tabbed badge gallery
         └── sceneUtils.js     # coverBackground, touch buttons, badge helpers
@@ -438,7 +442,7 @@ The HUD's top-right "N left" bar tracks wave progress (hidden on boss waves).
 
 - `get()` (lazy load + migrate + deep-merge defaults), `set(updater)` (function or object; writes the whole JSON).
 - Economy: `addToWallet`, `buyWeapon`, `buyMod`, `buySkin`, `equipSkin`, `setLoadout(weapons, mods, skin)`.
-- Settings: `setBackground`, `setMusicEnabled`, `setMusicVolume`, `setSfxEnabled`, `setSfxVolume`, `setTouchControls`, `setFullscreen`.
+- Settings: `setBackground`, `setMusicEnabled`, `setMusicVolume`, `setSfxEnabled`, `setSfxVolume`, `setTouchControls`, `setFullscreen`, `setQuality`.
 - Progress: `recordRun({ wave, score, coinsEarned, persistCoins = true, longestCombo, kills, bosses })` (updates stats; adds coins only if `persistCoins`), `unlockAchievements(ids)`, `markTutorialSeen` / `resetTutorial`, `getCheckpointWave` / `setCheckpointWave` (monotonic, boss-wave-validated, capped at `CFG.boss.finalWave`) / `resetCheckpoint`, `reset()`.
 
 Storage key `arenaFight.save.v1`; pre-migration backup `arenaFight.save.backup`.
@@ -600,7 +604,7 @@ Storage key: `arenaFight.save.v1`. Example value:
   "loadout": { "weapon": "spread", "weapons": ["spread", null], "mods": ["quick-draw", null], "skin": "ninja" },
   "settings": {
     "backgroundId": "meadow", "musicEnabled": true, "musicVolume": 0.55,
-    "sfxEnabled": true, "sfxVolume": 0.75, "touchControls": "auto", "fullscreen": null
+    "sfxEnabled": true, "sfxVolume": 0.75, "touchControls": "auto", "fullscreen": null, "quality": "auto"
   },
   "stats": {
     "runsPlayed": 12, "bestWave": 18, "bestScore": 8400, "totalCoinsEarned": 4321,
@@ -618,7 +622,7 @@ Defaults on first launch: `wallet 0`, `ownedWeapons ['pistol']`, `ownedMods []`,
 - `tutorialSeen` — set when the tutorial starts (§6.20).
 - `progress.checkpointWave` — highest boss wave cleared (0 = none); CONTINUE starts at `checkpointWave + 1`. Set only on a confirmed boss kill; monotonic, boss-wave-validated, capped at `CFG.boss.finalWave`.
 - `ownedSkins` / `loadout.skin` — cosmetic skins (`'default'` always owned).
-- `settings` — background, music/SFX on+volume, touch mode, fullscreen preference.
+- `settings` — background, music/SFX on+volume, touch mode, fullscreen preference, quality.
 
 Migrations (`MIGRATIONS`, keyed by source version): `v1 → v2` two-slot `weapons` array; `v2 → v3` adds `progress`; `v3 → v4` remaps flat achievement ids to tiers (recomputed from stats); `v4 → v5` backfills skins; `v5 → v6` turns the old stored `fullscreen: false` default into `null` (device default; explicit `true` kept). `CURRENT_VERSION` is **6**.
 
