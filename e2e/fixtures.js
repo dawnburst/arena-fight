@@ -1,7 +1,9 @@
 import { test as base, expect } from '@playwright/test';
 
-// The e2e flag that activates the read-only `window.__arena` hook (src/testHooks.js).
-export const E2E_QUERY = '?e2e=1';
+// The e2e flag that activates the read-only `window.__arena` hook (src/testHooks.js),
+// with the game loop capped at 30 fps to save CPU (AF-0224). Leave `fps` out to
+// run uncapped, as harness.spec.js does.
+export const E2E_QUERY = '?e2e=1&fps=30';
 
 // Shared helpers for driving the Phaser game through Playwright. These centralize
 // the boot/scene-transition knowledge so individual specs stay declarative.
@@ -37,7 +39,8 @@ export { expect };
 // Presses a key the way a person does: held for a few frames, then a gap before
 // the next event. `keyboard.press` alone sends down and up at once. When several
 // key events land in one frame, Phaser replays earlier ones (a cursor moves
-// twice) and misses taps read with JustDown (P does not pause).
+// twice) and misses taps read with JustDown (P does not pause). 50 ms is longer
+// than a frame at the 30 fps cap (33.3 ms), so each event gets its own.
 export async function pressKey(page, key) {
   await page.keyboard.press(key, { delay: 50 });
   await page.waitForTimeout(50);

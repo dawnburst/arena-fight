@@ -1,4 +1,4 @@
-import { expect, pressKey, test } from './fixtures.js';
+import { E2E_QUERY, expect, pressKey, test } from './fixtures.js';
 
 // AF-0217: Store and Achievements tabs have a hit zone of at least 140 x 36
 // canvas units, so a tap beside or below the label still switches tab.
@@ -25,7 +25,7 @@ const SCENES = {
 async function boot(browser, baseURL, name, wallet = 0) {
   const context = await browser.newContext(VIEWPORTS[name]);
   const page = await context.newPage();
-  await page.goto(`${baseURL}?e2e=1&seed=7`);
+  await page.goto(`${baseURL}${E2E_QUERY}&seed=7`);
   await page.evaluate((w) => {
     localStorage.clear();
     localStorage.setItem('arenaFight.save.v1', JSON.stringify({ version: 6, wallet: w }));

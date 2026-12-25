@@ -40,7 +40,7 @@ async function repeatEnter(game, n) {
     await game.page.evaluate(() => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true }));
     });
-    await game.page.waitForTimeout(40);
+    await game.page.waitForTimeout(50);
   }
 }
 

@@ -3,7 +3,8 @@ import { installHarnessRuntime } from '../scripts/play/lib/runtime.js';
 
 // Exercises the play-harness surface of the e2e hook (docs/autodev/DESIGN.md §5):
 // seeded runs, the fake clock, bot input, the gameplay snapshot and the event
-// buffer. Uses Playwright's clock so game time advances faster than real time.
+// buffer. Runs uncapped (no `fps=30`), like the play harness sessions it covers.
+// Uses Playwright's clock so game time advances faster than real time.
 
 // AF-0037: asset loading and scene creation take real time, so the setup
 // helpers give up on a real-time deadline, not a count of fake-clock steps. The

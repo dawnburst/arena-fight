@@ -1,4 +1,4 @@
-import { expect, pressKey, test } from './fixtures.js';
+import { E2E_QUERY, expect, pressKey, test } from './fixtures.js';
 
 // AF-0152: the game-over "Wallet: N" line is the live balance, so it follows
 // Store purchases and resets instead of replaying the death-time snapshot.
@@ -7,7 +7,7 @@ const GAMEOVER = { gameOver: true, score: 100, wave: 3, kills: 5, walletSaved: 1
 async function boot(browser, baseURL) {
   const context = await browser.newContext();
   const page = await context.newPage();
-  await page.goto(`${baseURL}?e2e=1&seed=7`);
+  await page.goto(`${baseURL}${E2E_QUERY}&seed=7`);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForFunction(() => window.__arena?.activeSceneKeys?.length > 0, null, {

@@ -1,11 +1,11 @@
-import { expect, test } from './fixtures.js';
+import { E2E_QUERY, expect, test } from './fixtures.js';
 
 // AF-0159: the TOUCH setting applies on reload only. Changing it in-session must
 // not change what the next run builds (sticks/buttons present or absent).
 const MOBILE = { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true };
 
 async function boot(page, baseURL) {
-  await page.goto(`${baseURL}?e2e=1&seed=7`);
+  await page.goto(`${baseURL}${E2E_QUERY}&seed=7`);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForFunction(() => window.__arena?.ready === true, null, { timeout: 30_000 });

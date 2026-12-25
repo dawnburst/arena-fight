@@ -10,7 +10,7 @@ import { chromium } from '@playwright/test';
 import { chromiumLaunchOptions } from '../lib/browserLaunch.mjs';
 
 const out = process.argv[2] ?? 'play-reports/AF-0112/shots';
-const url = process.env.ARENA_URL ?? 'http://localhost:4173/arena-fight/?e2e=1';
+const url = process.env.ARENA_URL ?? 'http://localhost:4173/arena-fight/?e2e=1&fps=30';
 const DIRS = (process.env.DIRS ?? 'south,east,north,west').split(',');
 mkdirSync(out, { recursive: true });
 

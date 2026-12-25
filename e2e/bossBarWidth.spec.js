@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.js';
+import { E2E_QUERY, expect, test } from './fixtures.js';
 
 // AF-0173: the boss bar is capped at CFG.boss.bar.width (560) but must shrink on
 // narrow canvases so it clears the touch MENU button and the right-aligned
@@ -9,7 +9,7 @@ const touch = (w, h) => ({ viewport: { width: w, height: h }, isMobile: true, ha
 async function boot(browser, baseURL, opts) {
   const context = await browser.newContext(opts);
   const page = await context.newPage();
-  await page.goto(`${baseURL}?e2e=1&seed=7`);
+  await page.goto(`${baseURL}${E2E_QUERY}&seed=7`);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForFunction(() => window.__arena?.activeSceneKeys?.length > 0, null, {

@@ -1,4 +1,4 @@
-import { expect, pressKey, test } from './fixtures.js';
+import { E2E_QUERY, expect, pressKey, test } from './fixtures.js';
 
 // AF-0136: Store tab/selection and Loadout cursor survive a touch resize
 // (URL-bar collapse), but a fresh entry from the menu opens at the defaults.
@@ -7,7 +7,7 @@ const MOBILE = { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch
 async function boot(browser, baseURL) {
   const context = await browser.newContext(MOBILE);
   const page = await context.newPage();
-  await page.goto(`${baseURL}?e2e=1&seed=7`);
+  await page.goto(`${baseURL}${E2E_QUERY}&seed=7`);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForFunction(() => window.__arena?.activeSceneKeys?.length > 0, null, {
