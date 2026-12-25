@@ -6,6 +6,13 @@ import {
   backgroundPath,
   resolveBackground,
 } from '../backgrounds.js';
+import {
+  getQualityOverride,
+  isLowQuality,
+  normalizeQuality,
+  QUALITY_MODES,
+  setQualitySetting,
+} from '../quality.js';
 import { Save } from '../save.js';
 import { applyFullscreenPreference, isFullscreenPreferred } from '../viewport.js';
 import { addTouchButton, coverBackground, hasCommandModifier, isTouchMode } from './sceneUtils.js';
@@ -102,6 +109,7 @@ export default class SettingsScene extends Phaser.Scene {
     this.createMusicControls(style);
     this.createTouchControlsRow(style);
     this.createFullscreenRow(style);
+    this.createQualityRow(style);
 
     this.hintText = this.add
       .text(this.scale.width / 2, this.scale.height - 26, settingsHint(isTouchMode()), {
@@ -192,6 +200,12 @@ export default class SettingsScene extends Phaser.Scene {
       event.preventDefault?.();
       if (repeat) return;
       this.toggleFullscreenSetting();
+      return;
+    }
+    if (event.key === 'q' || event.key === 'Q') {
+      event.preventDefault?.();
+      if (repeat) return;
+      this.cycleQuality();
       return;
     }
     const volumeAction = volumeKeyAction(event);
@@ -368,6 +382,40 @@ export default class SettingsScene extends Phaser.Scene {
     this.refresh();
   }
 
+  // In the header, right of the titles (below the touch BACK button): the rows
+  // under the cards are full.
+  createQualityRow(style) {
+    const x = 520;
+    const y = 76;
+    this.add.text(x, y, 'QUALITY', { ...style, fontSize: '20px', color: '#ffd54f' });
+    this.qualityValueText = this.add.text(x + 104, y + 3, '', { ...style, fontSize: '16px' });
+    if (!isTouchMode()) {
+      this.add.text(x + 240, y + 4, 'Q', { ...style, fontSize: '14px', color: '#9ccc9c' });
+    }
+    this.add
+      .zone(x - 4, y - 6, 264, 34)
+      .setOrigin(0)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => this.cycleQuality());
+  }
+
+  cycleQuality() {
+    // A `?quality=` URL wins: leave the saved choice alone while it shows.
+    if (getQualityOverride()) return;
+    const current = normalizeQuality(Save.get().settings?.quality);
+    setQualitySetting(QUALITY_MODES[(QUALITY_MODES.indexOf(current) + 1) % QUALITY_MODES.length]);
+    this.refresh();
+  }
+
+  // The saved choice; for Auto, also what it picked. A `?quality=` URL wins.
+  qualityLabel() {
+    const override = getQualityOverride();
+    if (override) return `URL: ${override.toUpperCase()}`;
+    const mode = normalizeQuality(Save.get().settings?.quality);
+    if (mode !== 'auto') return mode.toUpperCase();
+    return `AUTO · ${isLowQuality() ? 'LOW' : 'HIGH'}`;
+  }
+
   toggleMusic() {
     const enabled = Save.get().settings?.musicEnabled !== false;
     Save.setMusicEnabled(!enabled);
@@ -432,6 +480,8 @@ export default class SettingsScene extends Phaser.Scene {
       const mode = Save.get().settings?.touchControls ?? 'auto';
       this.touchValueText.setText(mode.toUpperCase());
     }
+
+    this.qualityValueText?.setText(this.qualityLabel());
 
     if (this.fullscreenValueText) {
       const on = isFullscreenPreferred();
