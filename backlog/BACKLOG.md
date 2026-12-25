@@ -13,8 +13,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0230 | bug | E2E key presses get lost in a slow frame | done | — | auto | P2 | #530 |
 | AF-0229 | bug | Font scale spec races with the resize | done | — | auto | P2 | #529 |
 | AF-0228 | bug | Test hook `refillPlayerHp` sets HP to undefined | proposed | — | — | — | — |
-| AF-0227 | tech | No-GPU performance check | approved | — | auto | P1 | — |
-| AF-0226 | ux | Low-quality mode with an Auto / High / Low setting | approved | — | owner | P1 | — |
+| AF-0227 | tech | No-GPU performance check | in-review | — | owner | P1 | #532 |
+| AF-0226 | ux | Low-quality mode with an Auto / High / Low setting | in-review | — | owner | P1 | #531 |
 | AF-0225 | tech | Canvas renderer without a real GPU, and forced WebGL in CI | done | — | auto | P1 | #527, #528 |
 | AF-0224 | tech | Lighter browser tests: 30 fps test mode | done | — | auto | P1 | #526 |
 | AF-0223 | tech | Headless Chromium uses the VM's GPU when there is one | done | — | auto | P1 | #524 |
