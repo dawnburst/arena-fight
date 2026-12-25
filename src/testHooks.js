@@ -483,7 +483,19 @@ function readTextLayout(game) {
   const out = [];
   const buttons = [];
   const tabs = [];
+  const plates = [];
+  const badges = [];
   forEachVisible(game, (obj, scene) => {
+    const plate = obj.getData?.('plate');
+    if (plate) {
+      plates.push({ scene: scene.scene.key, ...plate, depth: obj.depth });
+      return;
+    }
+    if (obj.getData?.('badge')) {
+      const b = obj.getBounds();
+      badges.push({ scene: scene.scene.key, x: b.x, y: b.y, w: b.width, h: b.height });
+      return;
+    }
     const buttonId = obj.getData?.('touchButton');
     if (buttonId) {
       const b = obj.getBounds();
@@ -527,7 +539,15 @@ function readTextLayout(game) {
       labelOf: obj.getData?.('touchLabelOf') || undefined,
     });
   });
-  return { width: game.scale.width, height: game.scale.height, texts: out, buttons, tabs };
+  return {
+    width: game.scale.width,
+    height: game.scale.height,
+    texts: out,
+    buttons,
+    tabs,
+    plates,
+    badges,
+  };
 }
 
 // Calls fn(obj, scene) for every visible display object of every active scene,

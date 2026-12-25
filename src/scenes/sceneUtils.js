@@ -201,6 +201,8 @@ export function addBadge(scene, x, y, tier, { size = 80, unlocked = true } = {})
       .setOrigin(0.5);
     obj.add([ring, glyph]);
   }
+  // Metadata only, read by the layout specs (src/testHooks.js).
+  obj.setData?.('badge', true);
   return applyBadgeState(obj, unlocked);
 }
 
