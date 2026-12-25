@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.js';
+import { expect, pressKey, test } from './fixtures.js';
 
 // AF-0136: Store tab/selection and Loadout cursor survive a touch resize
 // (URL-bar collapse), but a fresh entry from the menu opens at the defaults.
@@ -38,8 +38,8 @@ test('Store keeps its tab across a resize (EQUIPMENT and SKINS)', async ({ brows
     [2, '[ SKINS ]'],
   ]) {
     await open(page, 'StoreScene');
-    for (let i = 0; i < presses; i++) await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('ArrowDown');
+    for (let i = 0; i < presses; i++) await pressKey(page, 'ArrowRight');
+    await pressKey(page, 'ArrowDown');
     await page.waitForTimeout(200);
     expect(await texts(page)).toContain(label);
     await resize(page, 334);
@@ -53,8 +53,8 @@ test('Store keeps its tab across a resize (EQUIPMENT and SKINS)', async ({ brows
 test('Loadout keeps its cursor across a resize', async ({ browser, baseURL }) => {
   const { context, page } = await boot(browser, baseURL);
   await open(page, 'LoadoutScene');
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowDown');
+  await pressKey(page, 'ArrowDown');
+  await pressKey(page, 'ArrowDown');
   await page.waitForTimeout(200);
   const marked = async () => (await texts(page)).filter((t) => t.includes('▶'));
   const before = await marked();
@@ -70,12 +70,12 @@ test('fresh entry opens at the defaults after visiting another tab', async ({
 }) => {
   const { context, page } = await boot(browser, baseURL);
   await open(page, 'StoreScene');
-  await page.keyboard.press('ArrowRight');
+  await pressKey(page, 'ArrowRight');
   await resize(page, 334);
   await open(page, 'StoreScene');
   expect(await texts(page)).toContain('[ WEAPONS ]');
   await open(page, 'LoadoutScene');
-  await page.keyboard.press('ArrowDown');
+  await pressKey(page, 'ArrowDown');
   await resize(page, 390);
   await open(page, 'LoadoutScene');
   const marked = (await texts(page)).filter((t) => t.includes('▶')).join('|');
@@ -90,22 +90,22 @@ test('Achievements keeps category, cursor and popup across a resize', async ({
 }) => {
   const { context, page } = await boot(browser, baseURL);
   await open(page, 'AchievementsScene');
-  await page.keyboard.press('Tab');
+  await pressKey(page, 'Tab');
   await page.waitForTimeout(200);
   expect(await texts(page)).toContain('[ Progression ]');
   const tiles = async () => (await texts(page)).filter((t) => !t.startsWith('[')).join('|');
   await resize(page, 334);
   expect(await texts(page)).toContain('[ Progression ]');
   const before = await tiles();
-  await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('Enter');
+  await pressKey(page, 'ArrowRight');
+  await pressKey(page, 'ArrowRight');
+  await pressKey(page, 'Enter');
   await page.waitForTimeout(200);
   expect(await texts(page)).toContain('tap / B to close');
   await resize(page, 390);
   expect(await texts(page)).toContain('[ Progression ]');
   expect(await texts(page)).toContain('tap / B to close');
-  await page.keyboard.press('Escape');
+  await pressKey(page, 'Escape');
   await page.waitForTimeout(200);
   expect(await texts(page)).not.toContain('tap / B to close');
   expect(await tiles()).toBe(before);
@@ -118,7 +118,7 @@ test('Achievements keeps category, cursor and popup across a resize', async ({
 
 // AF-0158: Monsters keeps its screen and cursor across a resize and a DEMO round trip.
 const press = async (page, key, n = 1) => {
-  for (let i = 0; i < n; i++) await page.keyboard.press(key);
+  for (let i = 0; i < n; i++) await pressKey(page, key);
   await page.waitForTimeout(250);
 };
 const inScene = (page, s) => page.evaluate((k) => window.__arena.activeSceneKeys.includes(k), s);
@@ -177,7 +177,7 @@ test('Monsters keeps a monster detail across a resize and a DEMO round trip', as
   await press(page, 'Enter'); // DEMO
   await page.waitForFunction(() => window.__arena.activeSceneKeys.includes('GameScene'));
   await page.waitForTimeout(600);
-  await page.keyboard.press('Escape');
+  await pressKey(page, 'Escape');
   await page.waitForFunction(() => window.__arena.activeSceneKeys.includes('MonstersScene'));
   await page.waitForTimeout(600);
   expect(await inScene(page, 'GameScene')).toBe(false);

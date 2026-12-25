@@ -77,7 +77,11 @@ test.describe('pause freezes tweens', () => {
     await game.page.evaluate(() =>
       window.__arena.control.startScene('GameScene', { startWave: 1 }),
     );
-    await game.waitForState(() => window.__arena.control.probePause()?.bannerText === 'WAVE 1');
+    // The old run is paused and shows WAVE 1 too, so wait for the unpaused new run.
+    await game.waitForState(() => {
+      const p = window.__arena.control.probePause();
+      return p?.paused === false && p.bannerText === 'WAVE 1';
+    });
     const p = await probe(game);
     expect(p.tweensPaused).toBe(false);
     await game.waitForState(() => window.__arena.control.probePause().bannerText === null);
