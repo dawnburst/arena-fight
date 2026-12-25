@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.js';
+import { E2E_QUERY, expect, test } from './fixtures.js';
 
 // AF-0110: Store/Monsters small text is boosted on touch (menuFontScale, cap
 // 1.3) and recomputed once per restart-on-resize; desktop stays unscaled.
@@ -29,7 +29,7 @@ test('touch Store row text is scaled once and recomputed on resize', async ({
 }) => {
   const context = await browser.newContext(MOBILE);
   const page = await context.newPage();
-  await page.goto(`${baseURL}?e2e=1&seed=7`);
+  await page.goto(`${baseURL}${E2E_QUERY}&seed=7`);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForFunction(() => window.__arena?.activeSceneKeys?.length > 0, null, {
@@ -65,7 +65,7 @@ test('touch Store row text is scaled once and recomputed on resize', async ({
 });
 
 test('desktop Store row text stays 14px', async ({ page, baseURL }) => {
-  await page.goto(`${baseURL}?e2e=1&seed=7`);
+  await page.goto(`${baseURL}${E2E_QUERY}&seed=7`);
   await page.waitForFunction(() => window.__arena?.activeSceneKeys?.length > 0, null, {
     timeout: 30_000,
   });
