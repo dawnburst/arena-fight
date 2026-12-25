@@ -1,5 +1,7 @@
+import TimeStep from 'phaser/src/core/TimeStep.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  getE2EFpsConfig,
   getE2ERendererType,
   getE2ESeed,
   installE2ERandom,
@@ -174,6 +176,47 @@ describe('getE2ERendererType', () => {
     expect(getE2ERendererType(P)).toBe('h');
     window.history.replaceState({}, '', '/?e2e=1');
     expect(getE2ERendererType(P)).toBeNull();
+  });
+});
+
+describe('getE2EFpsConfig (AF-0224)', () => {
+  const at = (query) => {
+    window.history.replaceState({}, '', `/${query}`);
+    return getE2EFpsConfig();
+  };
+
+  it('is off without the e2e flag', () => {
+    expect(at('')).toBeNull();
+    expect(at('?fps=30')).toBeNull();
+    expect(at('?e2e=0&fps=30')).toBeNull();
+  });
+
+  it('is off in e2e mode unless fps is asked for', () => {
+    expect(at('?e2e=1')).toBeNull();
+    expect(at('?e2e=1&seed=7&renderer=canvas')).toBeNull();
+  });
+
+  // Phaser's limiter waits for whole animation frames until the added time
+  // reaches 1000/limit, so this runs its real code on the config we hand it.
+  const stepsPerSecond = (config, frameMs) => {
+    const loop = new TimeStep({}, config);
+    let steps = 0;
+    loop.callback = () => steps++;
+    loop.deltaHistory = Array(loop.deltaSmoothingMax).fill(frameMs);
+    for (let i = 1; i <= 600; i++) loop.stepLimitFPS(i * frameMs);
+    return (steps / (600 * frameMs)) * 1000;
+  };
+
+  it('steps every second frame for fps=30, on a 60 Hz display and the fake clock', () => {
+    const config = at('?e2e=1&fps=30');
+    expect(stepsPerSecond(config, 1000 / 60)).toBeCloseTo(30, 0);
+    expect(stepsPerSecond(config, 16)).toBeCloseTo(31.25, 0); // Playwright's clock
+  });
+
+  it('ignores a value that is not a positive whole number', () => {
+    for (const bad of ['', '0', '-30', 'abc', '30abc', '29.5']) {
+      expect(at(`?e2e=1&fps=${bad}`), bad).toBeNull();
+    }
   });
 });
 
