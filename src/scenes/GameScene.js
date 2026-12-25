@@ -41,6 +41,7 @@ import { ORIENTATION_PORTRAIT_EVENT } from '../input/orientationLock.js';
 import TouchControls, { PICKUP_CLEARANCE } from '../input/touchControls.js';
 import { touchActive } from '../input/touchMode.js';
 import { createPlayerRim } from '../playerRim.js';
+import { isLowQuality } from '../quality.js';
 import { Save } from '../save.js';
 import { DEFAULT_SKIN_ID, getSkin } from '../skins.js';
 import { isE2EEnabled } from '../testHooks.js';
@@ -2282,6 +2283,10 @@ export default class GameScene extends Phaser.Scene {
       coverBackground(this, key, this.bossBgImage).setVisible(true);
     }
     this.tweens.killTweensOf(this.bossBgImage);
+    if (isLowQuality()) {
+      this.bossBgImage.setAlpha(1); // no full-screen cross-fade
+      return;
+    }
     this.tweens.add({
       targets: this.bossBgImage,
       alpha: 1,
@@ -2311,7 +2316,7 @@ export default class GameScene extends Phaser.Scene {
     this.hidePlayerRim();
     if (!this.bossBgImage) return;
     this.tweens.killTweensOf(this.bossBgImage);
-    if (immediate) {
+    if (immediate || isLowQuality()) {
       this.bossBgImage.destroy();
       this.bossBgImage = null;
       return;
@@ -3216,6 +3221,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   bossMuzzleFlash(boss, color) {
+    if (isLowQuality()) return; // decoration: the shots themselves show the cast
     const flash = this.add.circle(boss.x, boss.y, CFG.boss.radius, color, 0.22).setDepth(4.2);
     this.tweens.add({
       targets: flash,
@@ -3309,7 +3315,8 @@ export default class GameScene extends Phaser.Scene {
 
   bossDeathBurst(x, y) {
     const accent = this.boss?.variant?.core ?? 0xff5252;
-    for (let i = 0; i < 3; i++) {
+    const rings = isLowQuality() ? 0 : 3; // decoration; the death frames stay
+    for (let i = 0; i < rings; i++) {
       const ring = this.add
         .circle(x, y, 30 + i * 24, i % 2 ? CFG.boss.shieldColor : accent, 0.3)
         .setDepth(4.5);
@@ -4225,11 +4232,14 @@ export default class GameScene extends Phaser.Scene {
     const step = Math.min(this.comboMultiplier, CFG.combo.effectScaleCap) - 1;
     const count = k.burstBaseCount + k.burstPerCombo * step;
     const size = k.shardSize + k.shardSizePerCombo * step;
+    const shown = isLowQuality() ? Math.min(count, CFG.quality.low.shardsPerKill) : count;
     for (let i = 0; i < count; i++) {
-      const shard = this.getKillShard();
-      if (!shard) break;
+      // Every shard is rolled, shown or not (Low, or a full pool), so both
+      // qualities leave the seeded random stream in the same place.
       const angle = Math.random() * Math.PI * 2;
       const speed = Phaser.Math.FloatBetween(k.speedMin, k.speedMax);
+      const shard = i < shown ? this.getKillShard() : null;
+      if (!shard) continue;
       shard.vx = Math.cos(angle) * speed;
       shard.vy = Math.sin(angle) * speed;
       shard.life = k.lifespanMs;
