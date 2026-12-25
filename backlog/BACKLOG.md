@@ -103,7 +103,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0142 | bug | A healer's heal clears the target's damage tint | done | 21 | auto | P3 | #428 |
 | AF-0141 | bug | Pause and the cheat prompt expire the player's own cooldowns and i-frames | rejected | 16 | auto | P2 | — |
 | AF-0140 | bug | Dashing right after a hit shortens the post-hit invulnerability (400 → 230 ms) | done | 21 | auto | P3 | #426 |
-| AF-0139 | balance | Piercing Boomerang hits a non-boss enemy every physics step (one throw kills a Tank) | needs-owner | 17 | owner | P3 | — |
+| AF-0139 | balance | Piercing Boomerang hits a non-boss enemy every physics step (one throw kills a Tank) | approved | 17 | owner | P3 | — |
 | AF-0138 | bug | Boss projectiles outlive the boss and can still hurt the player or reset the combo | done | 20 | auto | P3 | #424 |
 | AF-0137 | bug | Quitting or restarting from the pause menu unlocks achievements with no feedback | rejected | 16 | auto | P3 | — |
 | AF-0136 | bug | Store and Loadout lose the active tab and cursor on a mobile resize (URL bar show/hide) | done | 20 | auto | P3 | #419 |
@@ -114,16 +114,16 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0131 | ux | Buying a weapon or equipment in the Store equips nothing and never points to LOADOUT | rejected | 19 | auto | P3 | — |
 | AF-0130 | tech | Harness frame-time metric | rejected | 15 | auto | P3 | — |
 | AF-0129 | ux | Screen-shake comfort toggle | rejected | 13 | owner | P3 | — |
-| AF-0128 | balance | A gentler difficulty option (VISION: "a future difficulty option fits here") | needs-owner | 13 | owner | P3 | — |
+| AF-0128 | balance | A gentler difficulty option (VISION: "a future difficulty option fits here") | blocked | 13 | owner | P3 | — |
 | AF-0127 | ux | First-run players get no pointer to the tutorial | rejected | 17 | auto | P3 | — |
 | AF-0126 | ux | Game-over screen never says what killed you | done | 20 | auto | P3 | #415 |
 | AF-0125 | tech | Dead config key, misleading CODEBASE wording and "unused" exports | rejected | 15 | auto | P3 | — |
-| AF-0124 | balance | Should the wave-90/100 bosses summon healers, summoners and eggs? (summon pool excludes them) | needs-owner | 13 | owner | P3 | — |
+| AF-0124 | balance | Should the wave-90/100 bosses summon healers, summoners and eggs? (summon pool excludes them) | approved | 13 | auto | P3 | — |
 | AF-0123 | tech | CODEBASE.md says new enemies join boss summons via appearFromWave; the pool is a fixed list | done | 20 | auto | P3 | #413 |
 | AF-0122 | tech | No test covers src/skins.js; a missing skin frame silently falls back to the default body | done | 19 | auto | P3 | #412 |
 | AF-0121 | tech | Harness: expose boss effects in the snapshot so the fighter bot can dodge beams and dots | rejected | 15 | auto | P2 | — |
 | AF-0120 | bug | Ninja north-hit frame drawn ~11 px off-centre (player-hitbox probe worst frame) | rejected | 12 | auto | P3 | — |
-| AF-0119 | tech | art:check default soft-edge limit (5 %) rejects the shipped skin art (8-11 %) | needs-owner | 18 | owner | P3 | — |
+| AF-0119 | tech | art:check default soft-edge limit (5 %) rejects the shipped skin art (8-11 %) | approved | 18 | auto | P3 | — |
 | AF-0118 | tech | PNG decoder used by art:check has no tests for filters 1-4 | done | 19 | auto | P3 | #407 |
 | AF-0117 | tech | codex-gate has no child.stdin error handler (possible EPIPE stack trace) | rejected | 16 | auto | P3 | — |
 | AF-0116 | ux | Pause menu keyboard navigation ignores Z (the AZERTY up key) | done | 19 | auto | P3 | #406 |
@@ -169,7 +169,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0076 | ux | Keyboard movement in touch mode on a tablet with a keyboard | rejected | 17 | — | — | — |
 | AF-0075 | ux | Menu-only display fix for stats behind the checkpoint | rejected | 17 | — | — | — |
 | AF-0074 | bug | GameScene-only flush-once of the run record on page hide | rejected | 14 | — | — | — |
-| AF-0073 | bug | An unclean exit mid-run loses the run's stats and achievements | in-review | 18 | owner | P2 | #421 |
+| AF-0073 | bug | An unclean exit mid-run loses the run's stats and achievements | done | 18 | owner | P2 | #548 |
 | AF-0072 | bug | Pause SETTINGS opened by keyboard lands on "‹ BACK" | done | 20 | auto | P3 | #348 |
 | AF-0071 | bug | Pause-time correction for enemy, boss, projectile and run-time deadlines | rejected | — | — | — | — |
 | AF-0070 | bug | Pausing drains the shield and gift buffs | done | 22 | auto | P2 | #337 |
