@@ -10,7 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
-| AF-0232 | bug | Fullscreen does not work in iPhone browsers | needs-owner | — | owner | P2 | — |
+| AF-0232 | bug | Fullscreen does not work in iPhone browsers | done | — | owner | P2 | — |
 | AF-0231 | bug | Canvas tint e2e fails when the warning flash freezes on orange | done | — | auto | P3 | #539 |
 | AF-0230 | bug | E2E key presses get lost in a slow frame | done | — | auto | P2 | #530 |
 | AF-0229 | bug | Font scale spec races with the resize | done | — | auto | P2 | #529 |
@@ -48,7 +48,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0197 | bug | First title tap/Enter is swallowed when fullscreen is on | done | 22 | auto | P2 | #503 |
 | AF-0196 | feel | Touch mode: light aim assist toward a nearby enemy | in-review | — | owner | P1 | #496 |
 | AF-0195 | ux | Touch mode: show an aim crosshair where the player is aiming | approved | — | owner | P1 | — |
-| AF-0194 | ux | Touch controls: floating twin sticks, left half moves and right half aims | approved | — | owner | P1 | — |
+| AF-0194 | ux | Touch controls: floating twin sticks, left half moves and right half aims | done | — | owner | P1 | #545 |
 | AF-0193 | bug | Mobile browser (not fullscreen): the canvas does not fit the visible screen | done | — | owner | P1 | #544 |
 | AF-0192 | ux | Mobile Store rows are ~20 CSS px tall and tier headers crowd the row above | rejected | 14 | — | — | — |
 | AF-0191 | bug | Player can stand half off-canvas at the arena edges | done | 20 | auto | P3 | #485 |
@@ -233,7 +233,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0012 | bug | HUD heart-pip flash tween crashes when the pip row is rebuilt mid-tween | done | 22 | auto | P2 | #105 |
 | AF-0011 | ux | Settings footer shows keyboard shortcuts on touch | done | 23 | auto | P3 | #102 |
 | AF-0010 | ux | Touch pause overlay: keyboard-only hint, and taps leak into the resumed game | done | 21 | auto | P3 | #101 |
-| AF-0009 | bug | Non-default skins draw their north-facing frames from the front | in-review | 19 | owner | P2 | #398 |
+| AF-0009 | bug | Non-default skins draw their north-facing frames from the front | done | 19 | owner | P2 | #398 |
 | AF-0008 | tech | Flaky e2e "starts a run, spawns enemies, and scores" | superseded | 13 | — | — | — |
 | AF-0007 | balance | Pistol-loadout bot dies at the first boss in 10/10 runs; adds spawn at the boss body | rejected | 17 | — | — | — |
 | AF-0006 | balance | Juggernaut (wave 20) is a hard wall: 0 of 20 non-pistol runs got past it | rejected | 18 | — | — | — |
