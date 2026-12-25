@@ -56,6 +56,8 @@ npm run play:smoke -- --update-baseline   # only when a gameplay change is inten
 
 On Linux with a GPU render node (`/dev/dri/renderD128`), the play harness, the check and probe scripts and e2e run headless Chromium on the GPU (`scripts/lib/browserLaunch.mjs`). macOS and machines without the node keep Playwright's default. Set `AF_NO_GPU` to any non-empty value to force the default, e.g. `AF_NO_GPU=1 npm run play:smoke`.
 
+Test frame-rate cap (AF-0224): `?e2e=1&fps=30` caps the game loop at 30 fps to save CPU. It is off without the parameter and ignored without `e2e=1`. The e2e specs (`E2E_QUERY` in `e2e/fixtures.js`), the UI crawl and `scripts/probe/player-hitbox-shot.mjs` use it. Play-harness bot sessions, `e2e/harness.spec.js`, `pauseCheck.mjs` and `giftHpCheck.mjs` stay uncapped: they draw nothing, so the cap saves nothing, and it shifts seeded bot results. Leave `fps` out of the URL for performance measurements.
+
 ## Workflow & Git Standards
 
 Follow these rules for all development tasks:

@@ -116,6 +116,8 @@ The hook also serves the autodev **play harness** (`docs/autodev/DESIGN.md` §5)
   with `source` / pickup / bossPhase / gameOver).
 - `?seed=<int>` seeds `Math.random` before Phaser boots (`src/testing/seededRandom.js`).
 - `?renderer=canvas` forces the Canvas renderer (to check WebGL-free fallbacks).
+- `?fps=30` caps the game loop for lighter browser tests (e2e and the UI crawl
+  use it; performance measurements and seeded bot runs do not).
 - `?renderer=headless` boots Phaser HEADLESS (logic only) for faster stats runs;
   `IntroScene` and `GameScene` skip renderer-only work (blend mode, generated
   textures) when `game.renderer` is null.

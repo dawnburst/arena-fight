@@ -276,6 +276,20 @@ Determinism and speed (query params, only honoured with `e2e=1`):
   for stats-only runs. Measured on the owner's Mac: ~2.4× real time headless,
   ~1.5× rendered, per worker; parallel workers multiply throughput. Screenshot
   runs use the normal renderer.
+- `?fps=30` (AF-0224): caps the game loop through Phaser's `fps.limit`, to save
+  CPU where the real loop renders. Off without the parameter; `main.js` then
+  builds the same config as before. Phaser 3.90 steps only when the added
+  animation-frame time reaches `1000 / limit` and carries no remainder over, so
+  a limit of 30 waits for a third frame (about 22 steps/s at 60 Hz, 20.8 under
+  the fake clock's 16 ms frames). `getE2EFpsConfig` therefore passes 10% headroom
+  (limit 33): 30 steps/s at 60 Hz, 31.25 under the fake clock. Game time is not
+  slowed; arcade physics keeps its own 60 Hz step.
+  - Capped: the e2e specs (`E2E_QUERY`), the UI crawl (§5.5, also inside
+    `play:smoke`) and `scripts/probe/player-hitbox-shot.mjs`.
+  - Uncapped: bot sessions and the §5.7/§5.8 checks (nothing is drawn, so the
+    cap saves nothing, and it shifts the seeded results of the bot sessions and
+    the pause check), `e2e/harness.spec.js`, which covers those sessions, and
+    any performance measurement.
 - Same seed ⇒ near-identical runs (score within ~1.5 %; asset-load timing is
   the remaining jitter), so baselines use tolerances.
 
