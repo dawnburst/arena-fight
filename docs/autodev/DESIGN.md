@@ -446,6 +446,39 @@ mid-gift restore correctly, and a new run starts with no debt. Run it when
 touching gift mods, `computeRuntime` max HP, or the Phoenix revive. Not part of
 `play:smoke`.
 
+### 5.9 No-GPU performance check
+
+`npm run perf:nogpu [-- --compare] [--port 4314] [--no-build]`
+(`scripts/play/noGpuCheck.mjs`, AF-0227). Run it on demand and once per autodev
+cycle, with nothing else heavy running. About a minute.
+
+It proves that on this machine, without a GPU, the game still picks Canvas,
+runs, and keeps up. It forces software rendering itself (the launch `AF_NO_GPU=1`
+gives) and exits non-zero, naming the condition and the value, unless:
+
+| Condition | A failure means |
+|---|---|
+| The renderer the game chose by itself is Canvas (no `renderer=` parameter) | The probe in `src/rendererChoice.js` accepted software WebGL, or this machine's default headless Chromium has hardware WebGL, so the run proves nothing about machines without a GPU. |
+| The standard desktop crawl (§5.5) and the measured wave have no page errors, console errors or failed assets; the crawl also has no missing art, and its pause screen opens and closes | Something breaks on the Canvas path. Text layout notes are printed but not judged (`play:smoke` does that). |
+| The measured window is a running, unpaused, non-boss wave with a live player and at least 8 enemies in every sample | The number would not describe gameplay. Fix the scene or the check. |
+| At least 30 game steps per second on average over 20 s | The game is too slow without a GPU. Rerun once on an idle machine before acting. |
+
+The scene is wave 5 from seed 11. The player moves and shoots, its HP is
+restored ten times a second, and swarmers are added to top the field up to 10
+enemies, which keeps the wave from ending. There is no `fps=`
+parameter; headless Chromium draws at most 60 frames a second. fps is counted
+from `__arena.steps` (steps drawn), not Phaser's smoothed fps. p95 frame time
+and the CPU-seconds of all browser processes are printed too, but not judged.
+The limits are `LIMITS` in `scripts/play/lib/noGpu.mjs`.
+
+`--compare` adds rows that never change the exit code: the GPU (Linux with a
+render node), and `?quality=high|low` in builds that have the quality setting. A
+row that cannot be measured says so.
+When both show 60 fps, the CPU-seconds are the number to compare.
+
+Numbers from one machine are not comparable with another's: compare only runs
+made on the same idle machine. Reports go to `play-reports/nogpu-<ts>/`.
+
 ---
 
 ## 6. Usage gate
