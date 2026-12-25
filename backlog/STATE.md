@@ -4,15 +4,15 @@ Machine-maintained by the orchestrator (`.claude/skills/autodev-cycle/SKILL.md`)
 Read it first on every wake; it makes the loop restartable.
 
 ```yaml
-nextId: 214
-lastIdeation: 2026-12-24  # YYYY-MM-DD of the last triage batch
-lastHealth: 2026-12-23T18:36:00Z  # ISO time of the last health run on main
-lastGreenSha: ed5ede9  # last main commit whose health run passed
+nextId: 223
+lastIdeation: 2026-12-25  # YYYY-MM-DD of the last triage batch
+lastHealth: 2026-12-25T05:07:23Z  # ISO time of the last health run on main
+lastGreenSha: a3b9fb8  # last main commit whose health run passed
 current: null               # { item, phase, attempt, branch } while an item is in flight
 openOwnerPRs: [398, 389, 421, 395, 434, 460, 464, 478, 483]            # PR numbers waiting for the owner (at 10, only auto items are built)
 ownerRequestedPRs: [491, 493, 495, 496]       # owner-requested PRs awaiting a device test (2026-12-21 AF-0193..0196); exempt from the openOwnerPRs cap
 failures: {}                # item → failed attempts
-autoMergedSinceLastRevert: 110
+autoMergedSinceLastRevert: 111
 lastDigestWeek: 2026-W52  # YYYY-Www
 flakyTests:                 # e2e specs that failed once then passed 3/3 (evidence for triage)
   - e2e/pauseMenuKeys.spec.js:66 "Space held through an Esc resume does not dash" (failed once in a serial full e2e run on 2026-12-24 during AF-0213, a touch-only change; captured error: page.waitForFunction TypeError, `window.__arena.state` null in pauseWithP — the run ended (player died) during setup, the pattern AF-0206 fixed in coinPause; the file then passed 15/15 with --workers 1 --repeat-each 3; on watch, reopen on a second captured failure)
