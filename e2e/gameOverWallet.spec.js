@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.js';
+import { expect, pressKey, test } from './fixtures.js';
 
 // AF-0152: the game-over "Wallet: N" line is the live balance, so it follows
 // Store purchases and resets instead of replaying the death-time snapshot.
@@ -39,12 +39,12 @@ async function gameOverWith1000(page) {
   await page.waitForTimeout(800);
 }
 async function openStore(page) {
-  await page.keyboard.press('s');
+  await pressKey(page, 's');
   await inScene(page, 'StoreScene');
   await page.waitForTimeout(500);
 }
 async function backToMenu(page) {
-  await page.keyboard.press('b');
+  await pressKey(page, 'b');
   await inScene(page, 'MainMenuScene');
   await page.waitForTimeout(800);
 }
@@ -71,12 +71,12 @@ test('game over wallet follows a Store purchase', async ({ browser, baseURL }) =
   // Buy the first affordable entry on the selected tab, whatever it costs.
   let bought = false;
   for (let i = 0; i < 12 && !bought; i++) {
-    await page.keyboard.press('Enter');
+    await pressKey(page, 'Enter');
     await page.waitForTimeout(150);
-    await page.keyboard.press('y');
+    await pressKey(page, 'y');
     await page.waitForTimeout(250);
     bought = (await storedWallet(page)) < 1000;
-    if (!bought) await page.keyboard.press('ArrowDown');
+    if (!bought) await pressKey(page, 'ArrowDown');
   }
   const stored = await storedWallet(page);
   expect(stored).toBeLessThan(1000);
@@ -90,9 +90,9 @@ test('game over wallet follows a Store reset', async ({ browser, baseURL }) => {
   const { context, page } = await boot(browser, baseURL);
   await gameOverWith1000(page);
   await openStore(page);
-  await page.keyboard.press('r');
+  await pressKey(page, 'r');
   await page.waitForTimeout(200);
-  await page.keyboard.press('y');
+  await pressKey(page, 'y');
   await page.waitForTimeout(300);
   await backToMenu(page);
   expect(await walletLine(page)).toEqual(['Wallet: 0']);

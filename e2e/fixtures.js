@@ -34,11 +34,25 @@ export const test = base.extend({
 
 export { expect };
 
-// Waits until the `window.__arena` introspection hook is installed.
+// Presses a key the way a person does: held for a few frames, then a gap before
+// the next event. `keyboard.press` alone sends down and up at once. When several
+// key events land in one frame, Phaser replays earlier ones (a cursor moves
+// twice) and misses taps read with JustDown (P does not pause).
+export async function pressKey(page, key) {
+  await page.keyboard.press(key, { delay: 50 });
+  await page.waitForTimeout(50);
+}
+
+// Waits until the `window.__arena` hook is installed and the first scene runs.
+// The hook's startRun/startScene stop only running scenes: called while the Intro
+// still loads, they leave it alive, and its Space key and 9.2 s timer then open
+// the main menu on top of the run.
 export async function waitForHook(page) {
-  await page.waitForFunction(() => window.__arena?.ready === true, null, {
-    timeout: 30_000,
-  });
+  await page.waitForFunction(
+    () => window.__arena?.ready === true && window.__arena.activeSceneKeys.length > 0,
+    null,
+    { timeout: 30_000 },
+  );
 }
 
 // A small facade over the page that exposes the game's test hook to specs.

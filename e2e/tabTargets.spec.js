@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.js';
+import { expect, pressKey, test } from './fixtures.js';
 
 // AF-0217: Store and Achievements tabs have a hit zone of at least 140 x 36
 // canvas units, so a tap beside or below the label still switches tab.
@@ -122,9 +122,9 @@ for (const name of ['desktop', 'mobile']) {
           [z.x + 2, z.y + z.h - 2],
           [z.x + z.w - 2, z.y + z.h - 2],
         ]) {
-          await page.keyboard.press(scene === 'StoreScene' ? 'ArrowRight' : 'Tab');
+          await pressKey(page, scene === 'StoreScene' ? 'ArrowRight' : 'Tab');
           if ((await activeTab(page, scene))[0] === tabs[i]) {
-            await page.keyboard.press(scene === 'StoreScene' ? 'ArrowRight' : 'Tab');
+            await pressKey(page, scene === 'StoreScene' ? 'ArrowRight' : 'Tab');
           }
           await tap(page, name, x, y);
           expect(await activeTab(page, scene)).toEqual([tabs[i]]);
@@ -141,9 +141,9 @@ for (const name of ['desktop', 'mobile']) {
     const { context, page } = await boot(browser, baseURL, name);
     await open(page, 'StoreScene');
     const skins = await findText(page, 'SKINS');
-    await page.keyboard.press('r');
+    await pressKey(page, 'r');
     await tap(page, name, skins.x + skins.w / 2, skins.y + skins.h + 6);
-    await page.keyboard.press('n');
+    await pressKey(page, 'n');
     await page.waitForTimeout(200);
     expect(await activeTab(page, 'StoreScene')).toEqual(['WEAPONS']);
     await context.close();
@@ -156,7 +156,7 @@ for (const name of ['desktop', 'mobile']) {
     const { context, page } = await boot(browser, baseURL, name);
     await open(page, 'AchievementsScene');
     const mastery = await findText(page, 'Mastery');
-    await page.keyboard.press('Enter');
+    await pressKey(page, 'Enter');
     await page.waitForTimeout(200);
     await tap(page, name, mastery.x + mastery.w / 2, mastery.y + mastery.h + 6);
     expect((await layout(page)).texts.map((t) => t.text)).not.toContain('tap / B to close');
