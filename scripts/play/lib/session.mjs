@@ -107,6 +107,7 @@ export async function runSession(browser, url, opts) {
     deathCause: null,
     damageBySource: {},
     killsByType: {},
+    comboSfx: { steps: 0, played: 0 }, // comboUp: every step (the old rule) vs plays (AF-0234)
     fxPeak: 0, // most hit/kill FX objects (AF-0233) live at once
     waveStartMs: {},
     pickups: {},
@@ -168,6 +169,7 @@ export async function runSession(browser, url, opts) {
       if (last.bossHits) result.bossHits = last.bossHits;
       result.score = Math.max(result.score, last.score || 0);
       result.fxPeak = Math.max(result.fxPeak, last.fxPeak || 0);
+      if (last.comboSfx) result.comboSfx = last.comboSfx;
 
       for (const ev of events) {
         switch (ev.type) {
