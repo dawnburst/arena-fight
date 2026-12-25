@@ -80,7 +80,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0165 | bug | Pocket Wallet and Lucky Charm texts imply they boost the boss coin; they do not | done | 20 | auto | P3 | #463 |
 | AF-0164 | bug | Fire cadence rounds up to the frame step: Quick Draw does nothing for Beam and Rapid at 60 Hz | in-review | 19 | owner | P2 | #460 |
 | AF-0163 | bug | A gifted Steel Plate adds only an empty heart | in-review | 20 | owner | P3 | #464 |
-| AF-0162 | bug | Sniper laser never hits boss weak points (and its hit spark draws on the player) | needs-owner | 15 | owner | P3 | — |
+| AF-0162 | bug | Sniper laser never hits boss weak points (and its hit spark draws on the player) | approved | 15 | owner | P2 | — |
 | AF-0161 | bug | Plasma splash skips the enemy right after one it kills | done | 19 | auto | P3 | #462 |
 | AF-0160 | ux | Mobile: the right-thumb controls cover the right edge of the arena | rejected | 12 | — | — | — |
 | AF-0159 | bug | The touch-controls setting half-applies before the reload its label asks for | done | 20 | auto | P3 | #458 |
@@ -192,7 +192,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0053 | bug | Every coin pickup plays its sound twice | done | 21 | auto | P2 | #185 |
 | AF-0052 | ux | Player is hard to see on the dark hell-arena floor (boss waves) | done | 18 | owner | P3 | #373 |
 | AF-0051 | bug | Save primitives are not type-checked (wallet, volumes, checkpoint) | rejected | 14 | — | — | — |
-| AF-0050 | bug | Never destroy a save the game cannot read (corrupt or newer-version saves) | in-review | 20 | owner | P2 | #389 |
+| AF-0050 | bug | Never destroy a save the game cannot read (corrupt or newer-version saves) | done | 20 | owner | P2 | #547 |
 | AF-0049 | ux | Auto-open the pause menu when the window loses focus or the tab is hidden | rejected | 15 | — | — | — |
 | AF-0048 | bug | Touch canvas keeps the previous viewport's FIT size after a window resize | done | 23 | auto | P2 | #176 |
 | AF-0047 | bug | Pocket Wallet gives no extra coins at combo x1 and x2 | done | 21 | auto | P2 | #172 |
@@ -226,7 +226,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0019 | tech | Harness: measure the boss weak-point hit rate | done | — | auto | P2 | #118 |
 | AF-0018 | bug | HUD texts and bars sit at depth 0, so the boss and other gameplay objects draw over them | done | 21 | auto | P3 | #114 |
 | AF-0017 | ux | Store, Loadout and Achievements footers show keyboard-only hints on touch | done | 23 | auto | P3 | #112 |
-| AF-0016 | balance | Boss weak points are nearly unhittable (bullet tested only at first body overlap) | rejected | 15 | — | — | — |
+| AF-0016 | balance | Boss weak points are nearly unhittable (bullet tested only at first body overlap) | approved | 15 | owner | P2 | — |
 | AF-0015 | tech | Fighter bot leads orbiting weak points | rejected | 15 | — | — | — |
 | AF-0014 | tech | Harness stuck detector ignores boss shield-pool drain | done | 21 | auto | P2 | #109 |
 | AF-0013 | bug | Delayed boss nova burst still damages the player after the boss is dead | done | 21 | auto | P3 | #107 |
