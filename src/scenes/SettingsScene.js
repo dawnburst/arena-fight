@@ -14,7 +14,11 @@ import {
   setQualitySetting,
 } from '../quality.js';
 import { Save } from '../save.js';
-import { applyFullscreenPreference, isFullscreenPreferred } from '../viewport.js';
+import {
+  applyFullscreenPreference,
+  fullscreenSupported,
+  isFullscreenPreferred,
+} from '../viewport.js';
 import { addTouchButton, coverBackground, hasCommandModifier, isTouchMode } from './sceneUtils.js';
 import { settingsHint } from './settingsHint.js';
 import { volumeKeyAction } from './settingsKeys.js';
@@ -108,15 +112,20 @@ export default class SettingsScene extends Phaser.Scene {
 
     this.createMusicControls(style);
     this.createTouchControlsRow(style);
-    this.createFullscreenRow(style);
+    if (fullscreenSupported()) this.createFullscreenRow(style);
     this.createQualityRow(style);
 
     this.hintText = this.add
-      .text(this.scale.width / 2, this.scale.height - 26, settingsHint(isTouchMode()), {
-        ...style,
-        fontSize: '13px',
-        color: '#cccccc',
-      })
+      .text(
+        this.scale.width / 2,
+        this.scale.height - 26,
+        settingsHint(isTouchMode(), fullscreenSupported()),
+        {
+          ...style,
+          fontSize: '13px',
+          color: '#cccccc',
+        },
+      )
       .setOrigin(0.5);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.shutdown, this);
@@ -199,7 +208,7 @@ export default class SettingsScene extends Phaser.Scene {
     if (event.key === 'f' || event.key === 'F') {
       event.preventDefault?.();
       if (repeat) return;
-      this.toggleFullscreenSetting();
+      if (fullscreenSupported()) this.toggleFullscreenSetting();
       return;
     }
     if (event.key === 'q' || event.key === 'Q') {
