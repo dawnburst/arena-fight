@@ -8,9 +8,9 @@ nextId: 231
 lastIdeation: 2026-12-25  # YYYY-MM-DD of the last triage batch
 lastHealth: 2026-12-25T05:07:23Z  # ISO time of the last health run on main
 lastGreenSha: a3b9fb8  # last main commit whose health run passed
-current: { item: AF-0226, phase: implement, attempt: 2, branch: feat/AF-0226-quality-mode }
+current: null               # { item, phase, attempt, branch } while an item is in flight
 openOwnerPRs: [398, 389, 421, 395, 434, 460, 464, 478, 483]            # PR numbers waiting for the owner (at 10, only auto items are built)
-ownerRequestedPRs: [491, 493, 495, 496]       # owner-requested PRs awaiting a device test (2026-12-21 AF-0193..0196); exempt from the openOwnerPRs cap
+ownerRequestedPRs: [491, 493, 495, 496, 531, 532]       # owner-requested PRs awaiting a device test (2026-12-21 AF-0193..0196); exempt from the openOwnerPRs cap
 failures: {}                # item → failed attempts
 autoMergedSinceLastRevert: 119
 lastDigestWeek: 2026-W52  # YYYY-Www
