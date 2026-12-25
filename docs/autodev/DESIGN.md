@@ -261,6 +261,12 @@ __arena.control.input({ moveX, moveY, aimX, aimY, fire, dash, switchWeapon })
                                                     // real keyboard/mouse via Playwright stays the default
 ```
 
+Staging a still picture (AF-0225): `control.holdSpawns()`,
+`spawnFoe(type, x, y, { windup, hurt })`, `foes({ clear })` (staged enemies and
+their tints) and `freeze(on)` (pauses GameScene, which is still drawn).
+`e2e/canvasTint.spec.js` uses them to read tinted pixels from a
+`renderer=canvas` game (`src/canvasTint.js`).
+
 Determinism and speed (query params, only honoured with `e2e=1`):
 
 - `?seed=<int>`: installs a seeded PRNG (mulberry32) as `Math.random` **before**
