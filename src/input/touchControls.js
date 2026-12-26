@@ -35,6 +35,31 @@ export function touchScaleFor(displayHeight) {
   return Math.min(CFG.touch.scaleMax, Math.max(1, BASE_HEIGHT / displayHeight));
 }
 
+// Face style of a DASH / SW / pause button (AF-0219), from CFG.touch.button.
+// Pure so a unit test can check the idle and held looks.
+export function buttonStyle(held) {
+  const B = CFG.touch.button;
+  return held
+    ? {
+        discColor: B.heldDiscColor,
+        discAlpha: B.heldDiscAlpha,
+        rimColor: B.heldRimColor,
+        rimAlpha: B.rimAlpha,
+        rimWidth: B.rimWidth,
+        labelColor: B.heldLabelColor,
+        labelAlpha: B.labelAlpha,
+      }
+    : {
+        discColor: B.discColor,
+        discAlpha: B.discAlpha,
+        rimColor: B.rimColor,
+        rimAlpha: B.rimAlpha,
+        rimWidth: B.rimWidth,
+        labelColor: B.labelColor,
+        labelAlpha: B.labelAlpha,
+      };
+}
+
 export default class TouchControls {
   constructor(scene, { hasSwitch = true } = {}) {
     this.scene = scene;
@@ -63,7 +88,7 @@ export default class TouchControls {
     const labelStyle = {
       fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
       fontSize: '14px',
-      color: '#ffffff',
+      color: CFG.touch.button.labelColor,
     };
     this.dashBtn = { x: 0, y: 0, r: 36, label: 'DASH', key: 'dash' };
     this.switchBtn = { x: 0, y: 0, r: 32, label: 'SW', key: 'switch' };
@@ -79,7 +104,7 @@ export default class TouchControls {
         .setOrigin(0.5)
         .setDepth(DEPTH + 1)
         .setScrollFactor(0)
-        .setAlpha(0.7),
+        .setAlpha(CFG.touch.button.labelAlpha),
     );
 
     this.layout();
@@ -327,13 +352,17 @@ export default class TouchControls {
     this.drawStick(g, l ? this.leftBase : this.leftHint, l ? this.leftVec : null);
     this.drawStick(g, r ? this.rightBase : this.rightHint, r ? this.rightVec : null);
 
-    for (const btn of this.buttons) {
+    this.buttons.forEach((btn, i) => {
       const held = [...this.pressed.values()].includes(btn);
-      g.fillStyle(held ? 0x69f0ae : 0x222a22, 0.6);
+      const st = buttonStyle(held);
+      g.fillStyle(st.discColor, st.discAlpha);
       g.fillCircle(btn.x, btn.y, btn.r);
-      g.lineStyle(3, 0xb9d7b3, 0.9);
+      g.lineStyle(st.rimWidth, st.rimColor, st.rimAlpha);
       g.strokeCircle(btn.x, btn.y, btn.r);
-    }
+      const label = this.labels?.[i];
+      label?.setColor?.(st.labelColor);
+      label?.setAlpha(st.labelAlpha);
+    });
   }
 
   drawStick(g, base, vec) {
