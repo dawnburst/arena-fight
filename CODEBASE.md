@@ -171,7 +171,9 @@ so the stick is about 90 logical px / 60 CSS px on a phone. Faint rest hints mar
 natural thumb spots (bottom corners) and, with the buttons and MENU rect, are the zones
 `isOccluded` keeps pickups out of. A button tap never starts a stick and a stick drag over a
 button presses nothing. Plus dash, pause, and
-a weapon-switch (SW) button that shows only with a two-weapon loadout. The game is landscape-only there — a "rotate your device"
+a weapon-switch (SW) button that shows only with a two-weapon loadout. Their faces come from
+`CFG.touch.button` via `buttonStyle(held)` (AF-0219): a dark disc, bright rim and white label
+at rest, a bright green disc with a dark label while held. The game is landscape-only there — a "rotate your device"
 overlay shows and the game loop sleeps while held in portrait. Desktop/web is
 unchanged. Touch mode is auto-detected (`pointer: coarse`) and overridable in
 `SettingsScene` (Auto / On / Off, persisted as `Save.settings.touchControls`);
