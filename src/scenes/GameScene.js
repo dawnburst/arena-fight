@@ -59,6 +59,12 @@ import { isE2EEnabled } from '../testHooks.js';
 import { TUTORIAL_SCRIPT, TutorialController } from '../tutorial.js';
 import { fullscreenSupported, hudScaleFor, toggleFullscreen } from '../viewport.js';
 import {
+  beamFirstNode,
+  nearestOnSegment,
+  segmentCircleT,
+  sweptNodeHit,
+} from '../weakPointSweep.js';
+import {
   addTouchButton,
   attachLoadingIndicator,
   coverBackground,
@@ -1901,7 +1907,16 @@ export default class GameScene extends Phaser.Scene {
       if (!enemy.active) continue;
       const r = (enemy.body?.radius ? enemy.body.radius : 12) + pad;
       if (this.pointToSegmentDistance(enemy.x, enemy.y, px, py, ex, ey) <= r) {
-        if (this.damageEnemy(enemy, px, py, dmg) > 0) hitAny = true;
+        if (enemy.type === 'boss') {
+          // AF-0162: the beam segment is tested against the weak-point nodes (first
+          // node only, once per shot) and the spark is drawn on the boss, not at
+          // the player. Shielded enemies below keep the player as their direction.
+          const hit = this.laserBossHit(enemy, px, py, ex, ey);
+          this.hitAimedWeak = !!this.testInput?.aimWeak;
+          const dealt = this.damageBoss(enemy, hit.x, hit.y, dmg, hit.weak);
+          this.hitAimedWeak = false;
+          if (dealt > 0) hitAny = true;
+        } else if (this.damageEnemy(enemy, px, py, dmg) > 0) hitAny = true;
       }
     }
     // One shot per laser; one hit if any target took damage (piercing counts once).
@@ -1921,6 +1936,49 @@ export default class GameScene extends Phaser.Scene {
     beam.lineStyle(1, 0xffffff, 1);
     beam.lineBetween(px, py, ex, ey);
     this.tweens.add({ targets: beam, alpha: 0, duration: 150, onComplete: () => beam.destroy() });
+  }
+
+  // Where a hitscan beam A -> B meets the boss: the first weak-point node along it
+  // (x2.5, shield bypassed), else the point it enters the body, so the spark is
+  // drawn on the boss. Pure geometry in src/weakPointSweep.js.
+  laserBossHit(boss, ax, ay, bx, by) {
+    const node = beamFirstNode({
+      ax,
+      ay,
+      bx,
+      by,
+      nodes: boss.weakPoints,
+      radius: CFG.boss.weakPoint.hitRadius,
+    });
+    if (node) return { x: node.x, y: node.y, weak: true };
+    const radius = CFG.boss.hitRadius; // world units (body.radius is unscaled art units)
+    const t = segmentCircleT(ax, ay, bx, by, boss.x, boss.y, radius);
+    if (t !== null) return { x: ax + (bx - ax) * t, y: ay + (by - ay) * t, weak: false };
+    // The laser's reach is wider than the body: draw the spark on the body edge,
+    // on the side the beam passes.
+    const near = nearestOnSegment(boss.x, boss.y, ax, ay, bx, by);
+    const d = Math.hypot(near.x - boss.x, near.y - boss.y) || 1;
+    const k = Math.min(1, radius / d);
+    return { x: boss.x + (near.x - boss.x) * k, y: boss.y + (near.y - boss.y) * k, weak: false };
+  }
+
+  // A bullet that overlapped the boss this step: the first weak-point node on its
+  // path from the previous to the current body centre, carried CFG sweepAheadPx
+  // further (the body overlap fires before a node is within hitRadius of the
+  // bullet). Null when no node is on the path. Call before the bullet is destroyed.
+  bulletNodeHit(bullet, boss) {
+    const body = bullet.body;
+    if (!body || !boss.weakPoints.length) return null;
+    const half = body.halfWidth;
+    return sweptNodeHit({
+      px: body.prev.x + half,
+      py: body.prev.y + half,
+      x: body.position.x + half,
+      y: body.position.y + half,
+      nodes: boss.weakPoints,
+      radius: CFG.boss.weakPoint.hitRadius,
+      ahead: CFG.boss.weakPoint.sweepAheadPx,
+    });
   }
 
   pointToSegmentDistance(px, py, ax, ay, bx, by) {
@@ -2799,13 +2857,17 @@ export default class GameScene extends Phaser.Scene {
     }
   }
 
-  damageBoss(boss, sourceX, sourceY, amount) {
+  // `weak` (AF-0016/0162) is the verdict of the caller's swept bullet or beam test;
+  // left undefined (splash, test hook) the source point is tested against the nodes.
+  damageBoss(boss, sourceX, sourceY, amount, weak) {
     const wp = CFG.boss.weakPoint;
-    let hitWeak = false;
-    for (const node of boss.weakPoints) {
-      if (Phaser.Math.Distance.Between(sourceX, sourceY, node.x, node.y) <= wp.hitRadius) {
-        hitWeak = true;
-        break;
+    let hitWeak = weak === true;
+    if (weak === undefined) {
+      for (const node of boss.weakPoints) {
+        if (Phaser.Math.Distance.Between(sourceX, sourceY, node.x, node.y) <= wp.hitRadius) {
+          hitWeak = true;
+          break;
+        }
       }
     }
     if (this.bossHitStats && boss.shieldUp) this.recordBossHit(hitWeak);
@@ -3385,6 +3447,7 @@ export default class GameScene extends Phaser.Scene {
   // `kind` is 'weak' | 'shield' | 'body' (AF-0235): the cue pass runs after the
   // unchanged colour spark, and reads the hit only (no damage numbers).
   bossHitFx(x, y, color, kind) {
+    this.lastBossSpark = { x, y, kind: kind || null }; // read by the test snapshot only
     if (kind) this.bossHitConfirm(x, y, kind);
     const spark = this.add.circle(x, y, 5, color, 0.9).setDepth(4.6);
     this.tweens.add({
@@ -4103,15 +4166,20 @@ export default class GameScene extends Phaser.Scene {
       }
       bullet.bossHitAt = this.time.now;
     }
+    // Boss only: the swept node test needs the body, so it runs before destroy().
+    const nodeHit = enemy.type === 'boss' ? this.bulletNodeHit(bullet, enemy) : null;
     if (!mods.piercing) {
       bullet.destroy();
     }
     const ex = enemy.x;
     const ey = enemy.y;
-    const bx = bullet.x;
-    const by = bullet.y;
+    const bx = nodeHit ? nodeHit.x : bullet.x;
+    const by = nodeHit ? nodeHit.y : bullet.y;
     this.hitAimedWeak = !!bullet.aimedWeak;
-    const damage = this.damageEnemy(enemy, bx, by, 1);
+    const damage =
+      enemy.type === 'boss' && enemy.active
+        ? this.damageBoss(enemy, bx, by, 1, !!nodeHit)
+        : this.damageEnemy(enemy, bx, by, 1);
     this.hitAimedWeak = false;
     if (damage <= 0) return;
     if (!this.demo && !bullet.countedHit) {
@@ -6436,6 +6504,7 @@ export default class GameScene extends Phaser.Scene {
         markers: liveCount(this.bossMarkers || []),
         markerText: (this.bossMarkers || []).filter((t) => t.active).map((t) => t.text),
         started: { ...(this.bossHitFxStats || {}) },
+        lastSpark: this.lastBossSpark ? { ...this.lastBossSpark } : null,
       },
       playerHitFx: {
         tick: this.hitTick?.life > 0 ? 1 : 0,

@@ -191,7 +191,7 @@ checkpoint), and the game-over screen reminds you where you'll continue from.
 
 Every boss shares the same core rules: an energy shield blocks body hits and
 regenerates each phase, while small weak points orbiting its body always take
-damage (and take extra) — so you can snipe the weak points to bypass the shield,
+damage (and take extra) — a bullet or Sniper beam that crosses a weak point counts, even through the body, so you can snipe the weak points to bypass the shield,
 or break the shield then unload. Across three escalating phases a boss draws from
 a pool of attacks (radial barrages, spiraling fire, aimed volleys, charges and
 ground-slams, area-denial blasts, shield re-raises), with different bosses

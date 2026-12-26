@@ -69,6 +69,7 @@ export async function runPlay(o, { log = console.log } = {}) {
               maxWave: o.maxWave,
               maxGameMs: o.maxMinutes * 60_000,
               shotsDir: o.shots ? shotsDir : null,
+              immortal: o.immortal,
             });
           }
         }
