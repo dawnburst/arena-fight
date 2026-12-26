@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.js';
+import { expect, RENDERER_PARAM, test } from './fixtures.js';
 
 // AF-0194: floating twin sticks. A thumb that lands anywhere on the right half
 // must not aim until it moves (the old fixed base aimed "up-left" of a corner
@@ -9,7 +9,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function bootRun(browser, baseURL) {
   const context = await browser.newContext(MOBILE);
   const page = await context.newPage();
-  await page.goto(`${baseURL}?e2e=1&seed=7`);
+  await page.goto(`${baseURL}?e2e=1&seed=7${RENDERER_PARAM}`);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForFunction(() => window.__arena?.ready === true, null, { timeout: 30_000 });
