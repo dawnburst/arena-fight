@@ -114,7 +114,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0148 | bug | Panda skin: repaint the 30 front and side frames without fur holes | approved | — | auto | P2 | — |
 | AF-0147 | bug | Panda skin shows its face when moving up: back-view frames | done | — | auto | P2 | #439 |
 | AF-0146 | bug | Pausing during an active boss gravity well or dot cancels it | rejected | 16 | auto | P2 | — |
-| AF-0145 | bug | Boss charge overshoots the arena: boss off-screen ~5 s, unhittable, slam misses | in-review | 18 | owner | P3 | #434 |
+| AF-0145 | bug | Boss charge overshoots the arena: boss off-screen ~5 s, unhittable, slam misses | done | 18 | owner | P3 | #561 |
 | AF-0144 | ux | Monsters grid: ArrowUp/ArrowDown move one card sideways instead of a row | done | 20 | auto | P3 | #431 |
 | AF-0143 | bug | Tutorial: pressing Space to dismiss the DASH panel also dashes and completes the step | done | 21 | auto | P3 | #430 |
 | AF-0142 | bug | A healer's heal clears the target's damage tint | done | 21 | auto | P3 | #428 |
