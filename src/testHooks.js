@@ -404,6 +404,7 @@ function makeControl(game) {
       if (!gs) return null;
       return {
         paused: gs.paused,
+        pauseIndex: gs.pauseIndex,
         timePaused: gs.time.paused,
         tweensPaused: gs.tweens.paused,
         cheatPrompt: gs.cheatPromptActive,

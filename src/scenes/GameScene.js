@@ -50,13 +50,14 @@ import { acquire, isHeavyKill, liveCount, ringFrame, sparkAngles, sparkCount } f
 import { ORIENTATION_PORTRAIT_EVENT } from '../input/orientationLock.js';
 import TouchControls, { PICKUP_CLEARANCE } from '../input/touchControls.js';
 import { touchActive } from '../input/touchMode.js';
+import { arrowAimAngle } from '../keyAim.js';
 import { fatalFrame, playerHitCue, tickFrame, tickRects } from '../playerHitFx.js';
 import { createPlayerRim } from '../playerRim.js';
 import { isLowQuality } from '../quality.js';
 import { Save } from '../save.js';
 import { DEFAULT_SKIN_ID, getSkin } from '../skins.js';
 import { isE2EEnabled } from '../testHooks.js';
-import { TUTORIAL_SCRIPT, TutorialController } from '../tutorial.js';
+import { TUTORIAL_SCRIPT, TutorialController, tutorialBody } from '../tutorial.js';
 import { fullscreenSupported, hudScaleFor, toggleFullscreen } from '../viewport.js';
 import {
   addTouchButton,
@@ -84,6 +85,8 @@ const PLAYER_POSES = ['idle', 'walk1', 'walk2', 'dash', 'hit', 'death'];
 const PLAYER_BODY_SCALE = 0.78;
 const PLAYER_WEAPON_SCALE = 0.34;
 const PLAYER_WEAPON_OFFSET = 8;
+// Stand-in for the arrow keys in movement when Keys mode gives them to aiming.
+const NO_ARROWS = { left: {}, right: {}, up: {}, down: {} };
 const PLAYER_BULLET_OFFSET = 28;
 // Hard cap on a boomerang's flight (ms after the throw) if it is never caught.
 const BOOMERANG_MAX_LIFETIME_MS = 2500;
@@ -405,6 +408,8 @@ export default class GameScene extends Phaser.Scene {
       switchWeapon: Phaser.Input.Keyboard.KeyCodes.C,
     });
     this.cursors = this.input.keyboard.createCursorKeys();
+    // AF-0238: Keys control mode. Read once per run (the Settings row sits outside a run).
+    this.keyAim = Save.get().settings?.keyAim === true;
 
     // Touch controls: built only on touch devices. When null, every input path
     // below falls back to keyboard/mouse exactly as before.
@@ -569,7 +574,11 @@ export default class GameScene extends Phaser.Scene {
     const continueHint = this.touchMode
       ? 'tap to continue'
       : 'press SPACE / ENTER / click to continue';
-    this.showTutorialPanel(step.title, step.body, continueHint);
+    this.showTutorialPanel(
+      step.title,
+      tutorialBody(step, this.keyAim && !this.touchMode),
+      continueHint,
+    );
     this.tutorialAwaitingAck = true;
   }
 
@@ -1696,6 +1705,13 @@ export default class GameScene extends Phaser.Scene {
     });
   }
 
+  // Keys mode (AF-0238): the 8-direction angle of the held arrows, else null.
+  keyAimAngle() {
+    if (!this.keyAim) return null;
+    const c = this.cursors;
+    return arrowAimAngle(c.left.isDown, c.right.isDown, c.up.isDown, c.down.isDown);
+  }
+
   updateAim() {
     const px = this.player.sprite.x;
     const py = this.player.sprite.y;
@@ -1709,7 +1725,7 @@ export default class GameScene extends Phaser.Scene {
       else if (this.aimAngle == null) this.aimAngle = 0;
     } else {
       const ptr = this.input.activePointer;
-      this.aimAngle = Math.atan2(ptr.worldY - py, ptr.worldX - px);
+      this.aimAngle = this.keyAimAngle() ?? Math.atan2(ptr.worldY - py, ptr.worldX - px);
     }
     this.player.barrel.x = px + Math.cos(this.aimAngle) * PLAYER_WEAPON_OFFSET;
     this.player.barrel.y = py + Math.sin(this.aimAngle) * PLAYER_WEAPON_OFFSET + 1;
@@ -1755,7 +1771,8 @@ export default class GameScene extends Phaser.Scene {
       vy = m.y;
     } else {
       const k = this.keys;
-      const c = this.cursors;
+      // Keys mode: the arrows aim, so only WASD (ZQSD) moves.
+      const c = this.keyAim ? NO_ARROWS : this.cursors;
       const left = k.left.isDown || k.leftAlt.isDown || c.left.isDown;
       const right = k.right.isDown || c.right.isDown;
       const up = k.up.isDown || k.upAlt.isDown || c.up.isDown;
@@ -1824,7 +1841,8 @@ export default class GameScene extends Phaser.Scene {
   handleFire(time) {
     let firing;
     if (this.testInput) firing = !!this.testInput.fire;
-    else firing = this.touch ? this.touch.isFiring() : this.input.activePointer.isDown;
+    else if (this.touch) firing = this.touch.isFiring();
+    else firing = this.input.activePointer.isDown || this.keyAimAngle() !== null;
     if (!firing && this.burstShotsRemaining === 0) return;
 
     const weapon = this.weaponDef;
@@ -6365,6 +6383,8 @@ export default class GameScene extends Phaser.Scene {
         tempModHpDebt: this.tempModHpDebt,
         aim: this.aimAngle,
       },
+      keyAim: !!this.keyAim,
+      shotsFired: this.runStats.shotsFired,
       enemies,
       enemyProjectiles,
       hazards,

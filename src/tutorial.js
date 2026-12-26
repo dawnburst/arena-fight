@@ -126,3 +126,16 @@ export class TutorialController {
     return this.phase === 'done';
   }
 }
+
+// Step text for the player's control mode. Mouse mode (and touch) keeps the
+// scripted text; Keys mode (AF-0238) moves on WASD only and aims with the arrows.
+export function tutorialBody(step, keyAim) {
+  if (!keyAim) return step.body;
+  if (step.id === 'move') {
+    return 'Use WASD (ZQSD) to move.\nOn touch, drag anywhere on the left half to move.';
+  }
+  if (step.id === 'aim-fire') {
+    return 'Aim and fire with the arrow keys: one for a direction,\ntwo at once for a diagonal. The mouse still aims when no arrow is held.\nOn touch, drag anywhere on the right half to aim;\nyou fire while your thumb is down.';
+  }
+  return step.body;
+}
