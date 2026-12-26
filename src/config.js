@@ -71,9 +71,10 @@ export const CFG = {
     switchRadiusCss: 32,
     pauseRadiusCss: 26,
     // Touch aim assist (src/input/aimAssist.js, AF-0196). Bends the thumb's aim
-    // toward the live enemy with the smallest angular gap inside coneDeg and
-    // within range (logical px); strength 0..1 (1 = full snap). Touch only.
-    aimAssist: { enabled: true, coneDeg: 12, range: 420, strength: 0.6 },
+    // toward live enemies within coneDeg of it and within range (logical px);
+    // strength 0..1 (1 = full snap). Full pull up to half the cone, fading to
+    // zero at the edge; enemies on opposite sides cancel. Touch only.
+    aimAssist: { enabled: true, coneDeg: 25, range: 480, strength: 0.85 },
     // Aim crosshair (src/input/aimReticle.js, AF-0195). Touch only. sizeCss/
     // outlineCss/lineDotCss are CSS px scaled like the sticks; distance is in
     // logical px from the player. Colour is distinct from the boss rim (pink),
