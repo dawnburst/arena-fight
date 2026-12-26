@@ -705,6 +705,37 @@ export const CFG = {
       slime: 0x7cb342,
     },
   },
+  // Player-hit feedback (AF-0236, src/playerHitFx.js + GameScene). Decoration only:
+  // no freeze, no timeScale, nothing random, no tint (Canvas draws it). Low quality
+  // creates neither effect. `deathDelayMs` is endGame()'s wait before the menu (the
+  // value it always had); the fatal beat must finish inside it.
+  playerHitFx: {
+    deathDelayMs: 400,
+    // Non-fatal hit: four thin red strips on the canvas edges, drawn under the
+    // enemies, player, HUD and touch controls so they can cover none of them.
+    tick: {
+      thickness: 10,
+      maxThickness: 12,
+      lifeMs: 140,
+      alpha: 0.35,
+      color: 0xff1744,
+      depth: -10,
+    },
+    // Fatal hit (no Phoenix): a disc going white to red and a ring, on the player.
+    fatal: {
+      durationMs: 320,
+      colorFrom: 0xffffff,
+      colorTo: 0xff1744,
+      flashStartRadius: 12,
+      flashEndRadius: 40,
+      flashAlpha: 0.85,
+      ringStartRadius: 16,
+      ringEndRadius: 72,
+      ringAlpha: 0.9,
+      ringWidth: 3,
+      depth: 7.4,
+    },
+  },
   // Hit and kill FX (AF-0233, src/hitFx.js + GameScene). Decoration only, drawn
   // from fill colours and strokes (no tint, so Canvas shows it). Every effect owns
   // its pool and cap; none of it touches the kill shards (CFG.kill.maxShards).
