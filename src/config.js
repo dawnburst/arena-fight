@@ -827,6 +827,19 @@ export const CFG = {
     edgePadding: 60,
     durationMs: 30000,
   },
+  // AF-0239: rare healing heart. Appears only below max HP, one interval per spawn.
+  heal: {
+    spawnDelayMinMs: 90000,
+    spawnDelayMaxMs: 150000,
+    lifetimeMs: 6000,
+    warnLastMs: 1500, // blinks for this long before it vanishes
+    amount: 1, // hearts restored, never above max HP; no shield interaction
+    radius: 15, // half the drawn heart and the pickup circle
+    color: 0xff1744,
+    strokeColor: 0xffffff,
+    haloColor: 0xffffff, // decoration ring, shed on Low quality
+    edgePadding: 60,
+  },
   shieldBonus: {
     spawnDelayMinMs: 60000,
     spawnDelayMaxMs: 120000,
