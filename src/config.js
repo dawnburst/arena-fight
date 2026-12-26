@@ -336,8 +336,8 @@ export const CFG = {
     clearAddsOnBossDeath: true, // boss death clears remaining summoned minions
 
     // Difficulty scales with tier (tier = wave / everyNWaves; 1 at wave 10 .. 10 at wave 100).
-    baseHp: 90,
-    hpPerTier: 75, // + per subsequent boss appearance
+    baseHp: 126,
+    hpPerTier: 105, // + per subsequent boss appearance
     baseShield: 45,
     shieldPerTier: 30,
     cadenceScalePerTier: 0.05, // attack cooldowns shrink with tier ...
@@ -357,6 +357,10 @@ export const CFG = {
       hitRadius: 8, // small => skill shortcut; bullets here bypass the shield
       color: 0xffeb3b,
       damageMult: 2.5, // weak-point hits deal extra HP damage
+      // A bullet's path is tested against the nodes (AF-0016), carried this far past
+      // its position when the body overlap fires: the body (hitRadius 66) is touched
+      // before a node (orbit 58 + hitRadius 8 = 66) is within reach of that step.
+      sweepAheadPx: 16,
     },
 
     // Hit confirmation on the boss (AF-0235, src/bossHitFx.js + GameScene). Pure
