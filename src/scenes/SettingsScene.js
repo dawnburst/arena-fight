@@ -114,6 +114,7 @@ export default class SettingsScene extends Phaser.Scene {
     this.createTouchControlsRow(style);
     if (fullscreenSupported()) this.createFullscreenRow(style);
     this.createQualityRow(style);
+    this.createEffectsRow(style);
 
     this.hintText = this.add
       .text(
@@ -209,6 +210,12 @@ export default class SettingsScene extends Phaser.Scene {
       event.preventDefault?.();
       if (repeat) return;
       if (fullscreenSupported()) this.toggleFullscreenSetting();
+      return;
+    }
+    if (event.key === 'e' || event.key === 'E') {
+      event.preventDefault?.();
+      if (repeat) return;
+      this.toggleReduceEffects();
       return;
     }
     if (event.key === 'q' || event.key === 'Q') {
@@ -408,6 +415,30 @@ export default class SettingsScene extends Phaser.Scene {
       .on('pointerdown', () => this.cycleQuality());
   }
 
+  // Header, left of the QUALITY row's column (x = 520 and up is the right-hand column:
+  // BACK on touch, CONTROLS, QUALITY). It sits under the subtitle's line, clear of both.
+  createEffectsRow(style) {
+    const x = 250;
+    // Touch scales the canvas down, so lift the row to leave clear space above the cards.
+    const y = isTouchMode() ? 62 : 76;
+    this.add.text(x, y, 'EFFECTS', { ...style, fontSize: '20px', color: '#ffd54f' });
+    this.effectsValueText = this.add.text(x + 104, y + 3, '', { ...style, fontSize: '16px' });
+    if (!isTouchMode()) {
+      this.add.text(x + 220, y + 4, 'E', { ...style, fontSize: '14px', color: '#9ccc9c' });
+    }
+    this.add
+      .zone(x - 4, y - 6, 244, 34)
+      .setOrigin(0)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => this.toggleReduceEffects());
+  }
+
+  toggleReduceEffects() {
+    Save.setReduceEffects(Save.get().settings?.reduceEffects !== true);
+    playSfx(this, 'uiConfirm');
+    this.refresh();
+  }
+
   cycleQuality() {
     // A `?quality=` URL wins: leave the saved choice alone while it shows.
     if (getQualityOverride()) return;
@@ -491,6 +522,9 @@ export default class SettingsScene extends Phaser.Scene {
     }
 
     this.qualityValueText?.setText(this.qualityLabel());
+    this.effectsValueText?.setText(
+      Save.get().settings?.reduceEffects === true ? 'REDUCED' : 'FULL',
+    );
 
     if (this.fullscreenValueText) {
       const on = isFullscreenPreferred();
