@@ -31,6 +31,9 @@ const DEFAULTS = () => ({
     // Reduce effects (AF-0237): no camera shake, dimmed flashes, no boss slow-mo, no
     // hit-stop. Optional field; an older save without it reads false.
     reduceEffects: false,
+    // AF-0238: false = Mouse (arrows move, mouse aims and fires); true = Keys (WASD
+    // moves, arrows aim and fire in 8 directions, mouse aim still works).
+    keyAim: false,
   },
   stats: {
     runsPlayed: 0,
@@ -409,6 +412,12 @@ export const Save = {
     return this.set((s) => ({
       ...s,
       settings: { ...(s.settings || {}), reduceEffects: reduceEffects === true },
+    }));
+  },
+  setKeyAim(keyAim) {
+    return this.set((s) => ({
+      ...s,
+      settings: { ...(s.settings || {}), keyAim: keyAim === true },
     }));
   },
   markTutorialSeen() {
