@@ -195,6 +195,7 @@ describe('game-over reveal after a mid-run flush (AF-0073 follow-up)', () => {
     const s = makeScene({
       recordTestEvent: () => {},
       exitBossBackground: () => {},
+      despawnHeal: () => {}, // AF-0239: no-op stub, the fake scene has no heart
       playerFrameKey: () => 'k',
       player: { facing: 'south', sprite: { setTexture: vi.fn() }, barrel: { setVisible: vi.fn() } },
       physics: { resume: vi.fn(), pause: vi.fn() },
@@ -260,6 +261,7 @@ describe('run-end achievements wait for the end of the run', () => {
     const s = makeScene({
       recordTestEvent: () => {},
       exitBossBackground: () => {},
+      despawnHeal: () => {}, // AF-0239: no-op stub, the fake scene has no heart
       playerFrameKey: () => 'k',
       player: { facing: 'south', sprite: { setTexture: vi.fn() }, barrel: { setVisible: vi.fn() } },
       physics: { resume: vi.fn(), pause: vi.fn() },
