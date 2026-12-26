@@ -130,7 +130,9 @@ export async function runSession(browser, url, opts) {
   };
 
   try {
-    const query = `seed=${seed}${renderer === 'headless' ? '&renderer=headless' : ''}`;
+    // AF_PLAY_QUERY appends extra URL parameters (e.g. `reduceEffects=1`, AF-0237).
+    const extra = process.env.AF_PLAY_QUERY ? `&${process.env.AF_PLAY_QUERY}` : '';
+    const query = `seed=${seed}${renderer === 'headless' ? '&renderer=headless' : ''}${extra}`;
     await bootPage(page, url, query);
     await page.evaluate((o) => window.__arena.control.startRun(o), {
       loadout: parseLoadout(loadout),
