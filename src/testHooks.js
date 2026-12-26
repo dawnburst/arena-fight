@@ -264,6 +264,20 @@ function makeControl(game) {
       gs.damagePlayer(amount, 'test');
       return true;
     },
+    // AF-0236: raise the real shield, or set the Phoenix charges, so a spec can
+    // check the player-hit cues for an absorbed hit and for a revive.
+    grantShield() {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.activateShield();
+      return true;
+    },
+    setPhoenixCharges(count) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.phoenixCharges = count;
+      return true;
+    },
     clearEnemies() {
       const gs = activeGameScene(game);
       if (!gs) return false;
