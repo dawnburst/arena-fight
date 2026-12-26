@@ -69,7 +69,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0193 | bug | Mobile browser (not fullscreen): the canvas does not fit the visible screen | done | — | owner | P1 | #544 |
 | AF-0192 | ux | Mobile Store rows are ~20 CSS px tall and tier headers crowd the row above | rejected | 14 | — | — | — |
 | AF-0191 | bug | Player can stand half off-canvas at the arena edges | done | 20 | auto | P3 | #485 |
-| AF-0190 | balance | Boss contact: 400 ms i-frames let one overlap take two hearts | in-review | 18 | owner | P3 | #483 |
+| AF-0190 | balance | Boss contact: 400 ms i-frames let one overlap take two hearts | done | 18 | owner | P3 | #565 |
 | AF-0189 | tech | e2e projectileHitbox: facing test asserts on natural swarmers mid-flip | done | 19 | auto | P3 | #482 |
 | AF-0188 | tech | e2e coinPause: remaining-life test asserts wall-clock time | rejected | 15 | — | — | — |
 | AF-0187 | bug | iOS Safari: 100vh and viewport-fit=cover without safe-area insets | rejected | — | — | — | — |
