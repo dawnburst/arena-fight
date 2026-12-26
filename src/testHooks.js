@@ -287,6 +287,14 @@ function makeControl(game) {
       gs.enemyProjectiles.clear(true, true);
       return true;
     },
+    // AF-0239: put the rare heart on the field now (the real spawn path, so the
+    // placement and timers are the real ones) instead of waiting 90-150 s.
+    spawnHeal() {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.spawnHeal();
+      return !!gs.healPickup;
+    },
     setPlayerHp(hp) {
       const gs = activeGameScene(game);
       if (!gs) return false;
