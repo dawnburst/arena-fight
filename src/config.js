@@ -78,13 +78,17 @@ export const CFG = {
       distance: 160,
       sizeCss: 32,
       outlineCss: 2,
-      color: 0xffffff,
+      // AF-0195 v2: soft, see-through. Object alpha x per-fill alpha gives the
+      // on-screen opacity (core ~0.54, outline ~0.18 while the thumb is down).
+      color: 0xdfe6ea, // soft grey-blue, not pure white
       outlineColor: 0x000000,
-      activeAlpha: 1, // aim thumb held
-      idleAlpha: 0.8, // after release, at the last aim
+      coreAlpha: 0.9,
+      outlineAlpha: 0.3, // subtle dark edge so it still reads on Meadow
+      activeAlpha: 0.6, // aim thumb held
+      fadeOutMs: 160, // after release: fade to 0, then hidden (no idle crosshair)
       aimLine: true, // dotted line from the gun to the reticle
       lineDotCss: 3,
-      lineAlphaScale: 0.85,
+      lineAlphaScale: 0.8,
       depth: 4.8, // above floor/enemies/pickups, below the player (5) and HUD (16)
     },
   },
