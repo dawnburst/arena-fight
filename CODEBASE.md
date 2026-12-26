@@ -18,7 +18,7 @@ Recent implementation has moved beyond the original Phase 1 notes below:
 - Sound effects are loaded from `public/assets/sounds/*.wav` through `src/audio.js` (the `SFX` map) and played via `playSfx(scene, id)`. Gameplay cues (enemy hit/death, boss hit/spawn/phase/defeat, player hit, shield block, dash ready, combo up/break, big coin, mod grant, shield pickup, wave start/clear, game start) fire from `GameScene`; UI cues (`uiMove`/`uiConfirm`/`uiCancel`, `purchase`/`purchaseFail`) fire from the menu, store, loadout, settings, and monsters scenes (each calls `preloadSfx` in `preload`). Generation prompts and target durations are in `plan_docs/sound-effects-prompts.md`.
 - Music settings persist in `Save.settings` as `musicEnabled` and `musicVolume`.
 - Sound-effect settings persist in `Save.settings` as `sfxEnabled` and `sfxVolume`.
-- `SettingsScene` controls arena background, music on/off and volume, sound-effect on/off and volume, the touch-controls mode (Auto / On / Off), the fullscreen toggle (On / Off) and the quality setting (Auto / High / Low, `Q`, in the header). Volume keys: `+`/`=` and `-`/`_` step music volume, `[` / `]` (or the physical bracket keys) step SFX volume, 0.05 per press, clamped 0..1; the key-to-action mapping is the pure `volumeKeyAction` in `src/scenes/settingsKeys.js`, and desktop (non-touch) shows small `+/-` and `[/]` labels right of the sliders.
+- `SettingsScene` controls arena background, music on/off and volume, sound-effect on/off and volume, the touch-controls mode (Auto / On / Off), the fullscreen toggle (On / Off) and the quality setting (Auto / High / Low, `Q`, in the header) and, on desktop only, the **CONTROLS: MOUSE / KEYS** row (`K`, header, above QUALITY; hidden in touch mode). Volume keys: `+`/`=` and `-`/`_` step music volume, `[` / `]` (or the physical bracket keys) step SFX volume, 0.05 per press, clamped 0..1; the key-to-action mapping is the pure `volumeKeyAction` in `src/scenes/settingsKeys.js`, and desktop (non-touch) shows small `+/-` and `[/]` labels right of the sliders.
 - Touch/mobile mode persists in `Save.settings` as `touchControls` (`'auto' | 'on' | 'off'`); resolved at boot by `src/input/touchMode.js`.
 - **Quality** (`src/quality.js`, AF-0226) persists as the optional `Save.settings.quality` (`'auto' | 'high' | 'low'`; an unknown value reads as auto); `?quality=` overrides it for one page and is never stored. Low drops decoration only: kill-burst shards are capped at `CFG.quality.low.shardsPerKill`, no boss muzzle flash or death rings, and the boss background swaps without a cross-fade. It draws the same random numbers as High, so gameplay is the same. Auto is low on the Canvas renderer, or once frame times say the machine is slow (`CFG.quality.detect`: 3 of the last 5 one-second windows either average under 24 fps or spend more than a quarter of their time in frames over 75 ms). It reads raw animation-frame timestamps while GameScene is running and unpaused, ignores frames over 900 ms and the first second after any break, and stays low until the page is reloaded or the setting changes.
 - **Hit and kill FX** (AF-0233, `src/hitFx.js` helpers + `GameScene.spawnMuzzleFlash/spawnHitSparks/spawnDeathRing/updateHitFx`, tuned by `CFG.hitFx`): a muzzle flash per fire event (not per pellet, hitscan weapons excluded), 2 sparks (1 above `crowdThreshold` live enemies) on every non-lethal hit of a non-boss enemy, and one expanding ring when a non-boss enemy with `maxHp > 1` dies. Each has its own small pool and cap (flash 2, sparks 40, rings 8), separate from `killShards`, so a kill never loses shards. Drawn from fills and strokes only (no tint, so Canvas shows it), nothing random (spark angles are the source-to-enemy direction plus fixed offsets), advanced by `updateHitFx` after the paused guard and destroyed on SHUTDOWN. Low quality creates none of it. The play harness summary reports the peak live FX count (`snapshotForTests().fx.peak`).
@@ -60,6 +60,7 @@ Recent implementation has moved beyond the original Phase 1 notes below:
 
 **Genre & loop:**
 
+- **Keys control mode** (AF-0238, optional `Save.settings.keyAim`, default `false`, set by `Save.setKeyAim`, toggled by the Settings CONTROLS row or `K`): `GameScene.keyAim` is read once at `create`. Mouse mode is unchanged (arrows move, mouse aims and fires). In Keys mode movement reads WASD/ZQSD only; the held arrows give the aim angle through the pure `arrowAimAngle` (`src/keyAim.js`: one arrow cardinal, two a diagonal, opposite arrows cancel, none = null) and `handleFire` fires while any arrow is held. With no arrow held the mouse aims and its button fires as before. Touch ignores the mode (the row is hidden there), `testInput` bot input wins over it, and the pause menu keeps its own arrow handling (the paused `update` returns early, so no arrow reaches gameplay). `tutorialBody(step, keyAim)` swaps the move and aim tutorial text in Keys mode only. `snapshotForTests()` reports `keyAim` and `shotsFired`; `probePause()` reports `pauseIndex`.
 - WASD (ZQSD on AZERTY)/arrows to move, mouse aim, hold-click to fire, `Space` to dash, `C` to swap between two equipped weapons (touch: floating twin sticks, left half moves / right half aims).
 - Survive escalating waves on the arena (800×600 on desktop; wider on mobile). New enemy types unlock as waves climb; every 10th wave is a multi-phase boss.
 - Build a combo multiplier by chaining kills without taking damage.
@@ -151,7 +152,7 @@ Phaser after the canvas has been focused by that first click.
 
 | Action | Key |
 |---|---|
-| Move | `W` `A` `S` `D` (or arrow keys) |
+| Move | `W` `A` `S` `D` (or arrow keys; WASD only in Keys mode) |
 | Aim / Fire (hold) | Mouse / left mouse button |
 | Recall boomerang | Click again while one is out |
 | Dash | `Space` (brief invulnerability, cooldown-gated) |
@@ -224,6 +225,7 @@ arena-fight/
     ├── buttonFrames.js       # pixel-art frames for the menu and pause buttons (cached textures)
     ├── rendererChoice.js     # Canvas without a real GPU, else Phaser.AUTO
     ├── quality.js            # low-quality mode: Auto/High/Low, ?quality=, slow-frame detection
+    ├── keyAim.js             # arrow keys to an 8-direction aim angle (Keys control mode)
     ├── input/
     │   ├── touchMode.js      # resolves touch mode (auto/on/off)
     │   ├── touchControls.js  # floating twin sticks + buttons (CFG.touch)
@@ -454,7 +456,7 @@ The HUD's top-right "N left" bar tracks wave progress (hidden on boss waves).
 
 - `get()` (lazy load + migrate + deep-merge defaults), `set(updater)` (function or object; writes the whole JSON).
 - Economy: `addToWallet`, `buyWeapon`, `buyMod`, `buySkin`, `equipSkin`, `setLoadout(weapons, mods, skin)`.
-- Settings: `setBackground`, `setMusicEnabled`, `setMusicVolume`, `setSfxEnabled`, `setSfxVolume`, `setTouchControls`, `setFullscreen`, `setQuality`.
+- Settings: `setBackground`, `setMusicEnabled`, `setMusicVolume`, `setSfxEnabled`, `setSfxVolume`, `setTouchControls`, `setFullscreen`, `setQuality`, `setKeyAim`.
 - Progress: `recordRun({ wave, score, coinsEarned, persistCoins = true, longestCombo, kills, bosses, runId })` (updates stats; adds coins only if `persistCoins`; with a `runId` from `newRunId()` it is idempotent per run: `runsPlayed` once, kills/bosses/coins as deltas since the last call, bests stay maxima; the id and what it already recorded live in memory only, never persisted), `unlockAchievements(ids)`, `markTutorialSeen` / `resetTutorial`, `getCheckpointWave` / `setCheckpointWave` (monotonic, boss-wave-validated, capped at `CFG.boss.finalWave`) / `resetCheckpoint`, `reset()`.
 
 Storage key `arenaFight.save.v1`; pre-migration backup `arenaFight.save.backup`.
@@ -617,7 +619,7 @@ Storage key: `arenaFight.save.v1`. Example value:
   "loadout": { "weapon": "spread", "weapons": ["spread", null], "mods": ["quick-draw", null], "skin": "ninja" },
   "settings": {
     "backgroundId": "meadow", "musicEnabled": true, "musicVolume": 0.55,
-    "sfxEnabled": true, "sfxVolume": 0.75, "touchControls": "auto", "fullscreen": null, "quality": "auto"
+    "sfxEnabled": true, "sfxVolume": 0.75, "touchControls": "auto", "fullscreen": null, "quality": "auto", "keyAim": false
   },
   "stats": {
     "runsPlayed": 12, "bestWave": 18, "bestScore": 8400, "totalCoinsEarned": 4321,
