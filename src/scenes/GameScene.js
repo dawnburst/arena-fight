@@ -2880,6 +2880,7 @@ export default class GameScene extends Phaser.Scene {
   // The list below is fixed, not derived from appearFromWave: healer, summoner
   // and egg are omitted, and a new enemy type must be added here
   // to be summonable (see CODEBASE.md, Wave-gated summons).
+  // The healer/summoner/egg exclusion is deliberate (owner decision 2026-12-25, AF-0124).
   bossSummonPool(wave) {
     const candidates = [
       'swarmer',
