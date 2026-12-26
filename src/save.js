@@ -28,6 +28,9 @@ const DEFAULTS = () => ({
     fullscreen: null,
     // 'auto' | 'high' | 'low' (src/quality.js). Unknown values read as auto.
     quality: 'auto',
+    // AF-0238: false = Mouse (arrows move, mouse aims and fires); true = Keys (WASD
+    // moves, arrows aim and fire in 8 directions, mouse aim still works).
+    keyAim: false,
   },
   stats: {
     runsPlayed: 0,
@@ -399,6 +402,12 @@ export const Save = {
     return this.set((s) => ({
       ...s,
       settings: { ...(s.settings || {}), quality },
+    }));
+  },
+  setKeyAim(keyAim) {
+    return this.set((s) => ({
+      ...s,
+      settings: { ...(s.settings || {}), keyAim: keyAim === true },
     }));
   },
   markTutorialSeen() {
