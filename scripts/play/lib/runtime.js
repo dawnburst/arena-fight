@@ -244,6 +244,7 @@ export function installHarnessRuntime(cfg) {
         : null,
     };
     if (s.gameOver || !s.player) return;
+    if (cfg.immortal && s.player.hp < 50) A.control.setPlayerHp(99);
     const input = policy(s);
     // Marks shots fired while targeting a weak point (same rule as pickTarget).
     input.aimWeak = !!(input.fire && s.boss?.shieldUp && s.boss.weakPoints.length);
