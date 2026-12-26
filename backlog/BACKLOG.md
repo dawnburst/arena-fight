@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0249 | bug | Shield star pickup is drawn about 14 px up-left of its hitbox | proposed | — | — | — | — |
 | AF-0248 | art | Codex art for muzzle flash and spark sprites | rejected | 13 | — | — | — |
 | AF-0247 | tech | Global crowd readability FX budget helper | rejected | 21 | — | — | — |
 | AF-0246 | feel | Wave and miniboss intro stings | rejected | 16 | — | — | — |
@@ -19,7 +20,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0242 | feel | Enemy pain pose and knockback tick | rejected | 15 | — | — | — |
 | AF-0241 | feel | Weapon-fire camera shake and recoil | rejected | 13 | — | — | — |
 | AF-0240 | design | In-run gun upgrades (design first; the supply crate is one offer path) | needs-owner | 15 | owner | P2 | — |
-| AF-0239 | balance | Rare healing pickup | needs-owner | 16 | owner | P3 | — |
+| AF-0239 | balance | Rare healing pickup | in-review | 16 | owner | P3 | #554 |
 | AF-0238 | ux | Arrow-key fire in 8 directions as an optional control mode | needs-owner | 15 | owner | P3 | — |
 | AF-0237 | feel | Hit-stop on big kills behind a Reduce effects setting | needs-owner | 16 | owner | P3 | — |
 | AF-0236 | feel | Player-hit edge tick and a fatal-hit beat inside the existing death pause | done | 21 | auto | P3 | #553 |
