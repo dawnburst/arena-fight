@@ -120,7 +120,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0142 | bug | A healer's heal clears the target's damage tint | done | 21 | auto | P3 | #428 |
 | AF-0141 | bug | Pause and the cheat prompt expire the player's own cooldowns and i-frames | rejected | 16 | auto | P2 | — |
 | AF-0140 | bug | Dashing right after a hit shortens the post-hit invulnerability (400 → 230 ms) | done | 21 | auto | P3 | #426 |
-| AF-0139 | balance | Piercing Boomerang hits a non-boss enemy every physics step (one throw kills a Tank) | approved | 17 | owner | P3 | — |
+| AF-0139 | balance | Piercing Boomerang hits a non-boss enemy every physics step (one throw kills a Tank) | in review | 17 | owner | P3 | #571 |
 | AF-0138 | bug | Boss projectiles outlive the boss and can still hurt the player or reset the combo | done | 20 | auto | P3 | #424 |
 | AF-0137 | bug | Quitting or restarting from the pause menu unlocks achievements with no feedback | rejected | 16 | auto | P3 | — |
 | AF-0136 | bug | Store and Loadout lose the active tab and cursor on a mobile resize (URL bar show/hide) | done | 20 | auto | P3 | #419 |
