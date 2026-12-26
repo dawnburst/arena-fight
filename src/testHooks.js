@@ -534,6 +534,63 @@ function makeControl(game) {
         bossFx: gs.snapshotForTests().bossFx,
       };
     },
+    // AF-0139: stages one throw of the equipped weapon at `count` enemies of
+    // `type` in a line east of the player (`gap` px apart, the first `dist` px
+    // away), logging each damage call. Read the result with throwReport().
+    stageThrow({ type = 'Tank', count = 1, dist = 250, gap = 40 } = {}) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.activeSpawnEvent?.remove(false);
+      gs.activeSpawnEvent = null;
+      gs.enemies.getChildren().forEach((e) => {
+        e.destroy();
+      });
+      const y = gs.player.sprite.y;
+      const x0 = gs.player.sprite.x + dist;
+      const foes = [];
+      for (let i = 0; i < count; i++) {
+        const before = new Set(gs.enemies.getChildren());
+        gs[`create${type}`](x0 + i * gap, y);
+        const e = gs.enemies.getChildren().find((o) => !before.has(o));
+        if (e) {
+          e.isProbe = true;
+          foes.push(e);
+        }
+      }
+      const log = {
+        t0: gs.time.now,
+        foes,
+        hits: foes.map(() => []),
+        killedAt: foes.map(() => null),
+      };
+      const real = gs.damageEnemy;
+      gs.damageEnemy = function (enemy, sx, sy, amount) {
+        const i = foes.indexOf(enemy);
+        const dealt = real.call(this, enemy, sx, sy, amount);
+        if (i >= 0 && dealt > 0) {
+          log.hits[i].push(Math.round(this.time.now - log.t0));
+          if (!enemy.active && log.killedAt[i] === null) {
+            log.killedAt[i] = Math.round(this.time.now - log.t0);
+          }
+        }
+        return dealt;
+      };
+      gs.throwLog = log;
+      gs.aimAngle = 0;
+      gs.fireBullet(gs.time.now);
+      return true;
+    },
+    throwReport() {
+      const gs = activeGameScene(game);
+      const log = gs?.throwLog;
+      if (!log) return null;
+      return {
+        hits: log.hits.map((h) => h.length),
+        hitTimes: log.hits,
+        killedAt: log.killedAt,
+        hp: log.foes.map((e) => (e.active ? e.hp : 0)),
+      };
+    },
     // A paused scene is still drawn but never updated.
     freeze(on = true) {
       const gs = game.scene.getScene('GameScene');
