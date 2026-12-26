@@ -47,6 +47,7 @@ import { CFG } from '../config.js';
 import { BOSS_SPRITES, ENEMY_SPRITES, RUNE_PROWLER_SPRITES } from '../enemies.js';
 import { ENEMY_BODY_CENTER, enemyBodyOffsetX } from '../enemyBodyCenter.js';
 import { acquire, isHeavyKill, liveCount, ringFrame, sparkAngles, sparkCount } from '../hitFx.js';
+import AimReticle from '../input/aimReticle.js';
 import { ORIENTATION_PORTRAIT_EVENT } from '../input/orientationLock.js';
 import TouchControls, { PICKUP_CLEARANCE } from '../input/touchControls.js';
 import { touchActive } from '../input/touchMode.js';
@@ -423,6 +424,8 @@ export default class GameScene extends Phaser.Scene {
     // below falls back to keyboard/mouse exactly as before.
     this.touchMode = touchActive();
     this.touch = this.touchMode ? new TouchControls(this, { hasSwitch: !!this.weapons[1] }) : null;
+    // AF-0195: aim crosshair, touch only (desktop has the mouse cursor).
+    this.aimReticle = this.touch ? new AimReticle(this) : null;
 
     // Desktop (mouse) only: swap to the sniper-target reticle while in the arena.
     // crosshair is the fallback if the image fails to load. Reset on shutdown so
@@ -456,6 +459,7 @@ export default class GameScene extends Phaser.Scene {
       exitBossMusic(this);
       this.exitBossBackground(true);
       this.touch?.destroy();
+      this.aimReticle?.destroy();
       this.scale.off(Phaser.Scale.Events.RESIZE, this.handleResize, this);
       this.unwatchTouchInterrupts();
       this.input.setDefaultCursor('default');
@@ -1516,6 +1520,7 @@ export default class GameScene extends Phaser.Scene {
     this.layoutHud();
     if (this.hpPips && this.player && this.runtime) this.renderHpPips(); // rebuilds pips on scale change
     this.touch?.layout();
+    this.aimReticle?.layout();
   }
 
   update(time, delta) {
@@ -1728,6 +1733,15 @@ export default class GameScene extends Phaser.Scene {
     this.player.barrel.y = py + Math.sin(this.aimAngle) * PLAYER_WEAPON_OFFSET + 1;
     this.player.barrel.rotation = this.aimAngle;
     this.player.barrel.setFlipY(Math.cos(this.aimAngle) < 0);
+    this.aimReticle?.update(
+      this.game.loop.delta,
+      { x: px, y: py },
+      this.aimAngle,
+      this.touch.isFiring(),
+      this.arenaW,
+      this.arenaH,
+      PLAYER_WEAPON_OFFSET,
+    );
   }
 
   updatePlayerVisuals(time) {
@@ -5147,6 +5161,7 @@ export default class GameScene extends Phaser.Scene {
       cause: this.lastDamageSource || 'unknown',
     });
     this.cancelSlowMo();
+    this.aimReticle?.hide();
     // Player can die mid-boss; stop the boss track so it doesn't ride into the menu.
     exitBossMusic(this);
     this.exitBossBackground();
@@ -5314,6 +5329,7 @@ export default class GameScene extends Phaser.Scene {
     this.cancelSlowMo();
     this.paused = !this.paused;
     this.touch?.setPaused(this.paused);
+    if (this.paused) this.aimReticle?.hide();
     if (this.paused) {
       this.beginFreeze();
       this.physics.pause();
@@ -6385,6 +6401,15 @@ export default class GameScene extends Phaser.Scene {
       hasTouchControls: !!this.touch,
       touchAim: this.touch ? this.touch.getAim() : null,
       touchFiring: this.touch ? this.touch.isFiring() : false,
+      aimReticle: this.aimReticle
+        ? {
+            visible: this.aimReticle.visible,
+            x: r(this.aimReticle.pos.x),
+            y: r(this.aimReticle.pos.y),
+            alpha: Math.round(this.aimReticle.alpha * 100) / 100,
+            size: this.aimReticle.size,
+          }
+        : null,
       touchStickRadius: this.touch ? Math.round(this.touch.stickRadius * 10) / 10 : 0,
       bossWave: this.isBossWave(this.wave),
       combo: this.comboMultiplier,

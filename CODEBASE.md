@@ -179,6 +179,9 @@ the value is latched at boot (`lockTouchModeAtBoot()`), so a change applies on r
 In touch mode a live run (not tutorial or demo) auto-pauses when the device turns to
 portrait (`orientation-portrait` on `game.events`) or the game is hidden (Phaser
 `HIDDEN`), so combo, shield and temp-mod timers freeze; the player taps RESUME.
+
+**Aim crosshair (AF-0195):** touch mode only. `GameScene.updateAim()` feeds `AimReticle` (`src/input/aimReticle.js`), which draws a hard-edged, semi-transparent reticle (soft grey-blue `color`, per-fill `coreAlpha`/`outlineAlpha`, 2 CSS px faint dark outline) (about 32 CSS px across, scaled by `touchScaleFor`) at `reticlePosition(player, aimAngle, CFG.touch.crosshair.distance)` clamped inside the arena, plus an optional dotted aim line (`aimLine`). Alpha is `activeAlpha` (0.6) while the aim thumb is down; on release it fades to 0 over `fadeOutMs` and is hidden (never idle-visible); it is also hidden while paused and in `endGame`. Not gated by Low quality (aiming information). Depth 4.8: above enemies/pickups, below the player and HUD. `state.aimReticle` exposes `{visible, x, y, alpha, size}` (null on desktop) for e2e.
+
 See `src/input/touchMode.js`, `src/input/touchControls.js`, and
 `src/input/orientationLock.js`.
 
@@ -227,6 +230,7 @@ arena-fight/
     ├── input/
     │   ├── touchMode.js      # resolves touch mode (auto/on/off)
     │   ├── touchControls.js  # floating twin sticks + buttons (CFG.touch)
+    │   ├── aimReticle.js     # touch aim crosshair + dotted aim line (CFG.touch.crosshair)
     │   └── orientationLock.js# portrait "rotate device" overlay
     └── scenes/
         ├── IntroScene.js     # splash; tap/Enter → MainMenuScene
