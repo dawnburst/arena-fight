@@ -672,6 +672,32 @@ export const CFG = {
     scale: 0.3,
     durationMs: 1000,
   },
+  // Hit-stop (AF-0237): a short freeze of the whole simulation (Clock and Arcade step)
+  // on the big kills. Counted in game frames (updates), never wall-clock, so seeded
+  // runs stay machine-independent. See src/hitStop.js. Off with Reduce effects, in the
+  // tutorial and demo, on pause, at game over and while slow-mo owns time. It also
+  // runs on Low quality: it is timing, not decoration.
+  hitStop: {
+    enabled: true,
+    frames: 3, // 50 ms at 60 Hz
+    kinds: ['tank', 'shielded', 'bomber', 'bossShield'],
+    crowdWindowMs: 500, // more than crowdKills kills in this window: no stop
+    crowdKills: 6,
+    cooldownMs: 250, // scene time between two stops
+    freezeWorldScale: 1e6, // Arcade timeScale while frozen (larger = slower; 0 would divide)
+  },
+  // Reduce effects (AF-0237, Save.settings.reduceEffects). See src/fx.js: every camera
+  // shake, flash and the boss slow-mo goes through it. Hit-stop is off when reduced.
+  fx: {
+    reduced: {
+      shakeScale: 0, // camera shake amplitude multiplier
+      flashAlpha: 0.3, // flash strength (full is 1)
+      flashDurationScale: 0.6,
+      // The boss-kill slow-mo is skipped, not shortened: it dilates all of time for a
+      // second, which is the effect people turn this setting on to avoid.
+      slowMo: false,
+    },
+  },
   // Kill-burst particle pops (GameScene.spawnKillBurst): a short shower of small
   // colored shards at each non-boss kill. Count and size scale with the combo
   // multiplier so chained kills feel bigger. Pooled and capped to avoid leaks.

@@ -46,7 +46,9 @@ import { coinChain, comboSfxPlan } from '../comboFx.js';
 import { CFG } from '../config.js';
 import { BOSS_SPRITES, ENEMY_SPRITES, RUNE_PROWLER_SPRITES } from '../enemies.js';
 import { ENEMY_BODY_CENTER, enemyBodyOffsetX } from '../enemyBodyCenter.js';
+import { cameraFlash, cameraShake, reducedEffects, slowMoAllowed } from '../fx.js';
 import { acquire, isHeavyKill, liveCount, ringFrame, sparkAngles, sparkCount } from '../hitFx.js';
+import { createHitStop, requestHitStop } from '../hitStop.js';
 import { ORIENTATION_PORTRAIT_EVENT } from '../input/orientationLock.js';
 import TouchControls, { PICKUP_CLEARANCE } from '../input/touchControls.js';
 import { touchActive } from '../input/touchMode.js';
@@ -151,6 +153,12 @@ function bossBarWidth(w) {
   const bar = CFG.boss.bar;
   return Math.max(0, Math.min(bar.width, w - 2 * (bar.sideClearance + 3)));
 }
+
+// Reduce effects (AF-0237): every camera shake and flash goes through src/fx.js.
+const shakeCamera = (scene, ms, intensity) =>
+  cameraShake(scene.cameras.main, ms, intensity, reducedEffects());
+const flashCamera = (scene, ms, rgb, force = false) =>
+  cameraFlash(scene.cameras.main, ms, rgb, force, reducedEffects());
 
 export default class GameScene extends Phaser.Scene {
   constructor() {
@@ -477,6 +485,7 @@ export default class GameScene extends Phaser.Scene {
     this.initHitFx();
     this.initBossHitFx();
     this.initPlayerHitFx();
+    this.initHitStop();
     this.createHUD();
     this.initComboFx();
 
@@ -1535,6 +1544,12 @@ export default class GameScene extends Phaser.Scene {
 
     if (this.paused) return;
 
+    // Hit-stop (AF-0237): a frozen frame skips the simulation; the last one restores time.
+    if (this.hitStop?.step()) {
+      this.updateHUD(time);
+      return;
+    }
+
     // While a tutorial explanation panel (or the completion panel) is up the
     // arena is frozen; only the aim indicator and HUD update.
     if (this.tutorial && this.tutorialFrozen) {
@@ -2310,7 +2325,7 @@ export default class GameScene extends Phaser.Scene {
       '#ff5252',
       '30px',
     );
-    this.cameras.main.shake(250, 0.006);
+    shakeCamera(this, 250, 0.006);
     playSfx(this, 'bossSpawn');
     // Swap to the intense boss soundtrack as the telegraph begins, so the music
     // ramps with the warning rather than after the boss materializes.
@@ -2841,8 +2856,8 @@ export default class GameScene extends Phaser.Scene {
       boss.visualUntil = now + CFG.boss.transitionMs;
       this.setBossSpriteFrame(boss, 'enrage');
     }
-    this.cameras.main.flash(220, 120, 30, 160);
-    this.cameras.main.shake(220, 0.006);
+    flashCamera(this, 220, [120, 30, 160]);
+    shakeCamera(this, 220, 0.006);
   }
 
   // Enemy types the boss may summon: only kinds that have already appeared in
@@ -2994,7 +3009,7 @@ export default class GameScene extends Phaser.Scene {
       });
       const d = Phaser.Math.Distance.Between(cx, cy, this.player.sprite.x, this.player.sprite.y);
       if (d <= p.radius) this.damagePlayer(p.damage, 'boss:nova');
-      this.cameras.main.shake(120, 0.006);
+      shakeCamera(this, 120, 0.006);
     });
   }
 
@@ -3316,7 +3331,7 @@ export default class GameScene extends Phaser.Scene {
       this.player.sprite.y,
     );
     if (d <= r) this.damagePlayer(charge.slamDamage, 'boss:charge');
-    this.cameras.main.shake(150, 0.008);
+    shakeCamera(this, 150, 0.008);
   }
 
   bossShieldSlam(boss) {
@@ -3348,7 +3363,8 @@ export default class GameScene extends Phaser.Scene {
       duration: 300,
       onComplete: () => ring.destroy(),
     });
-    this.cameras.main.shake(120, 0.004);
+    shakeCamera(this, 120, 0.004);
+    requestHitStop(this, 'bossShield');
     playSfx(this, 'enemyDeath');
     this.updateBossBar(boss);
   }
@@ -3383,7 +3399,7 @@ export default class GameScene extends Phaser.Scene {
         onComplete: () => ring.destroy(),
       });
     }
-    this.cameras.main.shake(300, 0.01);
+    shakeCamera(this, 300, 0.01);
   }
 
   killBoss(boss) {
@@ -3644,6 +3660,7 @@ export default class GameScene extends Phaser.Scene {
       enemy.setTint(flashOn ? 0xfff176 : 0xff5252);
       if (now >= enemy.explodingAt) {
         this.explodeEnemy(enemy.x, enemy.y, CFG.bomber.explosionRadius, true, enemy);
+        requestHitStop(this, 'bomber');
         enemy.destroy();
         if (this.demo) this.scheduleDemoRespawn();
         this.maybeStartNextWave();
@@ -3953,7 +3970,7 @@ export default class GameScene extends Phaser.Scene {
           this.damageEnemy(e, px, py, CFG.player.phoenixBlastDamage);
         }
       });
-    this.cameras.main.shake(160, 0.006);
+    shakeCamera(this, 160, 0.006);
   }
 
   createPoisonPuddle(x, y, time) {
@@ -4209,6 +4226,8 @@ export default class GameScene extends Phaser.Scene {
     }
     if (this.tutorial) this.tutorialKills = (this.tutorialKills || 0) + 1;
     this.recordTestEvent('kill', { enemy: type, x: Math.round(x), y: Math.round(y) });
+    this.hitStop?.noteKill(this.time.now);
+    requestHitStop(this, type);
     if (type === 'boss') {
       this.runStats.bosses += 1;
       if (!this.bossHitTaken) this.runStats.bossNoHit = true;
@@ -4966,7 +4985,7 @@ export default class GameScene extends Phaser.Scene {
       },
     });
 
-    this.cameras.main.shake(120, 0.005);
+    shakeCamera(this, 120, 0.005);
     this.playerHitConfirm();
 
     if (this.player.hp <= 0) {
@@ -5058,7 +5077,7 @@ export default class GameScene extends Phaser.Scene {
       },
     });
 
-    this.cameras.main.shake(120, 0.005);
+    shakeCamera(this, 120, 0.005);
     this.playerHitConfirm();
 
     if (this.player.hp <= 0) {
@@ -5222,6 +5241,32 @@ export default class GameScene extends Phaser.Scene {
     this.comboMultiplier = 1;
   }
 
+  // ── Reduce effects and hit-stop (AF-0237) ───────────────────────────────
+  // Every shake and flash goes through src/fx.js so Save.settings.reduceEffects (or the
+  // ?reduceEffects= URL override) covers them. Hit-stop (src/hitStop.js) freezes the
+  // Clock and the Arcade step for CFG.hitStop.frames updates on tank, shielded, bomber
+  // and boss-shield kills; it is skipped for crowds, the demo, the tutorial and while
+  // paused, over, reduced or in slow-mo, and cancelSlowMo() always restores time.
+
+  initHitStop() {
+    this.hitStop = createHitStop({
+      cfg: CFG.hitStop,
+      host: {
+        getScales: () => ({
+          clock: this.time.timeScale,
+          world: this.physics.world.timeScale,
+        }),
+        setScales: ({ clock, world }) => {
+          this.time.timeScale = clock;
+          const w = this.physics.world;
+          w.timeScale = world;
+          // Drop the time the frozen step collected, so restoring does not catch up.
+          if (world === 1) w._elapsed = 0;
+        },
+      },
+    });
+  }
+
   // Drop the whole arena into slow motion for CFG.bulletTime.durationMs (real time)
   // to punch up the boss kill. Slows both the Clock (this.time.timeScale, drives AI
   // cooldowns / spawn timers) and the Arcade physics step (this.physics.world.timeScale
@@ -5232,12 +5277,19 @@ export default class GameScene extends Phaser.Scene {
     if (this.demo || this.tutorial || this.paused || this.gameOver || this.cheatPromptActive) {
       return;
     }
+    // Reduce effects: no time dilation, only the dimmed flash that marks the kill.
+    if (!slowMoAllowed(reducedEffects())) {
+      flashCamera(this, 160, [90, 140, 220], true);
+      return;
+    }
+    // A hit-stop in flight hands time over: restore it, then slow-mo takes its own scales.
+    this.hitStop?.cancel();
     const s = CFG.bulletTime.scale;
     if (this.slowMoTimer != null) globalThis.clearTimeout(this.slowMoTimer);
     this.slowMoActive = true;
     this.time.timeScale = s;
     this.physics.world.timeScale = 1 / s;
-    this.cameras.main.flash(160, 90, 140, 220, true);
+    flashCamera(this, 160, [90, 140, 220], true);
     this.slowMoTimer = globalThis.setTimeout(() => this.endSlowMo(), CFG.bulletTime.durationMs);
   }
 
@@ -5254,6 +5306,7 @@ export default class GameScene extends Phaser.Scene {
   // time state (pause, cheat, death, exit, wave jump, shutdown) so a slowed Clock or
   // physics step can never leak into a menu, transition, or the next run.
   cancelSlowMo() {
+    this.hitStop?.cancel();
     if (this.slowMoTimer != null) {
       globalThis.clearTimeout(this.slowMoTimer);
       this.slowMoTimer = null;
@@ -6396,6 +6449,16 @@ export default class GameScene extends Phaser.Scene {
         })),
         fatal: this.fatalBeat ? 1 : 0,
         started: { ...(this.playerHitFxStats || {}) },
+      },
+      hitStop: {
+        active: this.hitStop?.active ?? false,
+        clock: this.time.timeScale,
+        world: this.physics.world.timeScale,
+        started: this.hitStop?.stats.started ?? 0,
+        frozenFrames: this.hitStop?.stats.frozenFrames ?? 0,
+        crowdSkips: this.hitStop?.stats.crowdSkips ?? 0,
+        configFrames: CFG.hitStop.frames,
+        reduced: reducedEffects(),
       },
       comboFx: {
         scale: this.hudCombo?.scaleX ?? 1,
