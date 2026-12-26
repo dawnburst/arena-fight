@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures.js';
 
 // AF-0195: touch aim crosshair. Placed at player + (cos, sin) * distance,
-// follows the aim stick, fades (not vanishes) on release, hidden while paused
+// follows the aim stick, fades out and is gone after release, hidden while paused
 // and after death; desktop has none.
 const MOBILE = { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -45,7 +45,8 @@ test('crosshair follows the aim, fades on release, hides on pause and death', as
   await wait(500);
   let s = await state(page);
   expect(s.aimReticle.visible).toBe(true);
-  expect(s.aimReticle.alpha).toBeGreaterThan(0.9);
+  expect(s.aimReticle.alpha).toBeGreaterThan(0.3);
+  expect(s.aimReticle.alpha).toBeLessThanOrEqual(0.6); // soft, see-through
   expect(Math.abs(s.aimReticle.x - (s.player.x + 160 * Math.cos(s.touchAim)))).toBeLessThan(2);
   expect(Math.abs(s.aimReticle.y - (s.player.y + 160 * Math.sin(s.touchAim)))).toBeLessThan(2);
 
@@ -56,20 +57,28 @@ test('crosshair follows the aim, fades on release, hides on pause and death', as
   expect(Math.abs(up.aimReticle.y - (up.player.y + 160 * Math.sin(up.touchAim)))).toBeLessThan(2);
   expect(up.aimReticle.y).toBeLessThan(s.aimReticle.y - 50);
 
+
   await touch(cdp, 'touchEnd', []);
-  await wait(900);
+  await wait(800); // fadeOutMs is well under this
   s = await state(page);
   expect(s.touchAim).toBeNull();
-  expect(s.aimReticle.visible).toBe(true); // fades, does not vanish
-  expect(s.aimReticle.alpha).toBeGreaterThanOrEqual(0.55);
-  expect(s.aimReticle.alpha).toBeLessThan(0.9);
+  expect(s.aimReticle.visible).toBe(false); // released: cross and line are gone
+  expect(s.aimReticle.alpha).toBe(0);
 
+  await touch(cdp, 'touchStart', [[x, y, 2]]);
+  await touch(cdp, 'touchMove', [[x + 40, y, 2]]);
+  await wait(200);
   await page.evaluate(() => window.__arena.control.togglePause());
   await wait(100);
   expect((await state(page)).aimReticle.visible).toBe(false);
   await page.evaluate(() => window.__arena.control.togglePause());
-  await wait(200);
+  await touch(cdp, 'touchEnd', []);
+  await touch(cdp, 'touchStart', [[x, y, 3]]);
+  await touch(cdp, 'touchMove', [[x + 40, y, 3]]);
+  await wait(300);
   expect((await state(page)).aimReticle.visible).toBe(true);
+  await touch(cdp, 'touchEnd', []);
+  await wait(500);
 
   await page.evaluate(() => {
     const c = window.__arena.control;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CFG } from '../src/config.js';
 import AimReticle, { reticlePosition } from '../src/input/aimReticle.js';
 
 // AF-0195: pure reticle placement for the touch aim crosshair.
@@ -61,18 +62,33 @@ describe('AimReticle', () => {
     expect(r.size * (390 / 600)).toBeLessThanOrEqual(36);
   });
 
-  it('shows at full alpha when held, fades but stays visible when idle, hides on hide()', () => {
+  it('is soft: held alpha at most 0.6, core colour not pure white, subtle outline', () => {
+    const T = CFG.touch.crosshair;
+    expect(T.activeAlpha).toBeLessThanOrEqual(0.6);
+    expect(T.color).not.toBe(0xffffff);
+    expect(T.outlineAlpha).toBeLessThanOrEqual(0.35);
+    expect(T.fadeOutMs).toBeLessThanOrEqual(300);
+  });
+
+  it('shows while held, fades out after release, then is hidden for good', () => {
     const r = new AimReticle(scene);
     const p = { x: 400, y: 300 };
+    r.update(16, p, 0, false, 800, 600, 8);
+    expect(r.visible).toBe(false); // never shown before the first aim
     r.update(16, p, 0, true, 800, 600, 8);
     expect(r.visible).toBe(true);
-    expect(r.alpha).toBe(1);
+    expect(r.alpha).toBe(CFG.touch.crosshair.activeAlpha);
     expect(r.reticle.x).toBeCloseTo(560);
-    for (let i = 0; i < 120; i++) r.update(16, p, 0, false, 800, 600, 8);
-    expect(r.visible).toBe(true);
-    expect(r.alpha).toBeGreaterThanOrEqual(0.55);
-    expect(r.alpha).toBeLessThan(1);
     expect(r.line.rects).toBeGreaterThan(0);
+    r.update(16, p, 0, false, 800, 600, 8);
+    expect(r.visible).toBe(true); // mid-fade
+    expect(r.alpha).toBeLessThan(CFG.touch.crosshair.activeAlpha);
+    for (let i = 0; i < 60; i++) r.update(16, p, 0, false, 800, 600, 8);
+    expect(r.visible).toBe(false);
+    expect(r.line.visible).toBe(false);
+    expect(r.alpha).toBe(0);
+    r.update(16, p, 0, true, 800, 600, 8); // a new aim brings it back
+    expect(r.visible).toBe(true);
     r.hide();
     expect(r.visible).toBe(false);
     r.destroy();
