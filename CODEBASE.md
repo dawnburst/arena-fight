@@ -179,6 +179,11 @@ the value is latched at boot (`lockTouchModeAtBoot()`), so a change applies on r
 In touch mode a live run (not tutorial or demo) auto-pauses when the device turns to
 portrait (`orientation-portrait` on `game.events`) or the game is hidden (Phaser
 `HIDDEN`), so combo, shield and temp-mod timers freeze; the player taps RESUME.
+
+**Aim crosshair (AF-0195):** touch mode only. `GameScene.updateAim()` feeds `AimReticle` (`src/input/aimReticle.js`), which draws a hard-edged, semi-transparent reticle (soft grey-blue `color`, per-fill `coreAlpha`/`outlineAlpha`, 2 CSS px faint dark outline) (about 32 CSS px across, scaled by `touchScaleFor`) at `reticlePosition(player, aimAngle, CFG.touch.crosshair.distance)` clamped inside the arena, plus an optional dotted aim line (`aimLine`). Alpha is `activeAlpha` (0.6) while the aim thumb is down; on release it fades to 0 over `fadeOutMs` and is hidden (never idle-visible); it is also hidden while paused and in `endGame`. Not gated by Low quality (aiming information). Depth 4.8: above enemies/pickups, below the player and HUD. `state.aimReticle` exposes `{visible, x, y, alpha, size}` (null on desktop) for e2e.
+
+**Touch aim assist (AF-0196):** touch mode only. In `GameScene.updateAim()` the right stick's angle goes through `assistAngle(raw, player, enemies, CFG.touch.aimAssist)` (`src/input/aimAssist.js`, pure, one allocation-free pass): among live, visible, on-arena enemies (boss body included, weak points not) within `range` whose bearing is within `coneDeg` of the raw angle each such enemy pulls the angle toward itself by `strength` (0.85; cone 25 deg, range 480 px, full pull to half the cone, fading to zero at the edge); the pulls are summed and divided by `max(1, summed fade weights)`, so one enemy is pulled to as above (5/10/15/20/25 deg off ends 0.8/1.5/4.8/13.2/25 deg off), enemies on opposite sides cancel (aim between them stays put) and there is no lock-on; model/probe: `scripts/probe/aimAssistHitShare.mjs`; with no target or `enabled: false` it returns the raw angle. `aimAngle` (shots, barrel, crosshair) is the assisted angle. Desktop mouse aim and `testInput.aim` are unchanged. `state.player.aim` exposes it for e2e.
+
 See `src/input/touchMode.js`, `src/input/touchControls.js`, and
 `src/input/orientationLock.js`.
 
@@ -227,6 +232,8 @@ arena-fight/
     ├── input/
     │   ├── touchMode.js      # resolves touch mode (auto/on/off)
     │   ├── touchControls.js  # floating twin sticks + buttons (CFG.touch)
+    │   ├── aimAssist.js      # touch aim assist: assistAngle (CFG.touch.aimAssist)
+    │   ├── aimReticle.js     # touch aim crosshair + dotted aim line (CFG.touch.crosshair)
     │   └── orientationLock.js# portrait "rotate device" overlay
     └── scenes/
         ├── IntroScene.js     # splash; tap/Enter → MainMenuScene

@@ -70,6 +70,32 @@ export const CFG = {
     dashRadiusCss: 36,
     switchRadiusCss: 32,
     pauseRadiusCss: 26,
+    // Touch aim assist (src/input/aimAssist.js, AF-0196). Bends the thumb's aim
+    // toward live enemies within coneDeg of it and within range (logical px);
+    // strength 0..1 (1 = full snap). Full pull up to half the cone, fading to
+    // zero at the edge; enemies on opposite sides cancel. Touch only.
+    aimAssist: { enabled: true, coneDeg: 25, range: 480, strength: 0.85 },
+    // Aim crosshair (src/input/aimReticle.js, AF-0195). Touch only. sizeCss/
+    // outlineCss/lineDotCss are CSS px scaled like the sticks; distance is in
+    // logical px from the player. Colour is distinct from the boss rim (pink),
+    // shield ring (blue) and boss bullets (pale yellow).
+    crosshair: {
+      distance: 160,
+      sizeCss: 32,
+      outlineCss: 2,
+      // AF-0195 v2: soft, see-through. Object alpha x per-fill alpha gives the
+      // on-screen opacity (core ~0.54, outline ~0.18 while the thumb is down).
+      color: 0xdfe6ea, // soft grey-blue, not pure white
+      outlineColor: 0x000000,
+      coreAlpha: 0.9,
+      outlineAlpha: 0.3, // subtle dark edge so it still reads on Meadow
+      activeAlpha: 0.6, // aim thumb held
+      fadeOutMs: 160, // after release: fade to 0, then hidden (no idle crosshair)
+      aimLine: true, // dotted line from the gun to the reticle
+      lineDotCss: 3,
+      lineAlphaScale: 0.8,
+      depth: 4.8, // above floor/enemies/pickups, below the player (5) and HUD (16)
+    },
   },
   // Top-left HUD HP indicator. HP is rendered as discrete pips (one per max HP)
   // instead of "HP: N/M" text so it reads at a glance mid-fight. A lost pip
