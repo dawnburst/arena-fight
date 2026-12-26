@@ -61,13 +61,49 @@ test('touch aim bends toward an enemy 8 deg off the stick, and the crosshair fol
   s = await state(page);
   const raw = s.touchAim;
   expect(Math.abs(raw)).toBeLessThan(0.02);
-  // Moved toward the enemy (positive), by about strength * 8 deg * 2/3 (the
-  // pull fades in the outer half of the cone), not a snap.
-  expect(s.player.aim - raw).toBeGreaterThan(0.03);
-  expect(s.player.aim - raw).toBeLessThan(DEG8 * 0.9);
+  // 8 deg is inside the inner half of the 25 deg cone: pulled by strength 0.85
+  // (about 6.8 deg), clearly felt, but not a snap onto the enemy.
+  expect(s.player.aim - raw).toBeGreaterThan(DEG8 * 0.8);
+  expect(s.player.aim - raw).toBeLessThan(DEG8 * 0.95);
   // The crosshair is drawn at the assisted angle.
   expect(Math.abs(s.aimReticle.y - (s.player.y + 160 * Math.sin(s.player.aim)))).toBeLessThan(2);
   expect(Math.abs(s.aimReticle.x - (s.player.x + 160 * Math.cos(s.player.aim)))).toBeLessThan(2);
+  await context.close();
+});
+
+test('touch aim is pulled by an enemy 20 deg off, and can still sit between two enemies', async ({
+  browser,
+  baseURL,
+}) => {
+  const { context, page } = await bootRun(browser, baseURL);
+  const cdp = await context.newCDPSession(page);
+  const rect = await page.evaluate(() =>
+    document.querySelector('canvas').getBoundingClientRect().toJSON(),
+  );
+  const x = rect.x + rect.width * 0.7;
+  const y = rect.y + rect.height * 0.5;
+  const spawn = (deg) =>
+    page.evaluate(
+      (a) => {
+        const c = window.__arena.control;
+        c.placePlayer(400, 300);
+        c.spawnProbeEnemy(400 + 300 * Math.cos(a), 300 + 300 * Math.sin(a));
+      },
+      (deg * Math.PI) / 180,
+    );
+  await touch(cdp, 'touchStart', [[x, y, 1]]);
+  await touch(cdp, 'touchMove', [[x + 40, y, 1]]);
+  await spawn(20);
+  await wait(150);
+  let s = await state(page);
+  // 20 deg: fade 0.4 * 0.85 -> pulled about 6.8 deg (was ignored before).
+  expect(s.player.aim - s.touchAim).toBeGreaterThan((5 * Math.PI) / 180);
+  expect(s.player.aim - s.touchAim).toBeLessThan((9 * Math.PI) / 180);
+  // A second enemy at -20 deg: the pulls cancel, the aim stays on the thumb.
+  await spawn(-20);
+  await wait(150);
+  s = await state(page);
+  expect(Math.abs(s.player.aim - s.touchAim)).toBeLessThan(0.03);
   await context.close();
 });
 
