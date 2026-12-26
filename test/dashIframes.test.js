@@ -43,6 +43,7 @@ function makeScene() {
     recordTestEvent: () => {},
     damageContext: () => ({}),
     breakCombo: () => {},
+    playerHitConfirm: () => {}, // no-op stub (AF-0236): the cue is not under test here
     endShield: () => {},
     tryDash: P.tryDash,
     damagePlayer: P.damagePlayer,

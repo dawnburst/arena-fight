@@ -50,6 +50,7 @@ import { acquire, isHeavyKill, liveCount, ringFrame, sparkAngles, sparkCount } f
 import { ORIENTATION_PORTRAIT_EVENT } from '../input/orientationLock.js';
 import TouchControls, { PICKUP_CLEARANCE } from '../input/touchControls.js';
 import { touchActive } from '../input/touchMode.js';
+import { fatalFrame, playerHitCue, tickFrame, tickRects } from '../playerHitFx.js';
 import { createPlayerRim } from '../playerRim.js';
 import { isLowQuality } from '../quality.js';
 import { Save } from '../save.js';
@@ -449,6 +450,7 @@ export default class GameScene extends Phaser.Scene {
       this.destroyHitFx();
       this.destroyBossHitFx();
       this.destroyComboFx();
+      this.destroyPlayerHitFx();
       this.cancelSlowMo();
     });
 
@@ -474,6 +476,7 @@ export default class GameScene extends Phaser.Scene {
     this.initKillBurst();
     this.initHitFx();
     this.initBossHitFx();
+    this.initPlayerHitFx();
     this.createHUD();
     this.initComboFx();
 
@@ -1561,6 +1564,7 @@ export default class GameScene extends Phaser.Scene {
     this.updateKillShards(delta);
     this.updateHitFx(delta);
     this.updateBossHitFx(delta);
+    this.updatePlayerHitFx(delta);
     this.updateCoinGlints(delta);
     this.despawnExpiredBullets(time);
     this.maybeDecayCombo(time);
@@ -4723,6 +4727,102 @@ export default class GameScene extends Phaser.Scene {
     this.bossMarkers = [];
   }
 
+  // ── Player-hit feedback (AF-0236) ───────────────────────────────────────
+  // Non-fatal hit: four thin red edge strips (src/playerHitFx.js), under every
+  // other object so they cannot hide an enemy or cover the HUD or touch controls.
+  // Advanced in updatePlayerHitFx() after the paused guard. Fatal hit (no Phoenix):
+  // a white-to-red disc and a ring on the player, driven by a scene tween because
+  // update() returns early on gameOver; it ends before endGame's 400 ms delay.
+  // Shield-absorbed hits never reach here. Primitives only, nothing random, and
+  // Low quality creates neither.
+
+  initPlayerHitFx() {
+    this.hitTick = null;
+    this.fatalBeat = null;
+    this.playerHitFxStats = { ticks: 0, fatals: 0 };
+  }
+
+  playerHitConfirm() {
+    if (!this.playerHitFxStats) return;
+    const cue = playerHitCue({
+      hp: this.player.hp,
+      phoenix: this.phoenixCharges,
+      demo: !!this.demo,
+      tutorial: !!this.tutorial,
+    });
+    if (cue === 'none' || isLowQuality()) return;
+    if (cue === 'tick') this.spawnHitTick();
+    else this.spawnFatalBeat();
+  }
+
+  spawnHitTick() {
+    const c = CFG.playerHitFx.tick;
+    const rects = tickRects(this.arenaW, this.arenaH, c);
+    if (!this.hitTick) {
+      this.hitTick = rects.map(() =>
+        this.add.rectangle(0, 0, 1, 1, c.color).setOrigin(0, 0).setDepth(c.depth).setVisible(false),
+      );
+      this.hitTick.life = 0;
+    }
+    this.hitTick.forEach((r, i) => {
+      const g = rects[i];
+      r.setPosition(g.x, g.y).setSize(g.w, g.h).setDisplaySize(g.w, g.h);
+      r.setAlpha(c.alpha).setVisible(true);
+    });
+    this.hitTick.life = c.lifeMs;
+    this.playerHitFxStats.ticks += 1;
+  }
+
+  updatePlayerHitFx(delta) {
+    const strips = this.hitTick;
+    if (!strips || strips.life <= 0) return;
+    const c = CFG.playerHitFx.tick;
+    strips.life -= delta;
+    if (strips.life <= 0) {
+      strips.life = 0;
+      for (const r of strips) r.setVisible(false);
+      return;
+    }
+    const alpha = tickFrame(c.lifeMs - strips.life, c).alpha;
+    for (const r of strips) r.setAlpha(alpha);
+  }
+
+  spawnFatalBeat() {
+    const c = CFG.playerHitFx.fatal;
+    const { x, y } = this.player.sprite;
+    const flash = this.add.circle(x, y, c.flashStartRadius, c.colorFrom).setDepth(c.depth);
+    const ring = this.add
+      .circle(x, y, c.ringStartRadius)
+      .setStrokeStyle(c.ringWidth, c.colorFrom)
+      .setDepth(c.depth + 0.01);
+    this.fatalBeat = { flash, ring };
+    this.playerHitFxStats.fatals += 1;
+    const apply = (age) => {
+      const f = fatalFrame(age, c);
+      flash.setRadius(f.flashRadius).setFillStyle(f.color, f.flashAlpha);
+      ring.setRadius(f.ringRadius).setStrokeStyle(c.ringWidth, f.color, f.ringAlpha);
+    };
+    apply(0);
+    this.tweens.addCounter({
+      from: 0,
+      to: c.durationMs,
+      duration: c.durationMs,
+      onUpdate: (tween) => apply(tween.getValue()),
+      onComplete: () => this.destroyPlayerHitFx(true),
+    });
+  }
+
+  destroyPlayerHitFx(beatOnly = false) {
+    if (this.fatalBeat) {
+      this.fatalBeat.flash.destroy();
+      this.fatalBeat.ring.destroy();
+      this.fatalBeat = null;
+    }
+    if (beatOnly) return;
+    for (const r of this.hitTick || []) r.destroy();
+    this.hitTick = null;
+  }
+
   dropCoinsForKill(x, y) {
     // Enemies during a boss fight (the boss's own minions) drop no coins;
     // the boss itself drops one big collectible coin instead (see payBossReward).
@@ -4867,6 +4967,7 @@ export default class GameScene extends Phaser.Scene {
     });
 
     this.cameras.main.shake(120, 0.005);
+    this.playerHitConfirm();
 
     if (this.player.hp <= 0) {
       if (this.phoenixCharges > 0) {
@@ -4958,6 +5059,7 @@ export default class GameScene extends Phaser.Scene {
     });
 
     this.cameras.main.shake(120, 0.005);
+    this.playerHitConfirm();
 
     if (this.player.hp <= 0) {
       if (this.phoenixCharges > 0) {
@@ -5019,7 +5121,7 @@ export default class GameScene extends Phaser.Scene {
     const { saved, summary, newAchievements: finalNew } = this.finalizeRun();
     // Flushed badges first (unlock order), then the final ones, de-duplicated.
     const newAchievements = [...new Set([...(this.unannouncedAchievements || []), ...finalNew])];
-    this.time.delayedCall(400, () => {
+    this.time.delayedCall(CFG.playerHitFx.deathDelayMs, () => {
       this.scene.start('MainMenuScene', {
         gameOver: true,
         score: this.score,
@@ -6282,6 +6384,18 @@ export default class GameScene extends Phaser.Scene {
         markers: liveCount(this.bossMarkers || []),
         markerText: (this.bossMarkers || []).filter((t) => t.active).map((t) => t.text),
         started: { ...(this.bossHitFxStats || {}) },
+      },
+      playerHitFx: {
+        tick: this.hitTick?.life > 0 ? 1 : 0,
+        tickAlpha: this.hitTick?.[0]?.alpha ?? 0,
+        tickRects: (this.hitTick || []).map((r) => ({
+          x: r.x,
+          y: r.y,
+          w: r.displayWidth,
+          h: r.displayHeight,
+        })),
+        fatal: this.fatalBeat ? 1 : 0,
+        started: { ...(this.playerHitFxStats || {}) },
       },
       comboFx: {
         scale: this.hudCombo?.scaleX ?? 1,
