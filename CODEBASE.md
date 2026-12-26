@@ -292,7 +292,7 @@ despawnExpiredBullets, maybeDecayCombo, updateShield, updateTempMod,
 maybeStartNextWave, updateTutorial (tutorial only), updateHUD
 ```
 
-Overlaps (registered in `create()`): `bullets × enemies` → `onBulletHitEnemy`; `player × enemies` → `onPlayerHitEnemy`; `player × enemyProjectiles` → `onPlayerHitEnemyProjectile`; `player × hazards` → `onPlayerHitHazard`; `player × coins` → `onPlayerCoin`; per-pickup overlaps for the gift (`pickupGift`) and shield star (`pickupShieldBonus`).
+Overlaps (registered in `create()`): `bullets × enemies` → `onBulletHitEnemy`; `player × enemies` → `onPlayerHitEnemy`; `player × enemyProjectiles` → `onPlayerHitEnemyProjectile`; `player × hazards` → `onPlayerHitHazard`; `player × coins` → `onPlayerCoin`; per-pickup overlaps for the gift (`pickupGift`), shield star (`pickupShieldBonus`) and heart (`pickupHeal`).
 
 ### 5.4 Runtime stats (mod effects)
 
@@ -359,6 +359,14 @@ Replaces the old green-bonus fire-rate ladder (no `CFG.bonus`/`buffLevel` code r
 - Visual: pink box (`CFG.gift.color 0xff80ab`, radius 13) with a gold ribbon cross, pulsing.
 - Cadence: `scheduleNextGift()` waits `Between(45000, 90000)ms × runtime.giftRateMult` (Lucky Charm ×0.9). One at a time; arena lifetime 6s, blinks for the last 1.5s; respawn is rescheduled on pickup or despawn.
 - `pickupGift()` → `grantRandomMod()`: picks a random mod not in the loadout, not the current temp mod, and **not Legendary**, then `activateTempMod(mod)`: `computeRuntime(mod.id)`, clamp HP to the new max, show the mod icon + countdown in the gift HUD for `CFG.gift.durationMs` (30s). `updateTempMod` → `expireTempMod()` recomputes runtime without it. (Temp Phoenix charges are tracked via `tempPhoenixActive`/`clearTempPhoenix`.)
+
+### 6.4a Heal pickup (rare heart, AF-0239)
+
+- Config: `CFG.heal` (spawn `90000–150000ms`, `lifetimeMs 6000`, `warnLastMs 1500`, `amount 1`, `radius`, colours, `edgePadding`). Rules live in `src/healPickup.js` (`rollHealDelay`, `canSpawnHeal`, `applyHeal`, `heartPoints`); the scene only spawns and draws.
+- `scheduleNextHeal()` draws one interval per spawn with `Phaser.Math.Between` (the seeded stream under `?seed=`). When it elapses `healDue` is set; `maybeSpawnHeal()` (also polled in `update`) spawns only while `hp < runtime.maxHp`, not in the tutorial/demo/after death, one at a time. At full HP the heart waits until the player is hurt.
+- `spawnHeal()` reuses `rollPickupSpot` (AF-0079 touch-safe placement), draws a red polygon heart (no texture or tint, so Canvas and WebGL match) with a halo ring that is shed on Low quality, a pulse, a blink for the last 1.5s and despawn at 6s (`despawnHeal`, also called from `endGame`).
+- `pickupHeal()` heals via `applyHeal(hp, runtime.maxHp, amount)`: never above the *current* max (temp Steel Plate gift raises it, Glass Cannon lowers it), no shield interaction. At max HP the heart is left alone. Next interval is scheduled on pickup or despawn.
+- Hooks: `control.spawnHeal()`, `state.heal` (`spawned`, `picked`, `due`, `out`), `state.pickups` kind `heal`, test event `pickup {kind:'heal'}` (counted by the play harness). Specs: `test/healPickup.test.js`, `e2e/healPickup.spec.js`; screenshot probe `scripts/probe/heal-shot.mjs`.
 
 ### 6.5 Shield (gold star pickup)
 
@@ -599,6 +607,7 @@ Mods on the same field stack multiplicatively; the loadout disallows the same mo
 | `coin` | `radius 4`, `bigRadius 13`, `magnetRadius 180`, `magnetSpeed 430`, `gravityRadiusMult 1.7`, `gravitySpeed 90`, `drag 0.9`, `maxSpeed 520`, `lifetimeMs 5000`, `warnLastMs 1200` |
 | `store` | `waveClearBase 25`, `waveClearPerWave 10`, `coinDropPerKillBase 1` |
 | `gift` | spawn `45000–90000ms`, `lifetimeMs 6000`, `warnLastMs 1500`, `radius 13`, `color 0xff80ab`, `durationMs 30000` |
+| `heal` | spawn `90000–150000ms` (only below max HP), `lifetimeMs 6000`, `warnLastMs 1500`, `amount 1` |
 | `shieldBonus` | spawn `60000–120000ms`, `lifetimeMs 6000`, `durationMs 20000`, `maxHits 5`, `coinsPerUnusedHit 30`, star/ring visuals |
 
 ---

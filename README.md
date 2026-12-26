@@ -129,6 +129,14 @@ The Settings menu lets you choose the arena background and control the looping b
 
 Survive escalating waves of monsters. Each kill builds your score, coins persist in your wallet, and store upgrades help future runs.
 
+## Power-ups
+
+Pickups appear in the arena for a few seconds; walk over one to take it.
+
+- **Gift** (pink box): a random mod for 30 seconds.
+- **Shield** (gold star): absorbs hits for 20 seconds.
+- **Heart** (red heart, rare): restores 1 HP, never above your maximum. It shows up only while you are missing HP, about once every 90 to 150 seconds, stays 6 seconds and blinks before it vanishes. It never touches your shield. Not in the tutorial. Tuned in `CFG.heal` (`src/config.js`).
+
 ## Store, loadout & skins
 
 Spend your coins in the **Store**, which has three tabs:
