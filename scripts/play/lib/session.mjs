@@ -80,6 +80,7 @@ export async function runSession(browser, url, opts) {
     maxGameMs = 15 * 60_000,
     shotsDir = null,
     shotWaves = defaultShotWaves(startWave),
+    immortal = false,
   } = opts;
   const label = `${bot}|${loadout}|${viewport}|w${startWave}|s${seed}`;
   const wall0 = Date.now();
@@ -112,6 +113,7 @@ export async function runSession(browser, url, opts) {
     waveStartMs: {},
     pickups: {},
     bossPhases: [],
+    bossKills: [], // { wave, atMs } per boss kill (AF-0016 kill-time evidence)
     bossHits: {},
     damageTimeline: [],
     hpLostByWave: {},
@@ -143,6 +145,7 @@ export async function runSession(browser, url, opts) {
     await page.evaluate(installHarnessRuntime, {
       bot,
       rendered: renderer !== 'headless',
+      immortal,
     });
 
     let lastWave = 0;
@@ -179,6 +182,7 @@ export async function runSession(browser, url, opts) {
             break;
           case 'kill':
             bump(result.killsByType, ev.enemy);
+            if (ev.enemy === 'boss') result.bossKills.push({ wave: last.wave, atMs: ev.t - t0 });
             lastProgressT = ev.t;
             break;
           case 'damage':

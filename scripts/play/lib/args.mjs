@@ -28,6 +28,7 @@ export function parseArgs(argv) {
     crawl: false,
     crawlOnly: false,
     shots: false,
+    immortal: false,
     build: true,
     out: null,
     port: 4310,
@@ -69,6 +70,9 @@ export function parseArgs(argv) {
       case '--crawl-only':
         o.crawl = true;
         o.crawlOnly = true;
+        break;
+      case '--immortal': // measurement only: keeps the bot alive so boss kill times exist (AF-0016)
+        o.immortal = true;
         break;
       case '--shots':
         o.shots = true;
