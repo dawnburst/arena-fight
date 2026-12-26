@@ -63,8 +63,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0199 | bug | Monsters screen shows every boss's health as 1 HP | done | 22 | auto | P3 | #505 |
 | AF-0198 | bug | Held Enter on the Monsters BOSSES tile skips into the first boss detail | done | 19 | auto | P3 | #504 |
 | AF-0197 | bug | First title tap/Enter is swallowed when fullscreen is on | done | 22 | auto | P2 | #503 |
-| AF-0196 | feel | Touch mode: light aim assist toward a nearby enemy | in-review | — | owner | P1 | #496 |
-| AF-0195 | ux | Touch mode: show an aim crosshair where the player is aiming | approved | — | owner | P1 | — |
+| AF-0196 | feel | Touch mode: light aim assist toward a nearby enemy | in-review | — | owner | P1 | #567 |
+| AF-0195 | ux | Touch mode: show an aim crosshair where the player is aiming | in-review | — | owner | P1 | #566 |
 | AF-0194 | ux | Touch controls: floating twin sticks, left half moves and right half aims | done | — | owner | P1 | #545 |
 | AF-0193 | bug | Mobile browser (not fullscreen): the canvas does not fit the visible screen | done | — | owner | P1 | #544 |
 | AF-0192 | ux | Mobile Store rows are ~20 CSS px tall and tier headers crowd the row above | rejected | 14 | — | — | — |
@@ -177,7 +177,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0085 | bug | Plasma splash vs the shielded enemy depends on world direction | done | 18 | owner | P3 | #361 |
 | AF-0084 | bug | A 30 s gift Glass Cannon permanently costs a heart | done | 21 | owner | P3 | #359 |
 | AF-0083 | bug | Teleporter blink can land on the player near walls and corners | done | 21 | auto | P2 | #338 |
-| AF-0082 | bug | Sniper shots never count toward accuracy or Sharpshooter | in-review | 17 | owner | P3 | #395 |
+| AF-0082 | bug | Sniper shots never count toward accuracy or Sharpshooter | done | 17 | owner | P3 | #395 |
 | AF-0081 | ux | Boss nova telegraph starts at a fifth of the real danger radius | done | 20 | auto | P3 | #353 |
 | AF-0080 | bug | Pausing breaks a live combo | done | 21 | auto | P3 | #352 |
 | AF-0079 | bug | Touch mode can spawn the gift and shield pickups under the thumb controls | done | 20 | auto | P3 | #350 |
