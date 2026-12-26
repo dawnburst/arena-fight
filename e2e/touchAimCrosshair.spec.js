@@ -57,7 +57,6 @@ test('crosshair follows the aim, fades on release, hides on pause and death', as
   expect(Math.abs(up.aimReticle.y - (up.player.y + 160 * Math.sin(up.touchAim)))).toBeLessThan(2);
   expect(up.aimReticle.y).toBeLessThan(s.aimReticle.y - 50);
 
-
   await touch(cdp, 'touchEnd', []);
   await wait(800); // fadeOutMs is well under this
   s = await state(page);

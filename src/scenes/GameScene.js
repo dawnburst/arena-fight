@@ -60,7 +60,6 @@ import { DECOY_TYPE, MISSILE_TYPE } from '../deathCause.js';
 import { BOSS_SPRITES, ENEMY_SPRITES, RUNE_PROWLER_SPRITES } from '../enemies.js';
 import { ENEMY_BODY_CENTER, enemyBodyOffsetX } from '../enemyBodyCenter.js';
 import { cameraFlash, cameraShake, reducedEffects, slowMoAllowed } from '../fx.js';
-import AimReticle from '../input/aimReticle.js';
 import { acquire, isHeavyKill, liveCount, ringFrame, sparkAngles, sparkCount } from '../hitFx.js';
 import { createHitStop, requestHitStop } from '../hitStop.js';
 import {
@@ -74,6 +73,7 @@ import {
   shieldIconSize,
   shieldTexture,
 } from '../hudIcons.js';
+import AimReticle from '../input/aimReticle.js';
 import { ORIENTATION_PORTRAIT_EVENT } from '../input/orientationLock.js';
 import TouchControls, { PICKUP_CLEARANCE } from '../input/touchControls.js';
 import { touchActive } from '../input/touchMode.js';

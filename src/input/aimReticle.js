@@ -14,8 +14,6 @@ export function reticlePosition(px, py, angle, distance, width, height, margin =
   };
 }
 
-const FADE_PER_SEC = 8; // alpha easing speed toward the held/idle target
-
 export default class AimReticle {
   constructor(scene) {
     this.scene = scene;
@@ -51,11 +49,11 @@ export default class AimReticle {
       [-t / 2, -half, t, half - gap], // top
       [-t / 2, gap, t, half - gap], // bottom
     ];
-    g.fillStyle(T.outlineColor, 1);
+    g.fillStyle(T.outlineColor, T.outlineAlpha);
     for (const [x, y, w, h] of arms) g.fillRect(x - o, y - o, w + 2 * o, h + 2 * o);
     const dot = t + 2;
     g.fillRect(-dot / 2 - o, -dot / 2 - o, dot + 2 * o, dot + 2 * o);
-    g.fillStyle(T.color, 1);
+    g.fillStyle(T.color, T.coreAlpha);
     for (const [x, y, w, h] of arms) g.fillRect(x, y, w, h);
     g.fillRect(-dot / 2, -dot / 2, dot, dot);
   }
@@ -65,10 +63,19 @@ export default class AimReticle {
     const T = CFG.touch.crosshair;
     const margin = this.size / 2 + 2;
     this.pos = reticlePosition(player.x, player.y, angle, T.distance, w, h, margin);
-    const target = held ? T.activeAlpha : T.idleAlpha;
-    const step = Math.min(1, (delta / 1000) * FADE_PER_SEC);
-    this.alpha = this.shown ? this.alpha + (target - this.alpha) * step : target;
-    this.shown = true;
+    if (held) {
+      this.alpha = T.activeAlpha;
+      this.shown = true;
+    } else if (this.shown) {
+      // Released: fade out over fadeOutMs, then hide (no idle crosshair).
+      this.alpha = Math.max(0, this.alpha - (T.activeAlpha * delta) / T.fadeOutMs);
+      if (this.alpha <= 0.01) {
+        this.hide();
+        return;
+      }
+    } else {
+      return;
+    }
     this.reticle.setPosition(this.pos.x, this.pos.y).setAlpha(this.alpha).setVisible(true);
     this.drawLine(player, angle, barrelOffset);
   }
@@ -95,9 +102,9 @@ export default class AimReticle {
     for (let s = 0; s < len; s += step) {
       const x = Math.round(sx + dx * s - d / 2);
       const y = Math.round(sy + dy * s - d / 2);
-      g.fillStyle(T.outlineColor, 1);
+      g.fillStyle(T.outlineColor, T.outlineAlpha);
       g.fillRect(x - 1, y - 1, d + 2, d + 2);
-      g.fillStyle(T.color, 1);
+      g.fillStyle(T.color, T.coreAlpha);
       g.fillRect(x, y, d, d);
     }
     g.setAlpha(Math.min(1, this.alpha * T.lineAlphaScale)).setVisible(true);
