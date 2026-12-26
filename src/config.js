@@ -70,6 +70,23 @@ export const CFG = {
     dashRadiusCss: 36,
     switchRadiusCss: 32,
     pauseRadiusCss: 26,
+    // DASH / SW / pause faces (AF-0219). Idle: a dark disc (0.6-0.75 opacity), a
+    // bright rim and a full-opacity white label. Held: a bright green disc with
+    // a dark label, so the press reads at a glance on grass and on boss lava.
+    // Stick opacities above are unchanged.
+    button: {
+      discColor: 0x0b100b,
+      discAlpha: 0.75,
+      rimColor: 0xf2ffee,
+      rimAlpha: 1,
+      rimWidth: 3,
+      labelColor: '#ffffff',
+      labelAlpha: 1,
+      heldDiscColor: 0x69f0ae,
+      heldDiscAlpha: 0.9,
+      heldRimColor: 0xffffff,
+      heldLabelColor: '#06140a',
+    },
   },
   // Top-left HUD HP indicator. HP is rendered as discrete pips (one per max HP)
   // instead of "HP: N/M" text so it reads at a glance mid-fight. A lost pip
