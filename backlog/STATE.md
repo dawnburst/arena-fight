@@ -10,7 +10,7 @@ lastHealth: 2026-12-25T15:06:03Z  # ISO time of the last health run on main
 lastGreenSha: 516d827  # last main commit whose health run passed
 current: null               # { item, phase, attempt, branch } while an item is in flight
 openOwnerPRs: []            # PR numbers waiting for the owner (at 10, only auto items are built)
-ownerRequestedPRs: [566, 567, 554, 556, 557, 559, 569]       # owner-requested PRs awaiting a device test (2026-12-21 AF-0193..0196); exempt from the openOwnerPRs cap
+ownerRequestedPRs: [566, 567, 554, 556, 557, 559, 569, 571]       # owner-requested PRs awaiting a device test (2026-12-21 AF-0193..0196); exempt from the openOwnerPRs cap
 failures: {}                # item → failed attempts
 autoMergedSinceLastRevert: 134
 lastDigestWeek: 2026-W52  # YYYY-Www
