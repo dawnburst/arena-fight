@@ -4103,6 +4103,15 @@ export default class GameScene extends Phaser.Scene {
         return;
       }
       bullet.bossHitAt = this.time.now;
+    } else if (mods.piercing) {
+      // AF-0139: any other enemy is re-hit at most once per CFG.bullet.pierceRehitMs
+      // per projectile (game time, so pause and slow-mo behave). The map dies
+      // with the bullet.
+      const now = this.time.now;
+      if (!bullet.pierceHitAt) bullet.pierceHitAt = new Map();
+      const last = bullet.pierceHitAt.get(enemy);
+      if (last !== undefined && now - last < CFG.bullet.pierceRehitMs) return;
+      bullet.pierceHitAt.set(enemy, now);
     }
     if (!mods.piercing) {
       bullet.destroy();

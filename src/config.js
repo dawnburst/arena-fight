@@ -130,6 +130,9 @@ export const CFG = {
     color: 0x37474f, // normal-wave color
     bossColor: 0xfff3b0, // light/bright color used over the dark hell arena on boss waves
     lifetimeMs: 1200,
+    // A piercing projectile (Boomerang) hits a given non-boss enemy at most once per
+    // this gap (AF-0139). The boss keeps CFG.boss.pierceHitCooldownMs.
+    pierceRehitMs: 120,
   },
   enemy: {
     speed: 60,
