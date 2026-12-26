@@ -19,12 +19,17 @@ async function start(page, renderer, quality) {
   await waitSteps(page, 3);
 }
 
-// Kills the player and reports, in game frames: how long until MainMenuScene is
-// active, whether the beat was seen, and whether it had finished before the menu.
+// Kills the player and reports: how long until MainMenuScene is active in wall
+// time (`ms`, never shorter than the game wait) and in game time (`gameMs`, the
+// scene clock at the last frame seen before the menu, so it does not stretch on a
+// slow software renderer), whether the beat was seen, and whether it had finished
+// before the menu.
 function fatalRun(page) {
   return page.evaluate(async () => {
     const a = window.__arena;
     const t0 = performance.now();
+    const g0 = a.state.t;
+    let gLast = g0;
     a.control.hurtPlayer(99);
     const first = a.state.playerHitFx;
     let seen = first.fatal === 1;
@@ -35,12 +40,20 @@ function fatalRun(page) {
       const s = a.state?.playerHitFx;
       if (s) {
         last = s.fatal;
+        gLast = a.state?.t ?? gLast;
         seen = seen || s.fatal === 1;
         if (performance.now() - t0 > 150 && !midShot) midShot = s.fatal;
       }
       if (performance.now() - t0 > 5000) break;
     }
-    return { ms: performance.now() - t0, seen, lastBeforeMenu: last, mid: midShot, first };
+    return {
+      ms: performance.now() - t0,
+      gameMs: gLast - g0,
+      seen,
+      lastBeforeMenu: last,
+      mid: midShot,
+      first,
+    };
   });
 }
 
@@ -98,7 +111,8 @@ for (const renderer of ['canvas', 'webgl']) {
     expect(run.lastBeforeMenu).toBe(0); // finished (320 ms) before the menu at 400 ms
     // Same wait as before the change: 400 ms plus at most a few frames of slack.
     expect(run.ms).toBeGreaterThanOrEqual(395);
-    expect(run.ms).toBeLessThan(700);
+    // Game time, not wall time: software WebGL runs slower than real time.
+    expect(run.gameMs).toBeLessThan(700);
   });
 
   test(`low quality draws neither effect and waits the same on ${renderer}`, async ({ page }) => {
@@ -110,7 +124,8 @@ for (const renderer of ['canvas', 'webgl']) {
     expect(run.first.fatal).toBe(0);
     expect(run.seen).toBe(false);
     expect(run.ms).toBeGreaterThanOrEqual(395);
-    expect(run.ms).toBeLessThan(700);
+    // Game time, not wall time: software WebGL runs slower than real time.
+    expect(run.gameMs).toBeLessThan(700);
   });
 }
 
