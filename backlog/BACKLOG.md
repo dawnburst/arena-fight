@@ -97,7 +97,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0165 | bug | Pocket Wallet and Lucky Charm texts imply they boost the boss coin; they do not | done | 20 | auto | P3 | #463 |
 | AF-0164 | bug | Fire cadence rounds up to the frame step: Quick Draw does nothing for Beam and Rapid at 60 Hz | done | 19 | owner | P2 | #562 |
 | AF-0163 | bug | A gifted Steel Plate adds only an empty heart | done | 20 | owner | P3 | #563 |
-| AF-0162 | bug | Sniper laser never hits boss weak points (and its hit spark draws on the player) | approved | 15 | owner | P2 | — |
+| AF-0162 | bug | Sniper laser never hits boss weak points (and its hit spark draws on the player) | in-review | 15 | owner | P2 | #569 |
 | AF-0161 | bug | Plasma splash skips the enemy right after one it kills | done | 19 | auto | P3 | #462 |
 | AF-0160 | ux | Mobile: the right-thumb controls cover the right edge of the arena | rejected | 12 | — | — | — |
 | AF-0159 | bug | The touch-controls setting half-applies before the reload its label asks for | done | 20 | auto | P3 | #458 |
@@ -135,7 +135,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0127 | ux | First-run players get no pointer to the tutorial | rejected | 17 | auto | P3 | — |
 | AF-0126 | ux | Game-over screen never says what killed you | done | 20 | auto | P3 | #415 |
 | AF-0125 | tech | Dead config key, misleading CODEBASE wording and "unused" exports | rejected | 15 | auto | P3 | — |
-| AF-0124 | balance | Should the wave-90/100 bosses summon healers, summoners and eggs? (summon pool excludes them) | approved | 13 | auto | P3 | — |
+| AF-0124 | balance | Should the wave-90/100 bosses summon healers, summoners and eggs? (summon pool excludes them) | done | 13 | auto | P3 | — |
 | AF-0123 | tech | CODEBASE.md says new enemies join boss summons via appearFromWave; the pool is a fixed list | done | 20 | auto | P3 | #413 |
 | AF-0122 | tech | No test covers src/skins.js; a missing skin frame silently falls back to the default body | done | 19 | auto | P3 | #412 |
 | AF-0121 | tech | Harness: expose boss effects in the snapshot so the fighter bot can dodge beams and dots | rejected | 15 | auto | P2 | — |
@@ -243,7 +243,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0019 | tech | Harness: measure the boss weak-point hit rate | done | — | auto | P2 | #118 |
 | AF-0018 | bug | HUD texts and bars sit at depth 0, so the boss and other gameplay objects draw over them | done | 21 | auto | P3 | #114 |
 | AF-0017 | ux | Store, Loadout and Achievements footers show keyboard-only hints on touch | done | 23 | auto | P3 | #112 |
-| AF-0016 | balance | Boss weak points are nearly unhittable (bullet tested only at first body overlap) | approved | 15 | owner | P2 | — |
+| AF-0016 | balance | Boss weak points are nearly unhittable (bullet tested only at first body overlap) | in-review | 15 | owner | P2 | #569 |
 | AF-0015 | tech | Fighter bot leads orbiting weak points | rejected | 15 | — | — | — |
 | AF-0014 | tech | Harness stuck detector ignores boss shield-pool drain | done | 21 | auto | P2 | #109 |
 | AF-0013 | bug | Delayed boss nova burst still damages the player after the boss is dead | done | 21 | auto | P3 | #107 |
