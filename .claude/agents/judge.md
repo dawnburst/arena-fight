@@ -25,8 +25,11 @@ Read the rubric and the always-reject list before ruling. For each candidate:
    - **rejected**: anything else; give the one-line reason it will be
      remembered by (e.g. "bot artefact: idle player is not real play").
 5. For approved items set **merge class** (`auto`: bug fix, UI/UX fix,
-   text/layout, docs, and small balance tweaks that only change existing
-   numbers in `src/config.js` by at most 20 % each; `owner`: mechanics,
+   text/layout, docs, small balance tweaks that only change existing
+   numbers in `src/config.js` by at most 20 % each, and `feel` items that
+   don't change mechanics (effects, sound, flashes, animation timing; a
+   change to damage, HP, speed, spawns, scoring, economy, rules, game-clock
+   timing that moves seeded results, or the save is `owner`); `owner`: mechanics,
    larger or code-level balance/tuning, new feature, removal; unsure →
    `owner`), **priority** (P1 bug affecting play, P2
    high-impact improvement, P3 polish), and **acceptance criteria**: concrete,
