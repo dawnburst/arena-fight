@@ -762,6 +762,35 @@ function readLogos(game) {
   return logos;
 }
 
+// AF-0251: the HUD icons on screen: heart pips, shield icon, coin icon and the
+// coin number (texture, frame, tint, bounds).
+function readHudIcons(game) {
+  // Also while the scene is paused (frozen specs read the flash).
+  const gs = game.scene.getScene('GameScene');
+  if (!gs?.hpPips) return null;
+  const info = (obj) => {
+    if (!obj) return null;
+    const b = obj.getBounds();
+    return {
+      texture: obj.texture?.key ?? null,
+      frame: obj.frame?.name ?? null,
+      tint: obj.tintTopLeft ?? null,
+      tinted: Boolean(obj.isTinted),
+      visible: Boolean(obj.visible),
+      x: b.x,
+      y: b.y,
+      w: b.width,
+      h: b.height,
+    };
+  };
+  return {
+    hearts: (gs.hpPips ?? []).map(info),
+    shield: info(gs.shieldIcon),
+    coinIcon: info(gs.hudCoinIcon),
+    coinText: { ...info(gs.hudCoins), text: gs.hudCoins?.text ?? null },
+  };
+}
+
 // Installs `window.__arena` when the e2e flag is set. Observation is read-only;
 // `control` only exists in e2e mode and is used by the play harness.
 export function installTestHooks(game) {
@@ -831,6 +860,9 @@ export function installTestHooks(game) {
     },
     logos() {
       return readLogos(game);
+    },
+    hudIcons() {
+      return readHudIcons(game);
     },
     // AF-0173: read-only boss bar geometry (null while the bar is hidden).
     bossBarInfo() {
