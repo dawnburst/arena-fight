@@ -40,6 +40,17 @@ export function extendSegment(ax, ay, bx, by, ahead) {
   return { x: bx + ((bx - ax) / len) * ahead, y: by + ((by - ay) / len) * ahead };
 }
 
+// Near-side rule for the hitscan beam: a node can be hit only if it lies on the
+// shooter's side of the line through the boss centre that is perpendicular to the
+// beam, i.e. (node - centre) . (B - A) <= 0. A bullet stops at the body, so it can
+// never reach a node behind the centre; the beam, which passes through the whole
+// body, gets the same limit. A node exactly on that line counts as near.
+export function nearSideNodes(nodes, cx, cy, ax, ay, bx, by) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  return nodes.filter((n) => (n.x - cx) * dx + (n.y - cy) * dy <= 0);
+}
+
 // The first node (smallest t) whose circle the segment A -> B touches, or null.
 // Returns { node, index, t, x, y } with (x, y) the point where the path enters it.
 export function beamFirstNode({ ax, ay, bx, by, nodes, radius }) {
