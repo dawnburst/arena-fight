@@ -213,6 +213,14 @@ function makeControl(game) {
       gs.runStats.bosses += 1;
       return true;
     },
+    // Sets the run score and redraws the HUD (AF-0252 banner probe: long scores).
+    setScore(n) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.score = n;
+      gs.updateHUD(gs.time.now);
+      return true;
+    },
     addCoins(n) {
       const gs = activeGameScene(game);
       if (gs) gs.addCheatCoins(n);
@@ -863,6 +871,33 @@ export function installTestHooks(game) {
     },
     hudIcons() {
       return readHudIcons(game);
+    },
+    // AF-0252: read-only bounds of the boss banner plate and text next to the HUD
+    // lines it must clear (null while no plated banner is up).
+    bannerInfo() {
+      const gs = activeGameScene(game);
+      if (!gs?.bannerArt?.length || !gs.waveBanner) return null;
+      const box = (o) => {
+        if (!o) return null;
+        const b = o.getBounds();
+        return { l: b.x, r: b.right, t: b.y, b: b.bottom };
+      };
+      const plate = gs.bannerArt.slice(0, 3).map(box);
+      return {
+        plate: {
+          l: Math.min(...plate.map((p) => p.l)),
+          r: Math.max(...plate.map((p) => p.r)),
+          t: plate[0].t,
+          b: plate[0].b,
+        },
+        text: box(gs.waveBanner),
+        fontSize: gs.waveBanner.style.fontSize,
+        score: box(gs.hudScore),
+        wave: box(gs.hudWave),
+        combo: box(gs.hudCombo),
+        coins: box(gs.hudCoins),
+        menu: box(gs.menuButton?.zone ?? gs.menuButton),
+      };
     },
     // AF-0173: read-only boss bar geometry (null while the bar is hidden).
     bossBarInfo() {

@@ -3,8 +3,10 @@
 //   npm run build && node scripts/probe/boss-plate-shots.mjs <outDir> [port] [--missing] [--quality=low]
 //
 // For each renderer (canvas, webgl) and viewport (desktop 800x600, mobile 844x390)
-// jumps to wave 10 and wave 100 and screenshots about 0.1 s, 0.7 s and 1.5 s after
-// startBossWave. Prints page errors. `--missing` blocks both art files to check the
+// sets a 7-digit score, jumps to boss waves 10 (Warden, shortest), 20, 40, 90 (the
+// longest non-final names), 100 (final, longest banner) and screenshots about
+// 0.1 s, 0.7 s and 1.5 s after startBossWave; WebGL only runs wave 100. Prints the
+// plate, text and HUD bounds at 700 ms and fails on any overlap. Prints page errors. `--missing` blocks both art files to check the
 // text-only fallback.
 import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
@@ -24,6 +26,9 @@ const VIEWPORTS = {
   mobile: { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true },
 };
 const TIMES = [100, 700, 1500];
+const WAVES = [10, 20, 40, 90, 100];
+const SCORE = 9999999;
+let overlaps = 0;
 
 const server = await startPreview(port);
 const browser = await chromium.launch(chromiumLaunchOptions());
@@ -54,15 +59,36 @@ try {
       );
       await page.waitForFunction(() => window.__arena.state?.player, null, { timeout: 30_000 });
       await page.waitForTimeout(500);
-      for (const wave of [10, 100]) {
-        const t0 = await page.evaluate((w) => {
-          window.__arena.control.jumpToWave(w);
-          return performance.now();
-        }, wave);
+      for (const wave of renderer === 'webgl' ? [100] : WAVES) {
+        const t0 = await page.evaluate(
+          ([w, score]) => {
+            window.__arena.control.setScore(score);
+            window.__arena.control.jumpToWave(w);
+            return performance.now();
+          },
+          [wave, SCORE],
+        );
         for (const t of TIMES) {
           await page.waitForFunction(([a, ms]) => performance.now() - a >= ms, [t0, t]);
           const name = `${renderer}-${vpName}-w${wave}-${t}ms${missing ? '-missing' : ''}${quality ? `-${quality}` : ''}.png`;
           await page.screenshot({ path: `${out}/${name}` });
+          if (t === 700 && !missing) {
+            const info = await page.evaluate(() => window.__arena.bannerInfo());
+            if (info) {
+              const { plate: p } = info;
+              const bad = [];
+              if (info.text.l < p.l + 75 + 8) bad.push('text-left-pad');
+              if (info.text.r > p.r - 18 - 8) bad.push('text-right-pad');
+              if (p.l < info.score.r) bad.push('score');
+              if (p.r > Math.min(info.wave.l, info.combo.l)) bad.push('wave/combo');
+              if (info.menu && p.l < info.menu.r) bad.push('menu');
+              if (bad.length) overlaps++;
+              const f = (n) => Math.round(n);
+              console.log(
+                `${name} plate ${f(p.l)}..${f(p.r)} text ${f(info.text.l)}..${f(info.text.r)} ${info.fontSize} score.r ${f(info.score.r)} wave.l ${f(info.wave.l)} combo.l ${f(info.combo.l)}${bad.length ? ` OVERLAP ${bad}` : ''}`,
+              );
+            }
+          }
         }
         await page.waitForTimeout(2500);
       }
@@ -73,5 +99,5 @@ try {
   await browser.close();
   server.stop();
 }
-console.log(errors ? `${errors} errors` : 'no errors');
-process.exit(errors ? 1 : 0);
+console.log(errors ? `${errors} errors` : 'no errors', overlaps ? `${overlaps} overlaps` : '');
+process.exit(errors || overlaps ? 1 : 0);
