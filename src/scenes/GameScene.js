@@ -142,7 +142,7 @@ const RUNE_PROWLER_SCALE = 0.27;
 const KILL_SHARD_DEPTH = 7;
 const HIT_FX_DEPTH = 7.2; // above the kill shards, below the HUD
 const BOSS_HIT_FX_DEPTH = 4.7; // pain ellipse and weak ring: just over the boss hit spark
-const BOSS_MARKER_DEPTH = 7.3; // x2.5 text: over the hit FX, below the boss bar (20+)
+const BOSS_MARKER_DEPTH = 7.3; // weak-hit xN text: over the hit FX, below the boss bar (20+)
 const ENEMY_TYPE_ORDER = [
   'sniper',
   'teleporter',
@@ -1985,8 +1985,9 @@ export default class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: beam, alpha: 0, duration: 150, onComplete: () => beam.destroy() });
   }
 
-  // Where a hitscan beam A -> B meets the boss: the first weak-point node along it
-  // (x2.5, shield bypassed), else the point it enters the body, so the spark is
+  // Where a hitscan beam A -> B meets the boss: the first near-side weak-point node
+  // along it (nearSideNodes; x CFG.boss.weakPoint.laserDamageMult, shield
+  // bypassed), else the point it enters the body, so the spark is
   // drawn on the boss. Pure geometry in src/weakPointSweep.js.
   laserBossHit(boss, ax, ay, bx, by) {
     const node = beamFirstNode({
@@ -4750,7 +4751,7 @@ export default class GameScene extends Phaser.Scene {
 
   // ── Boss hit confirmation (AF-0235) ─────────────────────────────────────
   // A red pain ellipse on body hits while the shield is down (one object, a new hit
-  // restarts it), a ring plus "x2.5" text on weak-point hits, nothing on shielded
+  // restarts it), a ring plus "xN" text (the hit's multiplier) on weak-point hits, nothing on shielded
   // non-weak hits. Pooled primitives and Text colour only (no tint, so Canvas draws
   // them), nothing random. Low quality keeps just the text, capped lower. Advanced
   // in updateBossHitFx() after the paused guard, so it freezes with the scene.
