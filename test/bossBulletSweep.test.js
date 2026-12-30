@@ -97,4 +97,15 @@ describe('GameScene.damageBoss verdict (AF-0016)', () => {
     GameScene.prototype.damageBoss.call(scene, b, 0, 58, 1);
     expect(b.hp).toBe(100 - CFG.boss.weakPoint.damageMult);
   });
+
+  it('the Sniper laser multiplier is lower than the projectile one and sets the marker', () => {
+    const wp = CFG.boss.weakPoint;
+    expect(wp.laserDamageMult).toBeGreaterThan(1);
+    expect(wp.laserDamageMult).toBeLessThan(wp.damageMult);
+    const { scene, b } = make(true);
+    GameScene.prototype.damageBoss.call(scene, b, 0, 58, 2, true, wp.laserDamageMult);
+    expect(b.hp).toBeCloseTo(100 - 2 * wp.laserDamageMult, 9);
+    expect(b.shield).toBe(40);
+    expect(scene.weakMarkerMult).toBe(wp.laserDamageMult);
+  });
 });
