@@ -15,11 +15,11 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0257 | art | Weapon slot frames with rarity border and upgrade pips | rejected | 15 | — | — | — |
 | AF-0256 | art | Codex muzzle flash, spark and burst sprites (re-proposal) | rejected | 13 | — | — | — |
 | AF-0255 | art | Codex coin and treasure gem sprites | rejected | 14 | — | — | — |
-| AF-0254 | art | Painted main menu backdrop | needs-owner | 15 | — | — | — |
+| AF-0254 | art | Painted main menu backdrop | rejected | 15 | — | — | — |
 | AF-0253 | art | Nine-slice panel frame for the main menu panels | approved | 19 | auto | P3 | — |
 | AF-0252 | art | Boss plate and per-boss emblems on the boss banner and bar | approved | 18 | auto | P2 | — |
 | AF-0251 | art | HUD icons: white-base hearts and shield, gold coin icon | approved | 20 | auto | P2 | — |
-| AF-0250 | art | Pixel "ARENA FIGHT" logo (menu, game over, intro) | approved | 20 | auto | P2 | — |
+| AF-0250 | art | Pixel "ARENA FIGHT" logo (menu, game over, intro) | done | 20 | auto | P2 | #589 |
 | AF-0249 | bug | Shield star pickup is drawn about 14 px up-left of its hitbox | proposed | — | — | — | — |
 | AF-0248 | art | Codex art for muzzle flash and spark sprites | rejected | 13 | — | — | — |
 | AF-0247 | tech | Global crowd readability FX budget helper | rejected | 21 | — | — | — |
