@@ -21,7 +21,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0252 | art | Boss plate and per-boss emblems on the boss banner and bar | approved | 18 | auto | P2 | — |
 | AF-0251 | art | HUD icons: white-base hearts and shield, gold coin icon | done | 20 | auto | P2 | #592 |
 | AF-0250 | art | Pixel "ARENA FIGHT" logo (menu, game over, intro) | done | 20 | auto | P2 | #589 |
-| AF-0249 | bug | Shield star pickup is drawn about 14 px up-left of its hitbox | proposed | — | — | — | — |
+| AF-0249 | bug | Shield star pickup is drawn about 14 px up-left of its hitbox | rejected | 18 | — | — | — |
 | AF-0248 | art | Codex art for muzzle flash and spark sprites | rejected | 13 | — | — | — |
 | AF-0247 | tech | Global crowd readability FX budget helper | rejected | 21 | — | — | — |
 | AF-0246 | feel | Wave and miniboss intro stings | rejected | 16 | — | — | — |
@@ -42,7 +42,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0231 | bug | Canvas tint e2e fails when the warning flash freezes on orange | done | — | auto | P3 | #539 |
 | AF-0230 | bug | E2E key presses get lost in a slow frame | done | — | auto | P2 | #530 |
 | AF-0229 | bug | Font scale spec races with the resize | done | — | auto | P2 | #529 |
-| AF-0228 | bug | Test hook `refillPlayerHp` sets HP to undefined | proposed | — | — | — | — |
+| AF-0228 | bug | Test hook `refillPlayerHp` sets HP to undefined | approved | 19 | auto | P3 | — |
 | AF-0227 | tech | No-GPU performance check | done | — | owner | P1 | #532 |
 | AF-0226 | ux | Low-quality mode with an Auto / High / Low setting | done | — | owner | P1 | #543 |
 | AF-0225 | tech | Canvas renderer without a real GPU, and forced WebGL in CI | done | — | auto | P1 | #527, #528 |
