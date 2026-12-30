@@ -358,6 +358,12 @@ export const CFG = {
     // Difficulty scales with tier (tier = wave / everyNWaves; 1 at wave 10 .. 10 at wave 100).
     baseHp: 126,
     hpPerTier: 105, // + per subsequent boss appearance
+    // Steeper HP at high tiers (AF-0016 owner tune, 2026-12-30): from tier hpRampFromTier
+    // on, add hpRampPerTier2 * (tier - hpRampFromTier)^2. Tiers up to hpRampFromTier
+    // (waves 10-50) are unchanged; the ramp mostly lifts waves 60-100, where weak
+    // hits land far more often (faster orbit) and the linear curve left the boss too soft.
+    hpRampFromTier: 5,
+    hpRampPerTier2: 48,
     baseShield: 45,
     shieldPerTier: 30,
     cadenceScalePerTier: 0.05, // attack cooldowns shrink with tier ...
@@ -376,7 +382,11 @@ export const CFG = {
       nodeRadius: 6, // visual size
       hitRadius: 8, // small => skill shortcut; bullets here bypass the shield
       color: 0xffeb3b,
-      damageMult: 2.5, // weak-point hits deal extra HP damage
+      damageMult: 2.5, // weak-point hits deal extra HP damage (projectiles)
+      // Sniper laser weak-point multiplier (AF-0016 owner tune, 2026-12-30). The laser
+      // lands a weak hit on ~100 % of its shots (hitscan, no flight time), so the
+      // projectile 2.5 made Sniper bosses die ~4x faster than before weak points worked.
+      laserDamageMult: 1.3,
       // A bullet's path is tested against the nodes (AF-0016), carried this far past
       // its position when the body overlap fires: the body (hitRadius 66) is touched
       // before a node (orbit 58 + hitRadius 8 = 66) is within reach of that step.

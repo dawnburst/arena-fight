@@ -1,7 +1,7 @@
 import { BASE_QUERY, expect, test, waitForHook, waitSteps } from './fixtures.js';
 
 // AF-0162 / AF-0016: the Sniper's hitscan laser counts a weak-point hit on the first
-// node along the beam (x2.5, shield bypassed), and its hit spark is drawn on the
+// node along the beam (x1.3 laser multiplier, shield bypassed), and its hit spark is drawn on the
 // boss at the hit point, never on the player. The `laserAtNode` hook fires the real
 // fireLaser; the numbers are read in the same page call, so no timing is involved.
 
@@ -26,13 +26,13 @@ for (const renderer of ['canvas', 'webgl']) {
   test(`sniper laser weak hit and boss-side spark on ${renderer}`, async ({ page }) => {
     await start(page, renderer);
 
-    // Through a node: x2.5 on hp (3 damage -> 7.5), the shield pool untouched.
+    // Through a node: x1.3 on hp (3 damage -> 3.9), the shield pool untouched.
     const weak = await control(page, 'laserAtNode', 0);
     expect(weak.after.shieldUp).toBe(true);
     expect(weak.after.shield).toBe(weak.before.shield);
-    expect(weak.after.hp).toBe(weak.before.hp - 3 * 2.5);
+    expect(weak.after.hp).toBeCloseTo(weak.before.hp - 3 * 1.3, 6);
     expect(weak.bossFx.lastSpark.kind).toBe('weak');
-    expect(weak.bossFx.markerText).toEqual(['x2.5']);
+    expect(weak.bossFx.markerText).toEqual(['x1.3']);
     // The spark sits on the boss (on the node), far from the player.
     const spark = weak.bossFx.lastSpark;
     expect(dist(spark, weak.boss)).toBeLessThanOrEqual(66.5);

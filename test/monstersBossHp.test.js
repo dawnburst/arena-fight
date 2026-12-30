@@ -29,7 +29,7 @@ const entryFor = (id) => ENEMY_BESTIARY.find((e) => e.id === id);
 
 describe('MonstersScene health', () => {
   const bosses = ENEMY_BESTIARY.filter((e) => e.id.startsWith('boss'));
-  const expected = [126, 231, 336, 441, 546, 651, 756, 861, 966, 1071];
+  const expected = [126, 231, 336, 441, 546, 699, 948, 1293, 1734, 2271];
 
   it('lists ten bosses', () => {
     expect(bosses).toHaveLength(expected.length);

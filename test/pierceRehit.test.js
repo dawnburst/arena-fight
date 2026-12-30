@@ -20,11 +20,14 @@ vi.mock('../src/skins.js', () => ({ DEFAULT_SKIN_ID: 'default', getSkin: () => n
 // AF-0139: a piercing projectile re-hits a given non-boss enemy at most once per
 // CFG.bullet.pierceRehitMs; the boss keeps its own cooldown.
 function setup() {
+  const damage = vi.fn(() => 1);
   const scene = {
     time: { now: 1000 },
     demo: true,
     hitAimedWeak: false,
-    damageEnemy: vi.fn(() => 1),
+    damageEnemy: damage,
+    damageBoss: damage, // the boss path counts on the same mock
+    bulletNodeHit: vi.fn(() => null), // AF-0016 swept node test, not under test here
     enemies: { getChildren: () => [] },
   };
   const hit = (bullet, enemy) => GameScene.prototype.onBulletHitEnemy.call(scene, bullet, enemy);
