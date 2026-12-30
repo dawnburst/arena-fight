@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0260 | art | Panda skin: redraw the 18 back views in the original soft style | approved | — | auto | P2 | — |
 | AF-0259 | art | Wave ribbon, GAME OVER title and boss phase chip | rejected | 15 | — | — | — |
 | AF-0258 | art | Pickup sprites (shield orb, gift crate, healing heart, supply crate) | rejected | 16 | — | — | — |
 | AF-0257 | art | Weapon slot frames with rarity border and upgrade pips | rejected | 15 | — | — | — |
@@ -18,7 +19,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0254 | art | Painted main menu backdrop | rejected | 15 | — | — | — |
 | AF-0253 | art | Nine-slice panel frame for the main menu panels | approved | 19 | auto | P3 | — |
 | AF-0252 | art | Boss plate and per-boss emblems on the boss banner and bar | approved | 18 | auto | P2 | — |
-| AF-0251 | art | HUD icons: white-base hearts and shield, gold coin icon | approved | 20 | auto | P2 | — |
+| AF-0251 | art | HUD icons: white-base hearts and shield, gold coin icon | done | 20 | auto | P2 | #592 |
 | AF-0250 | art | Pixel "ARENA FIGHT" logo (menu, game over, intro) | done | 20 | auto | P2 | #589 |
 | AF-0249 | bug | Shield star pickup is drawn about 14 px up-left of its hitbox | proposed | — | — | — | — |
 | AF-0248 | art | Codex art for muzzle flash and spark sprites | rejected | 13 | — | — | — |
@@ -121,7 +122,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0151 | bug | Holding A or S at death skips the game-over screen (main menu ignores key repeat) | done | 22 | auto | P2 | #449 |
 | AF-0150 | bug | Settings FULLSCREEN toggle can save the opposite of what it does | done | 18 | auto | P3 | #447 |
 | AF-0149 | ux | Dasher tint 0x2e7d32 renders near-black (Monsters card unreadable) | rejected | 17 | — | — | — |
-| AF-0148 | bug | Panda skin: repaint the 30 front and side frames without fur holes | approved | — | auto | P2 | — |
+| AF-0148 | bug | Panda skin: repair the fur holes in the 30 front and side frames | approved | — | auto | P2 | — |
 | AF-0147 | bug | Panda skin shows its face when moving up: back-view frames | done | — | auto | P2 | #439 |
 | AF-0146 | bug | Pausing during an active boss gravity well or dot cancels it | rejected | 16 | auto | P2 | — |
 | AF-0145 | bug | Boss charge overshoots the arena: boss off-screen ~5 s, unhittable, slam misses | done | 18 | owner | P3 | #561 |
