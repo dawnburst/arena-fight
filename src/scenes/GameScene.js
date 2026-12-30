@@ -89,6 +89,7 @@ import { fullscreenSupported, hudScaleFor, toggleFullscreen } from '../viewport.
 import {
   beamFirstNode,
   nearestOnSegment,
+  nearSideNodes,
   segmentCircleT,
   sweptNodeHit,
 } from '../weakPointSweep.js';
@@ -2034,7 +2035,8 @@ export default class GameScene extends Phaser.Scene {
       ay,
       bx,
       by,
-      nodes: boss.weakPoints,
+      // Near side only, like bullets (see nearSideNodes in weakPointSweep.js).
+      nodes: nearSideNodes(boss.weakPoints, boss.x, boss.y, ax, ay, bx, by),
       radius: CFG.boss.weakPoint.hitRadius,
     });
     if (node) return { x: node.x, y: node.y, weak: true };

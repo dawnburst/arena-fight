@@ -3,6 +3,7 @@ import {
   beamFirstNode,
   extendSegment,
   nearestOnSegment,
+  nearSideNodes,
   segmentCircleT,
   sweptNodeHit,
 } from '../src/weakPointSweep.js';
@@ -108,5 +109,31 @@ describe('beamFirstNode', () => {
     expect(
       beamFirstNode({ ax: 0, ay: 0, bx: 1000, by: 0, nodes: [{ x: -50, y: 0 }], radius: R }),
     ).toBeNull();
+  });
+});
+
+describe('nearSideNodes (beam near-side rule)', () => {
+  // Beam from the west along +x through a boss centred at (500, 0).
+  const beam = [0, 0, 1000, 0];
+  const near = { x: 500 - 58, y: 0 };
+  const far = { x: 500 + 58, y: 0 };
+  it('keeps a node on the shooter side of the centre and the beam hits it', () => {
+    const nodes = nearSideNodes([near, far], 500, 0, ...beam);
+    expect(nodes).toEqual([near]);
+    const hit = beamFirstNode({ ax: 0, ay: 0, bx: 1000, by: 0, nodes, radius: R });
+    expect(hit.node).toBe(near);
+  });
+  it('drops a far-side node that the beam crosses, so it is not hit', () => {
+    const nodes = nearSideNodes([far], 500, 0, ...beam);
+    expect(nodes).toEqual([]);
+    expect(beamFirstNode({ ax: 0, ay: 0, bx: 1000, by: 0, nodes, radius: R })).toBeNull();
+  });
+  it('splits at the perpendicular through the centre, a node on it is near', () => {
+    expect(nearSideNodes([{ x: 500, y: 58 }], 500, 0, ...beam)).toHaveLength(1);
+    expect(nearSideNodes([{ x: 500.5, y: 58 }], 500, 0, ...beam)).toHaveLength(0);
+  });
+  it('follows the beam direction', () => {
+    // Beam from the east: the node at x = 558 is now the near one.
+    expect(nearSideNodes([near, far], 500, 0, 1000, 0, 0, 0)).toEqual([far]);
   });
 });

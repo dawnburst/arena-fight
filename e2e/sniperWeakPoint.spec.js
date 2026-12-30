@@ -51,4 +51,16 @@ for (const renderer of ['canvas', 'webgl']) {
     expect(dist(body.bossFx.lastSpark, body.boss)).toBeLessThanOrEqual(66 + 0.5);
     expect(dist(body.bossFx.lastSpark, body.player)).toBeGreaterThan(150);
   });
+
+  test(`sniper laser through a far-side node does not weak-hit on ${renderer}`, async ({
+    page,
+  }) => {
+    await start(page, renderer);
+    // Shot from the opposite side of the boss: the beam crosses the body and the
+    // node behind its centre, which the near-side rule leaves out.
+    const far = await control(page, 'laserAtNode', 0, true);
+    expect(far.after.shield).toBe(far.before.shield - 3);
+    expect(far.after.hp).toBe(far.before.hp);
+    expect(far.bossFx.lastSpark.kind).toBe('shield');
+  });
 }

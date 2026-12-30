@@ -654,6 +654,40 @@ function makeControl(game) {
         bossFx: gs.snapshotForTests().bossFx,
       };
     },
+    // AF-0162: fires one Sniper laser (the real fireLaser) at the boss's first weak
+    // node. The player is placed 220 px out on the node's radial line, `offset` px
+    // sideways; a large offset misses the node but still crosses the body. Returns
+    // the boss numbers before and after and where the hit spark was drawn.
+    laserAtNode(offset = 0, far = false) {
+      const gs = activeGameScene(game);
+      const boss = gs?.boss;
+      const node = boss?.weakPoints?.[0];
+      if (!boss?.active || !node) return null;
+      const out = Math.atan2(node.y - boss.y, node.x - boss.x);
+      // far: the player stands on the opposite side of the boss, so the node is
+      // behind the body centre as seen from the shooter (near-side rule, no hit).
+      const s = far ? -1 : 1;
+      const px = node.x + s * Math.cos(out) * 220 - Math.sin(out) * offset;
+      const py = node.y + s * Math.sin(out) * 220 + Math.cos(out) * offset;
+      gs.player.sprite.setPosition(px, py);
+      gs.aimAngle = far ? out : out + Math.PI;
+      const pick = () => ({ hp: boss.hp, shield: boss.shield, shieldUp: boss.shieldUp });
+      const before = pick();
+      // far: the other nodes (the opposite one is on the near side) are set aside
+      // for the shot, so only the far node can decide the result.
+      const all = boss.weakPoints;
+      if (far) boss.weakPoints = [node];
+      gs.fireLaser(gs.time.now);
+      boss.weakPoints = all;
+      return {
+        before,
+        after: pick(),
+        player: { x: px, y: py },
+        boss: { x: boss.x, y: boss.y },
+        node: { x: node.x, y: node.y },
+        bossFx: gs.snapshotForTests().bossFx,
+      };
+    },
     // AF-0139: stages one throw of the equipped weapon at `count` enemies of
     // `type` in a line east of the player (`gap` px apart, the first `dist` px
     // away), logging each damage call. Read the result with throwReport().
@@ -709,32 +743,6 @@ function makeControl(game) {
         hitTimes: log.hits,
         killedAt: log.killedAt,
         hp: log.foes.map((e) => (e.active ? e.hp : 0)),
-      };
-    },
-    // AF-0162: fires one Sniper laser (the real fireLaser) at the boss's first weak
-    // node. The player is placed 220 px out on the node's radial line, `offset` px
-    // sideways; a large offset misses the node but still crosses the body. Returns
-    // the boss numbers before and after and where the hit spark was drawn.
-    laserAtNode(offset = 0) {
-      const gs = activeGameScene(game);
-      const boss = gs?.boss;
-      const node = boss?.weakPoints?.[0];
-      if (!boss?.active || !node) return null;
-      const out = Math.atan2(node.y - boss.y, node.x - boss.x);
-      const px = node.x + Math.cos(out) * 220 - Math.sin(out) * offset;
-      const py = node.y + Math.sin(out) * 220 + Math.cos(out) * offset;
-      gs.player.sprite.setPosition(px, py);
-      gs.aimAngle = out + Math.PI;
-      const pick = () => ({ hp: boss.hp, shield: boss.shield, shieldUp: boss.shieldUp });
-      const before = pick();
-      gs.fireLaser(gs.time.now);
-      return {
-        before,
-        after: pick(),
-        player: { x: px, y: py },
-        boss: { x: boss.x, y: boss.y },
-        node: { x: node.x, y: node.y },
-        bossFx: gs.snapshotForTests().bossFx,
       };
     },
     // A paused scene is still drawn but never updated.
