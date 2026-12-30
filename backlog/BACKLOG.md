@@ -10,6 +10,17 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0260 | art | Panda skin: redraw the 18 back views in the original soft style | approved | — | auto | P2 | — |
+| AF-0259 | art | Wave ribbon, GAME OVER title and boss phase chip | rejected | 15 | — | — | — |
+| AF-0258 | art | Pickup sprites (shield orb, gift crate, healing heart, supply crate) | rejected | 16 | — | — | — |
+| AF-0257 | art | Weapon slot frames with rarity border and upgrade pips | rejected | 15 | — | — | — |
+| AF-0256 | art | Codex muzzle flash, spark and burst sprites (re-proposal) | rejected | 13 | — | — | — |
+| AF-0255 | art | Codex coin and treasure gem sprites | rejected | 14 | — | — | — |
+| AF-0254 | art | Painted main menu backdrop | rejected | 15 | — | — | — |
+| AF-0253 | art | Nine-slice panel frame for the main menu panels | approved | 19 | auto | P3 | — |
+| AF-0252 | art | Boss plate and per-boss emblems on the boss banner and bar | approved | 18 | auto | P2 | — |
+| AF-0251 | art | HUD icons: white-base hearts and shield, gold coin icon | done | 20 | auto | P2 | #592 |
+| AF-0250 | art | Pixel "ARENA FIGHT" logo (menu, game over, intro) | done | 20 | auto | P2 | #589 |
 | AF-0249 | bug | Shield star pickup is drawn about 14 px up-left of its hitbox | proposed | — | — | — | — |
 | AF-0248 | art | Codex art for muzzle flash and spark sprites | rejected | 13 | — | — | — |
 | AF-0247 | tech | Global crowd readability FX budget helper | rejected | 21 | — | — | — |
@@ -22,7 +33,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0240 | design | In-run gun upgrades (design first; the supply crate is one offer path) | in-review | 15 | owner | P2 | #557 |
 | AF-0239 | balance | Rare healing pickup | in-review | 16 | owner | P3 | #554 |
 | AF-0238 | ux | Arrow-key fire in 8 directions as an optional control mode | in-review | 15 | owner | P3 | #556 |
-| AF-0237 | feel | Hit-stop on big kills behind a Reduce effects setting | needs-owner | 16 | owner | P3 | — |
+| AF-0237 | feel | Hit-stop on big kills behind a Reduce effects setting | in-review | 16 | owner | P3 | #559 |
 | AF-0236 | feel | Player-hit edge tick and a fatal-hit beat inside the existing death pause | done | 21 | auto | P3 | #553 |
 | AF-0235 | feel | Boss hit confirmation: local pain flash and an x2.5 weak-point marker | done | 20 | auto | P3 | #552 |
 | AF-0234 | feel | Combo milestones and coin-chain audio | done | 21 | auto | P2 | #551 |
@@ -40,7 +51,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0222 | ux | Icons on the menu and pause buttons | rejected | 14 | — | — | — |
 | AF-0221 | ux | Loadout: silhouettes in empty slots | rejected | 16 | — | — | — |
 | AF-0220 | ux | Store and Loadout: show the player's arena behind a strong dim | done | 19 | auto | P3 | #538 |
-| AF-0219 | ux | Touch buttons: stronger DASH / SW / pause contrast (after #493) | approved | 20 | auto | P3 | — |
+| AF-0219 | ux | Touch buttons: stronger DASH / SW / pause contrast (after #493) | done | 20 | auto | P3 | #573 |
 | AF-0218 | ux | HUD: the coin count blends into grass and flowers | done | 21 | auto | P3 | #523 |
 | AF-0217 | ux | Store and Achievements tabs: larger touch targets and a clear active state | done | 21 | auto | P3 | #522 |
 | AF-0216 | ux | Achievements: locked badges and their labels are too dark to read | done | 20 | auto | P3 | #537 |
@@ -63,18 +74,18 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0199 | bug | Monsters screen shows every boss's health as 1 HP | done | 22 | auto | P3 | #505 |
 | AF-0198 | bug | Held Enter on the Monsters BOSSES tile skips into the first boss detail | done | 19 | auto | P3 | #504 |
 | AF-0197 | bug | First title tap/Enter is swallowed when fullscreen is on | done | 22 | auto | P2 | #503 |
-| AF-0196 | feel | Touch mode: light aim assist toward a nearby enemy | in-review | — | owner | P1 | #496 |
-| AF-0195 | ux | Touch mode: show an aim crosshair where the player is aiming | approved | — | owner | P1 | — |
+| AF-0196 | feel | Touch mode: light aim assist toward a nearby enemy | in-review | — | owner | P1 | #567 |
+| AF-0195 | ux | Touch mode: show an aim crosshair where the player is aiming | in-review | — | owner | P1 | #566 |
 | AF-0194 | ux | Touch controls: floating twin sticks, left half moves and right half aims | done | — | owner | P1 | #545 |
 | AF-0193 | bug | Mobile browser (not fullscreen): the canvas does not fit the visible screen | done | — | owner | P1 | #544 |
 | AF-0192 | ux | Mobile Store rows are ~20 CSS px tall and tier headers crowd the row above | rejected | 14 | — | — | — |
 | AF-0191 | bug | Player can stand half off-canvas at the arena edges | done | 20 | auto | P3 | #485 |
-| AF-0190 | balance | Boss contact: 400 ms i-frames let one overlap take two hearts | in-review | 18 | owner | P3 | #483 |
+| AF-0190 | balance | Boss contact: 400 ms i-frames let one overlap take two hearts | done | 18 | owner | P3 | #565 |
 | AF-0189 | tech | e2e projectileHitbox: facing test asserts on natural swarmers mid-flip | done | 19 | auto | P3 | #482 |
 | AF-0188 | tech | e2e coinPause: remaining-life test asserts wall-clock time | rejected | 15 | — | — | — |
 | AF-0187 | bug | iOS Safari: 100vh and viewport-fit=cover without safe-area insets | rejected | — | — | — | — |
 | AF-0186 | balance | Epic Beam beats Legendary Plasma at the wave-20 boss | rejected | 13 | — | — | — |
-| AF-0185 | balance | A boss kill scores the same as a swarmer kill | in-review | 20 | owner | P3 | #478 |
+| AF-0185 | balance | A boss kill scores the same as a swarmer kill | done | 20 | owner | P3 | #564 |
 | AF-0184 | bug | Missing background texture fills the screen with Phaser's placeholder; resolveBackground accepts prototype keys | rejected | 16 | — | — | — |
 | AF-0183 | ux | Settings: the backdrop does not follow the chosen background | done | 20 | auto | P3 | #477 |
 | AF-0182 | tech | Harness: reject an unknown bot, an unknown viewport and an empty seed list | done | 19 | auto | P3 | #476 |
@@ -95,9 +106,9 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0167 | ux | Phoenix text omits the 1 HP revive and the 5-hit shield cap | done | 19 | auto | P3 | #463 |
 | AF-0166 | ux | Eggs can spawn under the touch controls | rejected | 18 | — | — | — |
 | AF-0165 | bug | Pocket Wallet and Lucky Charm texts imply they boost the boss coin; they do not | done | 20 | auto | P3 | #463 |
-| AF-0164 | bug | Fire cadence rounds up to the frame step: Quick Draw does nothing for Beam and Rapid at 60 Hz | in-review | 19 | owner | P2 | #460 |
-| AF-0163 | bug | A gifted Steel Plate adds only an empty heart | in-review | 20 | owner | P3 | #464 |
-| AF-0162 | bug | Sniper laser never hits boss weak points (and its hit spark draws on the player) | approved | 15 | owner | P2 | — |
+| AF-0164 | bug | Fire cadence rounds up to the frame step: Quick Draw does nothing for Beam and Rapid at 60 Hz | done | 19 | owner | P2 | #562 |
+| AF-0163 | bug | A gifted Steel Plate adds only an empty heart | done | 20 | owner | P3 | #563 |
+| AF-0162 | bug | Sniper laser never hits boss weak points (and its hit spark draws on the player) | in-review | 15 | owner | P2 | #569 |
 | AF-0161 | bug | Plasma splash skips the enemy right after one it kills | done | 19 | auto | P3 | #462 |
 | AF-0160 | ux | Mobile: the right-thumb controls cover the right edge of the arena | rejected | 12 | — | — | — |
 | AF-0159 | bug | The touch-controls setting half-applies before the reload its label asks for | done | 20 | auto | P3 | #458 |
@@ -111,16 +122,16 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0151 | bug | Holding A or S at death skips the game-over screen (main menu ignores key repeat) | done | 22 | auto | P2 | #449 |
 | AF-0150 | bug | Settings FULLSCREEN toggle can save the opposite of what it does | done | 18 | auto | P3 | #447 |
 | AF-0149 | ux | Dasher tint 0x2e7d32 renders near-black (Monsters card unreadable) | rejected | 17 | — | — | — |
-| AF-0148 | bug | Panda skin: repaint the 30 front and side frames without fur holes | approved | — | auto | P2 | — |
+| AF-0148 | bug | Panda skin: repair the fur holes in the 30 front and side frames | approved | — | auto | P2 | — |
 | AF-0147 | bug | Panda skin shows its face when moving up: back-view frames | done | — | auto | P2 | #439 |
 | AF-0146 | bug | Pausing during an active boss gravity well or dot cancels it | rejected | 16 | auto | P2 | — |
-| AF-0145 | bug | Boss charge overshoots the arena: boss off-screen ~5 s, unhittable, slam misses | in-review | 18 | owner | P3 | #434 |
+| AF-0145 | bug | Boss charge overshoots the arena: boss off-screen ~5 s, unhittable, slam misses | done | 18 | owner | P3 | #561 |
 | AF-0144 | ux | Monsters grid: ArrowUp/ArrowDown move one card sideways instead of a row | done | 20 | auto | P3 | #431 |
 | AF-0143 | bug | Tutorial: pressing Space to dismiss the DASH panel also dashes and completes the step | done | 21 | auto | P3 | #430 |
 | AF-0142 | bug | A healer's heal clears the target's damage tint | done | 21 | auto | P3 | #428 |
 | AF-0141 | bug | Pause and the cheat prompt expire the player's own cooldowns and i-frames | rejected | 16 | auto | P2 | — |
 | AF-0140 | bug | Dashing right after a hit shortens the post-hit invulnerability (400 → 230 ms) | done | 21 | auto | P3 | #426 |
-| AF-0139 | balance | Piercing Boomerang hits a non-boss enemy every physics step (one throw kills a Tank) | approved | 17 | owner | P3 | — |
+| AF-0139 | balance | Piercing Boomerang hits a non-boss enemy every physics step (one throw kills a Tank) | done | 17 | owner | P3 | #571 |
 | AF-0138 | bug | Boss projectiles outlive the boss and can still hurt the player or reset the combo | done | 20 | auto | P3 | #424 |
 | AF-0137 | bug | Quitting or restarting from the pause menu unlocks achievements with no feedback | rejected | 16 | auto | P3 | — |
 | AF-0136 | bug | Store and Loadout lose the active tab and cursor on a mobile resize (URL bar show/hide) | done | 20 | auto | P3 | #419 |
@@ -135,7 +146,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0127 | ux | First-run players get no pointer to the tutorial | rejected | 17 | auto | P3 | — |
 | AF-0126 | ux | Game-over screen never says what killed you | done | 20 | auto | P3 | #415 |
 | AF-0125 | tech | Dead config key, misleading CODEBASE wording and "unused" exports | rejected | 15 | auto | P3 | — |
-| AF-0124 | balance | Should the wave-90/100 bosses summon healers, summoners and eggs? (summon pool excludes them) | approved | 13 | auto | P3 | — |
+| AF-0124 | balance | Should the wave-90/100 bosses summon healers, summoners and eggs? (summon pool excludes them) | done | 13 | auto | P3 | — |
 | AF-0123 | tech | CODEBASE.md says new enemies join boss summons via appearFromWave; the pool is a fixed list | done | 20 | auto | P3 | #413 |
 | AF-0122 | tech | No test covers src/skins.js; a missing skin frame silently falls back to the default body | done | 19 | auto | P3 | #412 |
 | AF-0121 | tech | Harness: expose boss effects in the snapshot so the fighter bot can dodge beams and dots | rejected | 15 | auto | P2 | — |
@@ -177,7 +188,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0085 | bug | Plasma splash vs the shielded enemy depends on world direction | done | 18 | owner | P3 | #361 |
 | AF-0084 | bug | A 30 s gift Glass Cannon permanently costs a heart | done | 21 | owner | P3 | #359 |
 | AF-0083 | bug | Teleporter blink can land on the player near walls and corners | done | 21 | auto | P2 | #338 |
-| AF-0082 | bug | Sniper shots never count toward accuracy or Sharpshooter | in-review | 17 | owner | P3 | #395 |
+| AF-0082 | bug | Sniper shots never count toward accuracy or Sharpshooter | done | 17 | owner | P3 | #395 |
 | AF-0081 | ux | Boss nova telegraph starts at a fifth of the real danger radius | done | 20 | auto | P3 | #353 |
 | AF-0080 | bug | Pausing breaks a live combo | done | 21 | auto | P3 | #352 |
 | AF-0079 | bug | Touch mode can spawn the gift and shield pickups under the thumb controls | done | 20 | auto | P3 | #350 |
@@ -243,7 +254,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0019 | tech | Harness: measure the boss weak-point hit rate | done | — | auto | P2 | #118 |
 | AF-0018 | bug | HUD texts and bars sit at depth 0, so the boss and other gameplay objects draw over them | done | 21 | auto | P3 | #114 |
 | AF-0017 | ux | Store, Loadout and Achievements footers show keyboard-only hints on touch | done | 23 | auto | P3 | #112 |
-| AF-0016 | balance | Boss weak points are nearly unhittable (bullet tested only at first body overlap) | approved | 15 | owner | P2 | — |
+| AF-0016 | balance | Boss weak points are nearly unhittable (bullet tested only at first body overlap) | in-review | 15 | owner | P2 | #569 |
 | AF-0015 | tech | Fighter bot leads orbiting weak points | rejected | 15 | — | — | — |
 | AF-0014 | tech | Harness stuck detector ignores boss shield-pool drain | done | 21 | auto | P2 | #109 |
 | AF-0013 | bug | Delayed boss nova burst still damages the player after the boss is dead | done | 21 | auto | P3 | #107 |

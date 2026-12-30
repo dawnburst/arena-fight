@@ -24,7 +24,7 @@ import {
   bossLoadOrder,
   isBossSpriteId,
 } from '../bossArt.js';
-import { pickGravityWellCenter } from '../bossGeometry.js';
+import { chargeStop, pickGravityWellCenter } from '../bossGeometry.js';
 import {
   bossHitCues,
   markerAllowed,
@@ -49,6 +49,17 @@ import { ENEMY_BODY_CENTER, enemyBodyOffsetX } from '../enemyBodyCenter.js';
 import { cameraFlash, cameraShake, reducedEffects, slowMoAllowed } from '../fx.js';
 import { acquire, isHeavyKill, liveCount, ringFrame, sparkAngles, sparkCount } from '../hitFx.js';
 import { createHitStop, requestHitStop } from '../hitStop.js';
+import {
+  COIN_ICON_SIZE,
+  coinGroupLayout,
+  coinTexture,
+  hasHudIcons,
+  heartTexture,
+  preloadHudIcons,
+  sharpenHudIcons,
+  shieldIconSize,
+  shieldTexture,
+} from '../hudIcons.js';
 import { ORIENTATION_PORTRAIT_EVENT } from '../input/orientationLock.js';
 import TouchControls, { PICKUP_CLEARANCE } from '../input/touchControls.js';
 import { touchActive } from '../input/touchMode.js';
@@ -160,6 +171,17 @@ const shakeCamera = (scene, ms, intensity) =>
 const flashCamera = (scene, ms, rgb, force = false) =>
   cameraFlash(scene.cameras.main, ms, rgb, force, reducedEffects());
 
+// Next time a fire timer comes due. A shot that fell due inside this frame
+// (0 <= time - due < delta) keeps its sub-frame overshoot, so the real cadence
+// matches the catalog interval instead of rounding up to whole frames. After
+// idle, a hitch, a weapon swap or without a delta, the timer restarts from
+// `time`. Never schedules in the past: at most one shot per frame, no catch-up.
+function nextFireDue(due, time, delta, interval) {
+  const late = time - due;
+  if (delta > 0 && late >= 0 && late < delta && due + interval > time) return due + interval;
+  return time + interval;
+}
+
 export default class GameScene extends Phaser.Scene {
   constructor() {
     super('GameScene');
@@ -245,6 +267,7 @@ export default class GameScene extends Phaser.Scene {
       }
     }
     preloadButtonFrames(this);
+    preloadHudIcons(this);
     preloadMusic(this);
     preloadSfx(this);
     attachLoadingIndicator(this);
@@ -299,6 +322,8 @@ export default class GameScene extends Phaser.Scene {
     this.tempMod = null;
     this.tempModEndsAt = 0;
     this.tempModHpDebt = 0; // HP the gift's max-HP penalty clamped away; refunded at expiry (AF-0084)
+    this.tempModHpBonus = 0; // HP a max-HP gift added; soaks hits first, removed at expiry (AF-0163)
+    this.tempModHpBase = 0; // HP the player had when that gift landed (expiry ceiling)
     this.tempPhoenixActive = false;
     this.computeRuntime();
     this.phoenixCharges = this.modStats.phoenixCharges;
@@ -478,8 +503,8 @@ export default class GameScene extends Phaser.Scene {
     // HEADLESS (logic only), where generateTexture would throw.
     if (this.game.renderer) {
       this.createBoomerangTexture();
-      this.createHeartTextures();
-      this.createShieldIconTexture();
+      if (!hasHudIcons(this)) this.createHeartTextures();
+      if (!hasHudIcons(this)) this.createShieldIconTexture();
     }
     this.initKillBurst();
     this.initHitFx();
@@ -1146,6 +1171,18 @@ export default class GameScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setDepth(CFG.hud.depth);
 
+    // AF-0251: gold coin art left of the live number; without the sheet the text
+    // keeps its "¢" glyph and no icon exists.
+    sharpenHudIcons(this);
+    const coinArt = coinTexture(this);
+    this.hudCoinIcon = coinArt
+      ? this.add
+          .image(0, 0, ...coinArt)
+          .setOrigin(0, 0.5)
+          .setDisplaySize(COIN_ICON_SIZE, COIN_ICON_SIZE)
+          .setDepth(CFG.hud.depth)
+      : null;
+
     this.buildPauseMenu(style);
 
     this.dashCdText = this.add
@@ -1170,9 +1207,9 @@ export default class GameScene extends Phaser.Scene {
     // A drawn shield icon sits left of the countdown text (a real texture reads
     // consistently across platforms where an emoji glyph would not).
     this.shieldIcon = this.add
-      .image(10, 48, 'shield-icon')
+      .image(10, 48, ...shieldTexture(this))
       .setOrigin(0, 0)
-      .setDisplaySize(14 * this.hudScale, 16 * this.hudScale)
+      .setDisplaySize(...shieldIconSize(this, this.hudScale))
       .setTint(CFG.shieldBonus.color)
       .setScrollFactor(0)
       .setDepth(CFG.hud.depth)
@@ -1399,7 +1436,7 @@ export default class GameScene extends Phaser.Scene {
     // The shield row grows with hudScale (touch only); the gift row drops below it.
     const s = this.hudScale ?? 1;
     this.shieldIcon?.setPosition(10, yBase + 20);
-    this.shieldHud?.setPosition(10 + 14 * s + 6, yBase + 20);
+    this.shieldHud?.setPosition(10 + shieldIconSize(this, s)[0] + 6, yBase + 20);
     this.giftIcon?.setPosition(10, yBase + 20 + 16 * s);
     this.giftHud?.setPosition(44, yBase + 22 + 16 * s);
   }
@@ -1420,7 +1457,7 @@ export default class GameScene extends Phaser.Scene {
       CFG.hud.waveProgress.textStrokeColor,
       CFG.hud.waveProgress.textStroke * s,
     );
-    this.shieldIcon?.setDisplaySize(14 * s, 16 * s);
+    this.shieldIcon?.setDisplaySize(...shieldIconSize(this, s));
     this.shieldHud?.setFontSize(`${14 * s}px`);
     this.giftHud?.setFontSize(`${14 * s}px`);
   }
@@ -1439,7 +1476,7 @@ export default class GameScene extends Phaser.Scene {
     const barY = 48 + 22 * (this.hudScale ?? 1); // sits under the (scaled) counter
     this.waveBarBg?.setPosition(w - 10 - wp.barWidth, barY);
     this.waveBarFill?.setPosition(w - 10 - wp.barWidth, barY);
-    this.hudCoins?.setPosition(w / 2, CFG.hud.coins.y);
+    this.layoutCoinHud();
     this.layoutPauseMenu();
     this.dashCdText?.setPosition(w / 2, h - 18);
     this.hudWeapon?.setPosition(10, h - 8);
@@ -1568,7 +1605,7 @@ export default class GameScene extends Phaser.Scene {
 
     this.updateAim();
     this.handleMovementAndDash(time);
-    this.handleFire(time);
+    this.handleFire(time, delta);
     this.updatePlayerVisuals(time);
     this.updateEnemies();
     this.updateBossEffects(time);
@@ -1836,7 +1873,7 @@ export default class GameScene extends Phaser.Scene {
     });
   }
 
-  handleFire(time) {
+  handleFire(time, delta) {
     let firing;
     if (this.testInput) firing = !!this.testInput.fire;
     else firing = this.touch ? this.touch.isFiring() : this.input.activePointer.isDown;
@@ -1844,41 +1881,43 @@ export default class GameScene extends Phaser.Scene {
 
     const weapon = this.weaponDef;
     const burst = weapon.fire.burst;
+    const rateMult = this.runtime.fireRateMult;
 
     // Burst weapons: pace shots independently of pointer state
     if (burst) {
-      if (this.burstShotsRemaining > 0) {
-        if (time < this.burstNextAt) return;
-        this.fireWeaponShot(time);
-        this.burstShotsRemaining -= 1;
-        this.burstNextAt = time + burst.intraDelayMs;
-        if (this.burstShotsRemaining === 0) {
-          this.player.nextFireAt = time + burst.cooldownMs * this.runtime.fireRateMult;
-        }
-        return;
+      if (this.burstShotsRemaining === 0) {
+        if (!firing) return;
+        if (time < this.player.nextFireAt) return;
+        // Arm the salvo; the first shot fires this same frame.
+        this.burstShotsRemaining = burst.count;
+        this.burstNextAt = this.player.nextFireAt;
       }
-      if (!firing) return;
-      if (time < this.player.nextFireAt) return;
-      this.burstShotsRemaining = burst.count;
-      this.burstNextAt = time;
+      if (time < this.burstNextAt) return;
+      const due = this.burstNextAt;
+      this.fireWeaponShot(time);
+      this.burstShotsRemaining -= 1;
+      if (this.burstShotsRemaining === 0) {
+        this.player.nextFireAt = nextFireDue(due, time, delta, burst.cooldownMs * rateMult);
+      } else {
+        this.burstNextAt = nextFireDue(due, time, delta, burst.intraDelayMs);
+      }
       return;
     }
 
-    if (time < this.player.nextFireAt) return;
+    const due = this.player.nextFireAt;
+    if (time < due) return;
 
     const weaponMods = weapon.fire.bulletMods;
     if (weaponMods?.hitscan) {
       this.fireLaser(time);
-      this.player.nextFireAt = time + weapon.fire.rateMs * this.runtime.fireRateMult;
-      return;
+    } else {
+      for (const offsetDeg of weapon.fire.angles) {
+        this.fireBullet(time, offsetDeg);
+      }
+      this.spawnMuzzleFlash();
+      this.playWeaponSfx(time);
     }
-
-    for (const offsetDeg of weapon.fire.angles) {
-      this.fireBullet(time, offsetDeg);
-    }
-    this.spawnMuzzleFlash();
-    this.playWeaponSfx(time);
-    this.player.nextFireAt = time + weapon.fire.rateMs * this.runtime.fireRateMult;
+    this.player.nextFireAt = nextFireDue(due, time, delta, weapon.fire.rateMs * rateMult);
   }
 
   fireLaser(time) {
@@ -2583,8 +2622,22 @@ export default class GameScene extends Phaser.Scene {
 
     const charge = CFG.boss.powers.charge;
 
-    // Mid-charge: keep the launched velocity, do nothing else.
-    if (now < boss.chargeEndsAt) return;
+    // Mid-charge: keep the launched velocity, do nothing else, unless this
+    // frame's step would carry the boss centre past the arena edge: stop at the
+    // edge so the slam below lands in view (never a frame outside the bounds).
+    if (now < boss.chargeEndsAt) {
+      const dt = this.game.loop.delta / 1000;
+      const stop = chargeStop({
+        x: boss.x + boss.body.velocity.x * dt,
+        y: boss.y + boss.body.velocity.y * dt,
+        arenaW: this.arenaW,
+        arenaH: this.arenaH,
+        pad: charge.edgePad,
+      });
+      if (!stop) return;
+      boss.body.reset(stop.x, stop.y);
+      boss.chargeEndsAt = now;
+    }
     if (boss.chargeEndsAt !== 0) {
       boss.chargeEndsAt = 0;
       this.bossSlam(boss);
@@ -2866,6 +2919,7 @@ export default class GameScene extends Phaser.Scene {
   // The list below is fixed, not derived from appearFromWave: healer, summoner
   // and egg are omitted, and a new enemy type must be added here
   // to be summonable (see CODEBASE.md, Wave-gated summons).
+  // The healer/summoner/egg exclusion is deliberate (owner decision 2026-12-25, AF-0124).
   bossSummonPool(wave) {
     const candidates = [
       'swarmer',
@@ -3403,6 +3457,10 @@ export default class GameScene extends Phaser.Scene {
   }
 
   killBoss(boss) {
+    // Several hits in one frame (shotgun pellets, beam) can each see hp <= 0;
+    // the kill, its score bonus and runStats.bosses must happen once per boss.
+    if (boss.killed) return;
+    boss.killed = true;
     const ex = boss.x;
     const ey = boss.y;
     this.playBossDeathAnimation(boss);
@@ -4086,6 +4144,15 @@ export default class GameScene extends Phaser.Scene {
         return;
       }
       bullet.bossHitAt = this.time.now;
+    } else if (mods.piercing) {
+      // AF-0139: any other enemy is re-hit at most once per CFG.bullet.pierceRehitMs
+      // per projectile (game time, so pause and slow-mo behave). The map dies
+      // with the bullet.
+      const now = this.time.now;
+      if (!bullet.pierceHitAt) bullet.pierceHitAt = new Map();
+      const last = bullet.pierceHitAt.get(enemy);
+      if (last !== undefined && now - last < CFG.bullet.pierceRehitMs) return;
+      bullet.pierceHitAt.set(enemy, now);
     }
     if (!mods.piercing) {
       bullet.destroy();
@@ -4249,6 +4316,8 @@ export default class GameScene extends Phaser.Scene {
     } else if (type === 'boss') {
       playSfx(this, 'bossDefeat');
       this.payBossReward(x, y);
+      // Flat bonus on top of the per-kill score, never multiplied by combo.
+      this.score += CFG.boss.scorePerTier * Math.floor(this.wave / CFG.boss.everyNWaves);
       this.bossDeathBurst(x, y);
       if (CFG.boss.clearAddsOnBossDeath) this.clearBossAdds();
       this.clearBossProjectiles(CFG.boss.clearAddsOnBossDeath);
@@ -4939,8 +5008,9 @@ export default class GameScene extends Phaser.Scene {
         enemy.destroy();
       }
       this.shieldHitsRemaining -= 1;
+      this.recordTestEvent('shieldBlock', { source: `contact:${enemy.type}` });
       playSfx(this, 'shieldBlock');
-      this.player.invulnerableUntil = this.time.now + 200;
+      this.player.invulnerableUntil = this.time.now + (isBoss ? CFG.boss.contactInvulnMs : 200);
       this.tweens.add({
         targets: this.shieldRing,
         alpha: { from: 0.3, to: 1 },
@@ -4971,7 +5041,8 @@ export default class GameScene extends Phaser.Scene {
     this.bossHitTaken = true;
     this.breakCombo();
     playSfx(this, 'playerHit');
-    this.player.invulnerableUntil = this.time.now + CFG.player.hitFlashMs * 2;
+    this.player.invulnerableUntil =
+      this.time.now + (isBoss ? CFG.boss.contactInvulnMs : CFG.player.hitFlashMs * 2);
     this.player.hitUntil = this.time.now + CFG.player.hitFlashMs;
 
     this.tweens.add({
@@ -4993,6 +5064,7 @@ export default class GameScene extends Phaser.Scene {
         this.phoenixCharges -= 1;
         this.player.hp = 1;
         this.tempModHpDebt = 0; // HP lost before a revive is never refunded
+        this.tempModHpBonus = 0;
         this.phoenixBlast();
         this.activateShield();
         this.showFloatingText(
@@ -5085,6 +5157,7 @@ export default class GameScene extends Phaser.Scene {
         this.phoenixCharges -= 1;
         this.player.hp = 1;
         this.tempModHpDebt = 0; // HP lost before a revive is never refunded
+        this.tempModHpBonus = 0;
         this.phoenixBlast();
         this.activateShield();
         this.showFloatingText(
@@ -5120,6 +5193,7 @@ export default class GameScene extends Phaser.Scene {
   endGame() {
     this.gameOver = true;
     this.tempModHpDebt = 0;
+    this.tempModHpBonus = 0;
     this.recordTestEvent('gameOver', {
       wave: this.wave,
       score: this.score,
@@ -6011,8 +6085,13 @@ export default class GameScene extends Phaser.Scene {
     this.tempMod = mod;
     this.tempModEndsAt = this.time.now + CFG.gift.durationMs;
     const hpBefore = this.player.hp;
+    const maxBefore = this.runtime.maxHp;
     this.computeRuntime(mod.id);
-    this.player.hp = Math.min(hpBefore, this.runtime.maxHp);
+    // A max-HP gift adds that many real HP; they soak hits first and expiry
+    // removes whatever is left, so the gift is never a permanent heal (AF-0163).
+    this.tempModHpBonus = Math.max(0, this.runtime.maxHp - maxBefore);
+    this.tempModHpBase = hpBefore;
+    this.player.hp = Math.min(hpBefore + this.tempModHpBonus, this.runtime.maxHp);
     this.tempModHpDebt = Math.max(0, hpBefore - this.player.hp);
     if (mod.id === 'phoenix') {
       this.phoenixCharges += 1;
@@ -6045,6 +6124,12 @@ export default class GameScene extends Phaser.Scene {
     // Give back only what the grant clamp removed, capped at the new max.
     this.player.hp = Math.min(this.player.hp + this.tempModHpDebt, this.runtime.maxHp);
     this.tempModHpDebt = 0;
+    if (this.tempModHpBonus > 0) {
+      // Hits taken ate the bonus first: only the unspent part is removed.
+      this.player.hp = Math.max(1, Math.min(this.player.hp, this.tempModHpBase));
+      this.tempModHpBonus = 0;
+    }
+    this.player.hp = Math.min(this.player.hp, this.runtime.maxHp);
     this.giftIcon.setVisible(false);
     this.giftHud.setVisible(false);
   }
@@ -6416,6 +6501,7 @@ export default class GameScene extends Phaser.Scene {
         weapon: this.weaponDef?.id,
         tempMod: this.tempMod?.id || null,
         tempModHpDebt: this.tempModHpDebt,
+        tempModHpBonus: this.tempModHpBonus,
         aim: this.aimAngle,
       },
       enemies,
@@ -6508,7 +6594,10 @@ export default class GameScene extends Phaser.Scene {
       this.hpPips = [];
       for (let i = 0; i < total; i++) {
         const px = this.hpPipsX + size / 2 + i * gap;
-        const heart = this.add.image(px, cfg.y, 'hp-heart').setDisplaySize(size, size).setDepth(20);
+        const heart = this.add
+          .image(px, cfg.y, ...heartTexture(this, true))
+          .setDisplaySize(size, size)
+          .setDepth(20);
         this.hpPips.push(heart);
       }
       // A rebuild (run start or maxHp change) must not flash existing pips.
@@ -6522,11 +6611,15 @@ export default class GameScene extends Phaser.Scene {
         this.flashLostPip(pip); // this heart was just emptied by damage
       } else if (i < current) {
         this.tweens.killTweensOf(pip);
-        pip.setTexture('hp-heart').setTint(cfg.fillColor).setAlpha(1).setDisplaySize(size, size);
+        pip
+          .setTexture(...heartTexture(this, true))
+          .setTint(cfg.fillColor)
+          .setAlpha(1)
+          .setDisplaySize(size, size);
       } else {
         this.tweens.killTweensOf(pip);
         pip
-          .setTexture('hp-heart-empty')
+          .setTexture(...heartTexture(this, false))
           .setTint(cfg.fillColor)
           .setAlpha(1)
           .setDisplaySize(size, size);
@@ -6542,7 +6635,7 @@ export default class GameScene extends Phaser.Scene {
     const size = cfg.size * (this.hudScale ?? 1);
     this.tweens.killTweensOf(pip);
     pip
-      .setTexture('hp-heart')
+      .setTexture(...heartTexture(this, true))
       .setTint(cfg.flashColor)
       .setAlpha(1)
       .setDisplaySize(size * 1.5, size * 1.5);
@@ -6553,8 +6646,25 @@ export default class GameScene extends Phaser.Scene {
       duration: cfg.flashMs,
       ease: 'Quad.out',
       onComplete: () =>
-        pip.setTexture('hp-heart-empty').setTint(cfg.fillColor).setDisplaySize(size, size),
+        pip
+          .setTexture(...heartTexture(this, false))
+          .setTint(cfg.fillColor)
+          .setDisplaySize(size, size),
     });
+  }
+
+  // Centres the coin icon plus number as one group at the top (icon only with art).
+  layoutCoinHud() {
+    if (!this.hudCoins) return;
+    const cx = this.arenaW;
+    const y = CFG.hud.coins.y;
+    if (!this.hudCoinIcon) {
+      this.hudCoins.setPosition(cx / 2, y);
+      return;
+    }
+    const { iconX, textX } = coinGroupLayout(cx / 2, this.hudCoins.width);
+    this.hudCoinIcon.setPosition(iconX, y + this.hudCoins.height / 2);
+    this.hudCoins.setPosition(textX, y);
   }
 
   updateHUD(time = 0) {
@@ -6562,7 +6672,8 @@ export default class GameScene extends Phaser.Scene {
     this.hudScore.setText(`Score: ${this.score}`);
     this.hudWave.setText(`Wave: ${this.wave}`);
     this.hudCombo.setText(`Combo: x${this.comboMultiplier}`);
-    this.hudCoins.setText(`¢ ${this.coinsThisRun}`);
+    this.hudCoins.setText(this.hudCoinIcon ? `${this.coinsThisRun}` : `¢ ${this.coinsThisRun}`);
+    this.layoutCoinHud();
     this.updateWaveProgress();
 
     const remaining = Math.max(0, this.player.dashReadyAt - time);

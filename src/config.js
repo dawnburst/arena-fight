@@ -70,6 +70,23 @@ export const CFG = {
     dashRadiusCss: 36,
     switchRadiusCss: 32,
     pauseRadiusCss: 26,
+    // DASH / SW / pause faces (AF-0219). Idle: a dark disc (0.6-0.75 opacity), a
+    // bright rim and a full-opacity white label. Held: a bright green disc with
+    // a dark label, so the press reads at a glance on grass and on boss lava.
+    // Stick opacities above are unchanged.
+    button: {
+      discColor: 0x0b100b,
+      discAlpha: 0.75,
+      rimColor: 0xf2ffee,
+      rimAlpha: 1,
+      rimWidth: 3,
+      labelColor: '#ffffff',
+      labelAlpha: 1,
+      heldDiscColor: 0x69f0ae,
+      heldDiscAlpha: 0.9,
+      heldRimColor: 0xffffff,
+      heldLabelColor: '#06140a',
+    },
   },
   // Top-left HUD HP indicator. HP is rendered as discrete pips (one per max HP)
   // instead of "HP: N/M" text so it reads at a glance mid-fight. A lost pip
@@ -130,6 +147,9 @@ export const CFG = {
     color: 0x37474f, // normal-wave color
     bossColor: 0xfff3b0, // light/bright color used over the dark hell arena on boss waves
     lifetimeMs: 1200,
+    // A piercing projectile (Boomerang) hits a given non-boss enemy at most once per
+    // this gap (AF-0139). The boss keeps CFG.boss.pierceHitCooldownMs.
+    pierceRehitMs: 120,
   },
   enemy: {
     speed: 60,
@@ -312,6 +332,10 @@ export const CFG = {
   },
   boss: {
     everyNWaves: 10, // boss appears on waves 10, 20, 30, ...
+    // Flat score for a real boss kill, x floor(wave / everyNWaves), on top of the
+    // normal per-kill score and not multiplied by combo. Anchor: about one normal
+    // wave's score (a wave-10 pistol run is ~316,800 by wave 10).
+    scorePerTier: 30000,
     finalWave: 100, // The Annihilator (final boss) appears here; beyond it repeats, harder
     radius: 46, // visual body radius (large)
     hitRadius: 66, // physics overlap radius; covers the orbiting weak points
@@ -324,6 +348,9 @@ export const CFG = {
     // Hard-pixel outline on the player while the dark hell-arena floor is up (AF-0052).
     // Colour is deliberately distinct from shield 0x80d8ff/0x40c4ff, bullets 0xfff3b0, weak points 0xffeb3b.
     playerRim: { enabled: true, color: 0xff9af2, thickness: 2 },
+    // I-frames after a boss touch (HP hit or shield block). Normal contact is
+    // hitFlashMs * 2 = 400 ms, which let one overlap take two hearts (AF-0190).
+    contactInvulnMs: 700,
     transitionMs: 700, // per-phase telegraph window (boss invulnerable-ish, idle)
     pierceHitCooldownMs: 120, // throttles piercing bullets re-hitting the big body
     clearAddsOnBossDeath: true, // boss death clears remaining summoned minions
@@ -417,6 +444,7 @@ export const CFG = {
         windupMs: 500,
         speed: 540,
         durationMs: 650,
+        edgePad: 66, // charge ends when the boss centre is this far from a wall (= hitRadius)
         slamRadius: 120,
         slamDamage: 1,
       },

@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.js';
+import { expect, test, waitSteps } from './fixtures.js';
 
 // AF-0103: Arcade bodies of circle Shapes (player bullets, enemy shots, coins)
 // are already centred; a stray setOffset(-r, -r) moved them up-left by r. A
@@ -64,18 +64,22 @@ test.describe('projectile and coin hitboxes', () => {
     await sleep(game, 100);
     const centre = await control(game, 'playerBodyCenter');
     const probe = async (dx, dy) => {
+      // A hit gives 400 ms of game-time i-frames, and the game runs slower than
+      // wall time on software WebGL, so wait for them to end and then for game
+      // steps, not milliseconds, before reading the result.
+      await game.page.waitForFunction(() => !window.__arena.state.player.invulnerable);
       await control(game, 'refillPlayerHp');
       await control(game, 'placePlayer', 400, 300);
       await control(game, 'drainEvents');
       await control(game, 'spawnProbeShot', centre.x + dx, centre.y + dy, 6);
-      await sleep(game, 250);
+      await waitSteps(game.page, 8);
       const events = await control(game, 'drainEvents');
       await control(game, 'clearProbeShots');
       return events.some((e) => e.source === 'projectile:probe');
     };
     // Drawn offset (+14,+20) from the player's drawn centre (400,300).
     await control(game, 'spawnProbeShot', 414, 320, 6);
-    await sleep(game, 250);
+    await waitSteps(game.page, 8);
     const events = await control(game, 'drainEvents');
     expect(events.some((e) => e.source === 'projectile:probe')).toBe(false);
     await control(game, 'clearProbeShots');

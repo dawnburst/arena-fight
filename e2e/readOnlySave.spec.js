@@ -1,4 +1,4 @@
-import { expect, test, waitForHook } from './fixtures.js';
+import { expect, RENDERER_PARAM, test, waitForHook } from './fixtures.js';
 
 const SAVE_KEY = 'arenaFight.save.v1';
 const NOTICE = /Save from a newer version/;
@@ -17,7 +17,7 @@ test.describe('read-only (newer-version) save', () => {
       },
       { key: SAVE_KEY, value: raw },
     );
-    await page.goto('?e2e=1');
+    await page.goto(`?e2e=1${RENDERER_PARAM}`);
     await waitForHook(page);
     await page.waitForFunction(() => window.__arena.activeSceneKeys.includes('IntroScene'));
     await page.locator('#game canvas').click();
