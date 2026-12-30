@@ -2001,7 +2001,14 @@ export default class GameScene extends Phaser.Scene {
           // the player. Shielded enemies below keep the player as their direction.
           const hit = this.laserBossHit(enemy, px, py, ex, ey);
           this.hitAimedWeak = !!this.testInput?.aimWeak;
-          const dealt = this.damageBoss(enemy, hit.x, hit.y, dmg, hit.weak);
+          const dealt = this.damageBoss(
+            enemy,
+            hit.x,
+            hit.y,
+            dmg,
+            hit.weak,
+            CFG.boss.weakPoint.laserDamageMult,
+          );
           this.hitAimedWeak = false;
           if (dealt > 0) hitAny = true;
         } else if (this.damageEnemy(enemy, px, py, dmg) > 0) hitAny = true;
@@ -2986,8 +2993,11 @@ export default class GameScene extends Phaser.Scene {
 
   // `weak` (AF-0016/0162) is the verdict of the caller's swept bullet or beam test;
   // left undefined (splash, test hook) the source point is tested against the nodes.
-  damageBoss(boss, sourceX, sourceY, amount, weak) {
+  // `mult` is the weak-point damage multiplier of the source (default
+  // CFG.boss.weakPoint.damageMult; the Sniper laser passes laserDamageMult).
+  damageBoss(boss, sourceX, sourceY, amount, weak, mult) {
     const wp = CFG.boss.weakPoint;
+    const weakMult = mult ?? wp.damageMult;
     let hitWeak = weak === true;
     if (weak === undefined) {
       for (const node of boss.weakPoints) {
@@ -3000,7 +3010,8 @@ export default class GameScene extends Phaser.Scene {
     if (this.bossHitStats && boss.shieldUp) this.recordBossHit(hitWeak);
 
     if (hitWeak) {
-      boss.hp -= amount * wp.damageMult;
+      boss.hp -= amount * weakMult;
+      this.weakMarkerMult = weakMult; // read by the hit marker text
       this.bossHitFx(sourceX, sourceY, wp.color, 'weak');
       playSfx(this, 'bossHit');
     } else if (boss.shieldUp) {
@@ -5048,7 +5059,7 @@ export default class GameScene extends Phaser.Scene {
     text.life = m.lifeMs;
     text.baseY = pos.y;
     text
-      .setText(markerLabel(CFG.boss.weakPoint.damageMult))
+      .setText(markerLabel(this.weakMarkerMult ?? CFG.boss.weakPoint.damageMult))
       .setPosition(pos.x, pos.y)
       .setAlpha(1)
       .setActive(true)
