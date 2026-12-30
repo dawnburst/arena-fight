@@ -39,7 +39,7 @@ const CAP_LEFT_SRC = 100; // the socket ends near x 78
 const CAP_RIGHT_SRC = 24;
 export const BANNER_EMBLEM_SIZE = 48;
 export const BAR_EMBLEM_SIZE = 24;
-const TEXT_PAD = 4; // display px between the text and the plate's inner edges
+const TEXT_PAD = 10; // display px between the text and the socket / right rim
 
 const NEAREST = 1; // Phaser.Textures.FilterMode.NEAREST
 
@@ -68,20 +68,51 @@ export function bossEmblemFrame(id) {
   return BOSS_EMBLEM_IDS.indexOf(id);
 }
 
-// Left edge, width and text centre of the banner plate for a text `textW` px wide
-// centred on `cx`. The text field starts right of the socket, so the plate is
-// widened (never below 360) until the text fits in the field, but it is kept inside
-// [minLeft, maxRight] (clear of the Score and Combo lines on a narrow canvas) by
-// capping its width and then sliding it into the span.
+// Banner text: 30 px by default, shrunk (never below this share) to fit.
+export const BANNER_FONT_PX = 30;
+export const BANNER_MIN_FONT_SCALE = 0.5;
+
+// Left edge, width, text centre and font scale of the banner plate for a text
+// `textW` px wide (at its full size) centred on `cx`. The text field starts right
+// of the socket and ends before the right cap, with TEXT_PAD clear of both. The
+// plate is widened (never below 360) until the text fits; it is never wider than
+// [minLeft, maxRight] (clear of Score and Wave/Combo), and a longer text is shrunk
+// (`scale` < 1, floor BANNER_MIN_FONT_SCALE) to fit that span instead. The plate is
+// then slid into the span. `scale` multiplies the font size.
 export function plateLayout(cx, textW, minLeft = -Infinity, maxRight = Infinity) {
   const socket = CAP_LEFT_SRC * PLATE_SCALE;
-  const need = Math.ceil(textW + socket + TEXT_PAD * 2);
+  const capR = CAP_RIGHT_SRC * PLATE_SCALE;
+  const chrome = socket + capR + TEXT_PAD * 2;
   const room = Math.max(PLATE_DISPLAY_W, maxRight - minLeft);
+  let scale = 1;
+  if (textW + chrome > room) {
+    scale = Math.max(BANNER_MIN_FONT_SCALE, Math.floor(((room - chrome) / textW) * 100) / 100);
+  }
+  const need = Math.ceil(textW * scale + chrome);
   const width = Math.min(Math.max(PLATE_DISPLAY_W, need), room);
   const left = Math.min(Math.max(cx - width / 2, minLeft), Math.max(minLeft, maxRight - width));
-  const fieldLeft = left + socket;
-  const fieldRight = left + width - CAP_RIGHT_SRC * PLATE_SCALE;
-  return { left, width, textX: (fieldLeft + fieldRight) / 2 };
+  const fieldLeft = left + socket + TEXT_PAD;
+  const fieldRight = left + width - capR - TEXT_PAD;
+  return { left, width, textX: (fieldLeft + fieldRight) / 2, scale };
+}
+
+// x and width of the three plate slices (left cap, stretched middle, right cap).
+export function plateSlices(left, width) {
+  const capL = CAP_LEFT_SRC * PLATE_SCALE;
+  const capR = CAP_RIGHT_SRC * PLATE_SCALE;
+  return [
+    { frame: 'cap-l', x: left, w: capL },
+    { frame: 'mid', x: left + capL, w: width - capL - capR },
+    { frame: 'cap-r', x: left + width - capR, w: capR },
+  ];
+}
+
+// Moves and resizes plate slices made by addPlate (resize path).
+export function layoutPlate(images, left, top, width) {
+  const slices = plateSlices(left, width);
+  images.forEach((img, i) => {
+    img.setPosition(slices[i].x, top).setDisplaySize(slices[i].w, PLATE_DISPLAY_H);
+  });
 }
 
 // Adds the three plate slices (left cap, stretched middle, right cap) as images
@@ -96,14 +127,7 @@ export function addPlate(scene, left, top, width, depth) {
     tex.add?.('mid', 0, CAP_LEFT_SRC, 0, PLATE_SRC_W - CAP_LEFT_SRC - CAP_RIGHT_SRC, PLATE_SRC_H);
     tex.add?.('cap-r', 0, PLATE_SRC_W - CAP_RIGHT_SRC, 0, CAP_RIGHT_SRC, PLATE_SRC_H);
   }
-  const capL = CAP_LEFT_SRC * PLATE_SCALE;
-  const capR = CAP_RIGHT_SRC * PLATE_SCALE;
-  const parts = [
-    ['cap-l', left, capL],
-    ['mid', left + capL, width - capL - capR],
-    ['cap-r', left + width - capR, capR],
-  ];
-  return parts.map(([frame, x, w]) =>
+  return plateSlices(left, width).map(({ frame, x, w }) =>
     scene.add
       .image(x, top, BOSS_PLATE_KEY, frame)
       .setOrigin(0)

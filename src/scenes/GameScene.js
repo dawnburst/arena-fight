@@ -37,8 +37,11 @@ import {
   addEmblem,
   addPlate,
   BANNER_EMBLEM_SIZE,
+  BANNER_FONT_PX,
   BAR_EMBLEM_SIZE,
+  layoutPlate,
   PLATE_DISPLAY_H,
+  PLATE_DISPLAY_W,
   plateLayout,
   preloadBossPlate,
 } from '../bossPlate.js';
@@ -287,8 +290,9 @@ export default class GameScene extends Phaser.Scene {
 
   create(data = {}) {
     this.bannerArt = []; // AF-0252 boss plate + emblem images behind the banner
-    this.bannerCx = 0;
-    this.bannerTextDx = 0;
+    this.bannerUnitW = 0;
+    this.bannerBasePx = BANNER_FONT_PX;
+    this.bannerLayout = null;
     this.bossNameEmblem = null;
     this.demo = !!data.demo;
     this.demoEnemyId = data.demoEnemyId || 'swarmer';
@@ -1525,12 +1529,8 @@ export default class GameScene extends Phaser.Scene {
       this.cheatInput.setPosition(w / 2, h / 2);
       this.cheatHint.setPosition(w / 2, h / 2 + 52);
     }
-    this.waveBanner?.setPosition(w / 2 + (this.bannerArt.length ? this.bannerTextDx : 0), 60);
-    if (this.bannerArt.length) {
-      const dx = w / 2 - this.bannerCx;
-      for (const o of this.bannerArt) o.x += dx;
-      this.bannerCx = w / 2;
-    }
+    if (this.bannerArt.length) this.layoutBannerArt();
+    else this.waveBanner?.setPosition(w / 2, 60);
     this.layoutBossNameEmblem();
   }
 
@@ -4175,25 +4175,69 @@ export default class GameScene extends Phaser.Scene {
   }
 
   addBannerArt(emblemId) {
-    const cx = this.arenaW / 2;
-    const lay = plateLayout(cx, this.waveBanner.width, 92, this.arenaW - 98);
-    const top = this.waveBanner.y - PLATE_DISPLAY_H / 2;
     const depth = CFG.hud.depth - 0.5;
-    const plate = addPlate(this, lay.left, top, lay.width, depth);
+    const top = this.waveBanner.y - PLATE_DISPLAY_H / 2;
+    const plate = addPlate(this, 0, top, PLATE_DISPLAY_W, depth);
     if (!plate.length) return;
-    // Emblem centred in the socket (display x ~ 36 of the plate's left edge).
-    const emblem = addEmblem(
-      this,
-      emblemId,
-      lay.left + 36,
-      this.waveBanner.y,
-      BANNER_EMBLEM_SIZE,
-      depth + 0.1,
-    );
-    this.waveBanner.setX(lay.textX);
+    const emblem = addEmblem(this, emblemId, 0, this.waveBanner.y, BANNER_EMBLEM_SIZE, depth + 0.1);
     this.bannerArt = emblem ? [...plate, emblem] : plate;
-    this.bannerCx = cx;
-    this.bannerTextDx = lay.textX - cx;
+    // Width of the text per font px, so a shrunken banner is laid out from it.
+    const px = Number.parseFloat(this.waveBanner.style.fontSize) || BANNER_FONT_PX;
+    this.bannerUnitW = this.waveBanner.width / px;
+    this.bannerBasePx = px;
+    this.layoutBannerArt();
+  }
+
+  // x range the plate may cover: right of "Score: 9999999" (and the touch MENU
+  // button and hearts, which sit left of the score) and left of the widest "Wave:"
+  // / "Combo:" lines and the wave bar. Measured from the live HUD text, so it
+  // follows the HUD scale and the arena width.
+  bannerSpan() {
+    const style = this.hudScore?.style;
+    const measure = (str) => {
+      if (!style) return str.length * 10;
+      const t = this.make.text({
+        x: 0,
+        y: 0,
+        text: str,
+        style: { fontFamily: style.fontFamily, fontSize: style.fontSize },
+        add: false,
+      });
+      const w = t.width;
+      t.destroy();
+      return w;
+    };
+    const margin = 6;
+    const left = (this.hudScore?.x ?? 10) + measure('Score: 9999999') + margin;
+    const rightW = Math.max(
+      measure('Wave: 100'),
+      measure(`Combo: x${Math.max(99, CFG.combo.maxMultiplier)}`),
+      CFG.hud.waveProgress.barWidth,
+    );
+    return { minLeft: left, maxRight: this.arenaW - 10 - rightW - margin };
+  }
+
+  // Sizes and places the plate, emblem and text from the live arena width (also
+  // the resize path). Long names shrink the banner font to fit inside the plate.
+  layoutBannerArt() {
+    if (!this.bannerArt.length || !this.waveBanner) return;
+    const cx = this.arenaW / 2;
+    const span = this.bannerSpan();
+    const lay = plateLayout(cx, this.bannerUnitW * this.bannerBasePx, span.minLeft, span.maxRight);
+    const px = Math.floor(this.bannerBasePx * lay.scale);
+    if (px !== Number.parseFloat(this.waveBanner.style.fontSize)) {
+      this.waveBanner.setFontSize(`${px}px`);
+    }
+    this.waveBanner.setPosition(lay.textX, this.waveBanner.y);
+    layoutPlate(
+      this.bannerArt.slice(0, 3),
+      lay.left,
+      this.waveBanner.y - PLATE_DISPLAY_H / 2,
+      lay.width,
+    );
+    // Emblem centred in the socket (display x ~ 36 of the plate's left edge).
+    this.bannerArt[3]?.setPosition(lay.left + 36, this.waveBanner.y);
+    this.bannerLayout = lay;
   }
 
   destroyBannerArt() {

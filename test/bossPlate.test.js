@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   addEmblem,
   addPlate,
+  BANNER_MIN_FONT_SCALE,
   BOSS_EMBLEM_IDS,
   BOSS_EMBLEMS_KEY,
   BOSS_PLATE_KEY,
@@ -10,6 +11,7 @@ import {
   hasBossPlate,
   PLATE_DISPLAY_W,
   plateLayout,
+  plateSlices,
   preloadBossPlate,
 } from '../src/bossPlate.js';
 import { CFG } from '../src/config.js';
@@ -37,14 +39,49 @@ describe('boss plate and emblems (AF-0252)', () => {
     expect(bossEmblemFrame('nope')).toBe(-1);
   });
 
-  it('widens the plate until the text fits right of the socket', () => {
+  it('widens the plate until the text fits with padding, keeping the font', () => {
     const short = plateLayout(400, 100);
     expect(short.width).toBe(PLATE_DISPLAY_W);
+    expect(short.scale).toBe(1);
     const long = plateLayout(400, 540);
-    expect(long.width).toBeGreaterThan(540);
+    expect(long.scale).toBe(1);
     expect(long.left + long.width / 2).toBe(400);
-    expect(long.textX - 270).toBeGreaterThan(long.left + 45);
-    expect(long.textX + 270).toBeLessThan(long.left + long.width);
+    // 8+ px clear of the socket (75) and of the right rim (18).
+    expect(long.textX - 270 - (long.left + 75)).toBeGreaterThanOrEqual(8);
+    expect(long.left + long.width - 18 - (long.textX + 270)).toBeGreaterThanOrEqual(8);
+  });
+
+  it('shrinks the text to fit a plate capped by the HUD span', () => {
+    const lay = plateLayout(400, 540, 150, 688);
+    expect(lay.left).toBeGreaterThanOrEqual(150);
+    expect(lay.left + lay.width).toBeLessThanOrEqual(688);
+    expect(lay.scale).toBeLessThan(1);
+    expect(lay.scale).toBeGreaterThanOrEqual(BANNER_MIN_FONT_SCALE);
+    const w = 540 * lay.scale;
+    expect(lay.textX - w / 2 - (lay.left + 75)).toBeGreaterThanOrEqual(8);
+    expect(lay.left + lay.width - 18 - (lay.textX + w / 2)).toBeGreaterThanOrEqual(8);
+  });
+
+  it('keeps a name that fits the span at full size and slides the plate in', () => {
+    const lay = plateLayout(400, 250, 400, 800);
+    expect(lay.scale).toBe(1);
+    expect(lay.left).toBe(400);
+    const narrow = plateLayout(422, 540, 236, 726);
+    expect(narrow.left).toBeGreaterThanOrEqual(236);
+    expect(narrow.left + narrow.width).toBeLessThanOrEqual(726);
+    expect(narrow.scale).toBeLessThan(0.75);
+  });
+
+  it('never shrinks below the floor', () => {
+    expect(plateLayout(200, 2000, 0, 400).scale).toBe(BANNER_MIN_FONT_SCALE);
+  });
+
+  it('lays three slices edge to edge', () => {
+    const [a, b, c] = plateSlices(100, 400);
+    expect(a.x).toBe(100);
+    expect(b.x).toBe(a.x + a.w);
+    expect(c.x).toBe(b.x + b.w);
+    expect(c.x + c.w).toBe(500);
   });
 
   it('draws plate slices and the emblem when the art exists', () => {
