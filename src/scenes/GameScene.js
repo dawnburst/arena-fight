@@ -47,6 +47,17 @@ import { CFG } from '../config.js';
 import { BOSS_SPRITES, ENEMY_SPRITES, RUNE_PROWLER_SPRITES } from '../enemies.js';
 import { ENEMY_BODY_CENTER, enemyBodyOffsetX } from '../enemyBodyCenter.js';
 import { acquire, isHeavyKill, liveCount, ringFrame, sparkAngles, sparkCount } from '../hitFx.js';
+import {
+  COIN_ICON_SIZE,
+  coinGroupLayout,
+  coinTexture,
+  hasHudIcons,
+  heartTexture,
+  preloadHudIcons,
+  sharpenHudIcons,
+  shieldIconSize,
+  shieldTexture,
+} from '../hudIcons.js';
 import { ORIENTATION_PORTRAIT_EVENT } from '../input/orientationLock.js';
 import TouchControls, { PICKUP_CLEARANCE } from '../input/touchControls.js';
 import { touchActive } from '../input/touchMode.js';
@@ -248,6 +259,7 @@ export default class GameScene extends Phaser.Scene {
       }
     }
     preloadButtonFrames(this);
+    preloadHudIcons(this);
     preloadMusic(this);
     preloadSfx(this);
     attachLoadingIndicator(this);
@@ -483,8 +495,8 @@ export default class GameScene extends Phaser.Scene {
     // HEADLESS (logic only), where generateTexture would throw.
     if (this.game.renderer) {
       this.createBoomerangTexture();
-      this.createHeartTextures();
-      this.createShieldIconTexture();
+      if (!hasHudIcons(this)) this.createHeartTextures();
+      if (!hasHudIcons(this)) this.createShieldIconTexture();
     }
     this.initKillBurst();
     this.initHitFx();
@@ -1150,6 +1162,18 @@ export default class GameScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setDepth(CFG.hud.depth);
 
+    // AF-0251: gold coin art left of the live number; without the sheet the text
+    // keeps its "¢" glyph and no icon exists.
+    sharpenHudIcons(this);
+    const coinArt = coinTexture(this);
+    this.hudCoinIcon = coinArt
+      ? this.add
+          .image(0, 0, ...coinArt)
+          .setOrigin(0, 0.5)
+          .setDisplaySize(COIN_ICON_SIZE, COIN_ICON_SIZE)
+          .setDepth(CFG.hud.depth)
+      : null;
+
     this.buildPauseMenu(style);
 
     this.dashCdText = this.add
@@ -1174,9 +1198,9 @@ export default class GameScene extends Phaser.Scene {
     // A drawn shield icon sits left of the countdown text (a real texture reads
     // consistently across platforms where an emoji glyph would not).
     this.shieldIcon = this.add
-      .image(10, 48, 'shield-icon')
+      .image(10, 48, ...shieldTexture(this))
       .setOrigin(0, 0)
-      .setDisplaySize(14 * this.hudScale, 16 * this.hudScale)
+      .setDisplaySize(...shieldIconSize(this, this.hudScale))
       .setTint(CFG.shieldBonus.color)
       .setScrollFactor(0)
       .setDepth(CFG.hud.depth)
@@ -1403,7 +1427,7 @@ export default class GameScene extends Phaser.Scene {
     // The shield row grows with hudScale (touch only); the gift row drops below it.
     const s = this.hudScale ?? 1;
     this.shieldIcon?.setPosition(10, yBase + 20);
-    this.shieldHud?.setPosition(10 + 14 * s + 6, yBase + 20);
+    this.shieldHud?.setPosition(10 + shieldIconSize(this, s)[0] + 6, yBase + 20);
     this.giftIcon?.setPosition(10, yBase + 20 + 16 * s);
     this.giftHud?.setPosition(44, yBase + 22 + 16 * s);
   }
@@ -1424,7 +1448,7 @@ export default class GameScene extends Phaser.Scene {
       CFG.hud.waveProgress.textStrokeColor,
       CFG.hud.waveProgress.textStroke * s,
     );
-    this.shieldIcon?.setDisplaySize(14 * s, 16 * s);
+    this.shieldIcon?.setDisplaySize(...shieldIconSize(this, s));
     this.shieldHud?.setFontSize(`${14 * s}px`);
     this.giftHud?.setFontSize(`${14 * s}px`);
   }
@@ -1443,7 +1467,7 @@ export default class GameScene extends Phaser.Scene {
     const barY = 48 + 22 * (this.hudScale ?? 1); // sits under the (scaled) counter
     this.waveBarBg?.setPosition(w - 10 - wp.barWidth, barY);
     this.waveBarFill?.setPosition(w - 10 - wp.barWidth, barY);
-    this.hudCoins?.setPosition(w / 2, CFG.hud.coins.y);
+    this.layoutCoinHud();
     this.layoutPauseMenu();
     this.dashCdText?.setPosition(w / 2, h - 18);
     this.hudWeapon?.setPosition(10, h - 8);
@@ -6507,7 +6531,10 @@ export default class GameScene extends Phaser.Scene {
       this.hpPips = [];
       for (let i = 0; i < total; i++) {
         const px = this.hpPipsX + size / 2 + i * gap;
-        const heart = this.add.image(px, cfg.y, 'hp-heart').setDisplaySize(size, size).setDepth(20);
+        const heart = this.add
+          .image(px, cfg.y, ...heartTexture(this, true))
+          .setDisplaySize(size, size)
+          .setDepth(20);
         this.hpPips.push(heart);
       }
       // A rebuild (run start or maxHp change) must not flash existing pips.
@@ -6521,11 +6548,15 @@ export default class GameScene extends Phaser.Scene {
         this.flashLostPip(pip); // this heart was just emptied by damage
       } else if (i < current) {
         this.tweens.killTweensOf(pip);
-        pip.setTexture('hp-heart').setTint(cfg.fillColor).setAlpha(1).setDisplaySize(size, size);
+        pip
+          .setTexture(...heartTexture(this, true))
+          .setTint(cfg.fillColor)
+          .setAlpha(1)
+          .setDisplaySize(size, size);
       } else {
         this.tweens.killTweensOf(pip);
         pip
-          .setTexture('hp-heart-empty')
+          .setTexture(...heartTexture(this, false))
           .setTint(cfg.fillColor)
           .setAlpha(1)
           .setDisplaySize(size, size);
@@ -6541,7 +6572,7 @@ export default class GameScene extends Phaser.Scene {
     const size = cfg.size * (this.hudScale ?? 1);
     this.tweens.killTweensOf(pip);
     pip
-      .setTexture('hp-heart')
+      .setTexture(...heartTexture(this, true))
       .setTint(cfg.flashColor)
       .setAlpha(1)
       .setDisplaySize(size * 1.5, size * 1.5);
@@ -6552,8 +6583,25 @@ export default class GameScene extends Phaser.Scene {
       duration: cfg.flashMs,
       ease: 'Quad.out',
       onComplete: () =>
-        pip.setTexture('hp-heart-empty').setTint(cfg.fillColor).setDisplaySize(size, size),
+        pip
+          .setTexture(...heartTexture(this, false))
+          .setTint(cfg.fillColor)
+          .setDisplaySize(size, size),
     });
+  }
+
+  // Centres the coin icon plus number as one group at the top (icon only with art).
+  layoutCoinHud() {
+    if (!this.hudCoins) return;
+    const cx = this.arenaW;
+    const y = CFG.hud.coins.y;
+    if (!this.hudCoinIcon) {
+      this.hudCoins.setPosition(cx / 2, y);
+      return;
+    }
+    const { iconX, textX } = coinGroupLayout(cx / 2, this.hudCoins.width);
+    this.hudCoinIcon.setPosition(iconX, y + this.hudCoins.height / 2);
+    this.hudCoins.setPosition(textX, y);
   }
 
   updateHUD(time = 0) {
@@ -6561,7 +6609,8 @@ export default class GameScene extends Phaser.Scene {
     this.hudScore.setText(`Score: ${this.score}`);
     this.hudWave.setText(`Wave: ${this.wave}`);
     this.hudCombo.setText(`Combo: x${this.comboMultiplier}`);
-    this.hudCoins.setText(`¢ ${this.coinsThisRun}`);
+    this.hudCoins.setText(this.hudCoinIcon ? `${this.coinsThisRun}` : `¢ ${this.coinsThisRun}`);
+    this.layoutCoinHud();
     this.updateWaveProgress();
 
     const remaining = Math.max(0, this.player.dashReadyAt - time);
