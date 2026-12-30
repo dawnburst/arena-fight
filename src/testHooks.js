@@ -191,6 +191,11 @@ function makeControl(game) {
       Save.setTouchControls(value);
       return true;
     },
+    // AF-0250: makes `textures.exists(key)` answer false, as if the art were missing.
+    hideTexture(key) {
+      const exists = game.textures.exists.bind(game.textures);
+      game.textures.exists = (k) => k !== key && exists(k);
+    },
     startScene(key, data) {
       startScene(game, key, data);
       return true;
@@ -560,6 +565,63 @@ function makeControl(game) {
         bossFx: gs.snapshotForTests().bossFx,
       };
     },
+    // AF-0139: stages one throw of the equipped weapon at `count` enemies of
+    // `type` in a line east of the player (`gap` px apart, the first `dist` px
+    // away), logging each damage call. Read the result with throwReport().
+    stageThrow({ type = 'Tank', count = 1, dist = 250, gap = 40 } = {}) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.activeSpawnEvent?.remove(false);
+      gs.activeSpawnEvent = null;
+      gs.enemies.getChildren().forEach((e) => {
+        e.destroy();
+      });
+      const y = gs.player.sprite.y;
+      const x0 = gs.player.sprite.x + dist;
+      const foes = [];
+      for (let i = 0; i < count; i++) {
+        const before = new Set(gs.enemies.getChildren());
+        gs[`create${type}`](x0 + i * gap, y);
+        const e = gs.enemies.getChildren().find((o) => !before.has(o));
+        if (e) {
+          e.isProbe = true;
+          foes.push(e);
+        }
+      }
+      const log = {
+        t0: gs.time.now,
+        foes,
+        hits: foes.map(() => []),
+        killedAt: foes.map(() => null),
+      };
+      const real = gs.damageEnemy;
+      gs.damageEnemy = function (enemy, sx, sy, amount) {
+        const i = foes.indexOf(enemy);
+        const dealt = real.call(this, enemy, sx, sy, amount);
+        if (i >= 0 && dealt > 0) {
+          log.hits[i].push(Math.round(this.time.now - log.t0));
+          if (!enemy.active && log.killedAt[i] === null) {
+            log.killedAt[i] = Math.round(this.time.now - log.t0);
+          }
+        }
+        return dealt;
+      };
+      gs.throwLog = log;
+      gs.aimAngle = 0;
+      gs.fireBullet(gs.time.now);
+      return true;
+    },
+    throwReport() {
+      const gs = activeGameScene(game);
+      const log = gs?.throwLog;
+      if (!log) return null;
+      return {
+        hits: log.hits.map((h) => h.length),
+        hitTimes: log.hits,
+        killedAt: log.killedAt,
+        hp: log.foes.map((e) => (e.active ? e.hp : 0)),
+      };
+    },
     // A paused scene is still drawn but never updated.
     freeze(on = true) {
       const gs = game.scene.getScene('GameScene');
@@ -708,6 +770,53 @@ function readButtonFrames(game) {
   return { built: framesBuilt(), textures, shown };
 }
 
+// AF-0250: the logo images on screen (bounds, tint flag).
+function readLogos(game) {
+  const logos = [];
+  forEachVisible(game, (obj, scene) => {
+    if (obj.texture?.key !== 'logo') return;
+    const b = obj.getBounds();
+    logos.push({
+      scene: scene.scene.key,
+      x: b.x,
+      y: b.y,
+      w: b.width,
+      h: b.height,
+      tinted: Boolean(obj.isTinted),
+    });
+  });
+  return logos;
+}
+
+// AF-0251: the HUD icons on screen: heart pips, shield icon, coin icon and the
+// coin number (texture, frame, tint, bounds).
+function readHudIcons(game) {
+  // Also while the scene is paused (frozen specs read the flash).
+  const gs = game.scene.getScene('GameScene');
+  if (!gs?.hpPips) return null;
+  const info = (obj) => {
+    if (!obj) return null;
+    const b = obj.getBounds();
+    return {
+      texture: obj.texture?.key ?? null,
+      frame: obj.frame?.name ?? null,
+      tint: obj.tintTopLeft ?? null,
+      tinted: Boolean(obj.isTinted),
+      visible: Boolean(obj.visible),
+      x: b.x,
+      y: b.y,
+      w: b.width,
+      h: b.height,
+    };
+  };
+  return {
+    hearts: (gs.hpPips ?? []).map(info),
+    shield: info(gs.shieldIcon),
+    coinIcon: info(gs.hudCoinIcon),
+    coinText: { ...info(gs.hudCoins), text: gs.hudCoins?.text ?? null },
+  };
+}
+
 // Installs `window.__arena` when the e2e flag is set. Observation is read-only;
 // `control` only exists in e2e mode and is used by the play harness.
 export function installTestHooks(game) {
@@ -774,6 +883,12 @@ export function installTestHooks(game) {
     },
     buttonFrames() {
       return readButtonFrames(game);
+    },
+    logos() {
+      return readLogos(game);
+    },
+    hudIcons() {
+      return readHudIcons(game);
     },
     // AF-0173: read-only boss bar geometry (null while the bar is hidden).
     bossBarInfo() {

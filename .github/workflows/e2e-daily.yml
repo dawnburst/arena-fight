@@ -28,7 +28,7 @@ jobs:
           - run: webgl
             renderer: webgl
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       AF_NO_GPU: '1' # the assertions assume no GPU
       E2E_RENDERER: ${{ matrix.renderer }}

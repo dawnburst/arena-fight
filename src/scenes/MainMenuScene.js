@@ -27,6 +27,7 @@ import { CFG } from '../config.js';
 import { deathCauseLabel } from '../deathCause.js';
 import { ENEMY_BESTIARY } from '../enemies.js';
 import { touchActive } from '../input/touchMode.js';
+import { addLogo, preloadLogo } from '../logo.js';
 import { Save } from '../save.js';
 import {
   addBadge,
@@ -101,6 +102,7 @@ export default class MainMenuScene extends Phaser.Scene {
       }
     }
     preloadButtonFrames(this);
+    preloadLogo(this);
     preloadMusic(this);
     preloadSfx(this);
     attachLoadingIndicator(this);
@@ -121,11 +123,14 @@ export default class MainMenuScene extends Phaser.Scene {
       .setOrigin(0)
       .setDepth(-15);
 
-    this.add.text(58, 72, 'ARENA FIGHT', {
-      ...style,
-      fontSize: '54px',
-      color: '#ffd54f',
-    });
+    // Pixel logo, 6 px above the game-over plate (top 128); text title if the art is missing.
+    if (!addLogo(this, 58, 62)) {
+      this.add.text(58, 72, 'ARENA FIGHT', {
+        ...style,
+        fontSize: '54px',
+        color: '#ffd54f',
+      });
+    }
     // A save from a newer build is left untouched; progress is session-only.
     if (Save.isReadOnly()) {
       this.add.text(
