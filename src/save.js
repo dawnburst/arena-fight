@@ -28,6 +28,9 @@ const DEFAULTS = () => ({
     fullscreen: null,
     // 'auto' | 'high' | 'low' (src/quality.js). Unknown values read as auto.
     quality: 'auto',
+    // Reduce effects (AF-0237): no camera shake, dimmed flashes, no boss slow-mo, no
+    // hit-stop. Optional field; an older save without it reads false.
+    reduceEffects: false,
   },
   stats: {
     runsPlayed: 0,
@@ -399,6 +402,12 @@ export const Save = {
     return this.set((s) => ({
       ...s,
       settings: { ...(s.settings || {}), quality },
+    }));
+  },
+  setReduceEffects(reduceEffects) {
+    return this.set((s) => ({
+      ...s,
+      settings: { ...(s.settings || {}), reduceEffects: reduceEffects === true },
     }));
   },
   markTutorialSeen() {
