@@ -441,3 +441,26 @@ describe('AF-0230 step counter', () => {
     expect(window.__arena.steps).toBe(2);
   });
 });
+
+describe('AF-0228 refillPlayerHp', () => {
+  beforeEach(() => window.history.replaceState({}, '', '/?e2e=1'));
+  afterEach(() => {
+    window.__arena = undefined;
+    window.history.replaceState({}, '', '/');
+  });
+
+  it('refills to runtime.maxHp, finite, and stays finite after a hit', () => {
+    const gs = {
+      scene: { isActive: () => true },
+      runtime: { maxHp: 5 },
+      player: { hp: 5 }, // the player has no maxHp field of its own
+    };
+    installTestHooks({ scene: { getScenes: () => [], getScene: () => gs } });
+    gs.player.hp -= 2;
+    expect(window.__arena.control.refillPlayerHp()).toBe(true);
+    expect(gs.player.hp).toBe(gs.runtime.maxHp);
+    expect(Number.isFinite(gs.player.hp)).toBe(true);
+    gs.player.hp -= 1;
+    expect(Number.isFinite(gs.player.hp)).toBe(true);
+  });
+});
