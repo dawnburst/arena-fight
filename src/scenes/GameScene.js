@@ -33,6 +33,15 @@ import {
   markerLabel,
   markerPosition,
 } from '../bossHitFx.js';
+import {
+  addEmblem,
+  addPlate,
+  BANNER_EMBLEM_SIZE,
+  BAR_EMBLEM_SIZE,
+  PLATE_DISPLAY_H,
+  plateLayout,
+  preloadBossPlate,
+} from '../bossPlate.js';
 import { bossMaxHp } from '../bossStats.js';
 import {
   addButtonFrame,
@@ -270,12 +279,17 @@ export default class GameScene extends Phaser.Scene {
     }
     preloadButtonFrames(this);
     preloadHudIcons(this);
+    preloadBossPlate(this);
     preloadMusic(this);
     preloadSfx(this);
     attachLoadingIndicator(this);
   }
 
   create(data = {}) {
+    this.bannerArt = []; // AF-0252 boss plate + emblem images behind the banner
+    this.bannerCx = 0;
+    this.bannerTextDx = 0;
+    this.bossNameEmblem = null;
     this.demo = !!data.demo;
     this.demoEnemyId = data.demoEnemyId || 'swarmer';
     this.demoReturn = data.returnScene || 'MonstersScene';
@@ -477,6 +491,8 @@ export default class GameScene extends Phaser.Scene {
       // Belt-and-suspenders: never let the boss track leak into a menu scene.
       exitBossMusic(this);
       this.exitBossBackground(true);
+      this.destroyBossNameEmblem();
+      this.destroyBannerArt();
       this.touch?.destroy();
       this.scale.off(Phaser.Scale.Events.RESIZE, this.handleResize, this);
       this.unwatchTouchInterrupts();
@@ -1509,7 +1525,13 @@ export default class GameScene extends Phaser.Scene {
       this.cheatInput.setPosition(w / 2, h / 2);
       this.cheatHint.setPosition(w / 2, h / 2 + 52);
     }
-    this.waveBanner?.setPosition(w / 2, 60);
+    this.waveBanner?.setPosition(w / 2 + (this.bannerArt.length ? this.bannerTextDx : 0), 60);
+    if (this.bannerArt.length) {
+      const dx = w / 2 - this.bannerCx;
+      for (const o of this.bannerArt) o.x += dx;
+      this.bannerCx = w / 2;
+    }
+    this.layoutBossNameEmblem();
   }
 
   // Resizes the player-only bounds rectangle to the current arena (AF-0191).
@@ -2370,6 +2392,7 @@ export default class GameScene extends Phaser.Scene {
       `${finalBoss ? '☠ FINAL BOSS' : '⚠ BOSS'} — ${variant.name.toUpperCase()}`,
       '#ff5252',
       '30px',
+      variant.id,
     );
     shakeCamera(this, 250, 0.006);
     playSfx(this, 'bossSpawn');
@@ -3547,6 +3570,19 @@ export default class GameScene extends Phaser.Scene {
     this.bossShieldFill.setVisible(true);
     this.bossName.setVisible(true);
     this.bossPips.setVisible(true);
+    // AF-0252: emblem left of the name for the whole fight. The banner plate (a
+    // fading intro) never shares the screen with the bar, so it goes first.
+    this.destroyBannerArt();
+    this.destroyBossNameEmblem();
+    this.bossNameEmblem = addEmblem(
+      this,
+      boss.variant.id,
+      0,
+      0,
+      BAR_EMBLEM_SIZE,
+      this.bossName.depth,
+    );
+    this.layoutBossNameEmblem();
     // Drop the score/shield/gift column below the boss bar so it stays readable.
     this.layoutLeftHud();
     this.updateBossBar(boss);
@@ -3568,6 +3604,7 @@ export default class GameScene extends Phaser.Scene {
     this.bossShieldFill.setVisible(false);
     this.bossName.setVisible(false);
     this.bossPips.setVisible(false);
+    this.destroyBossNameEmblem();
     // Restore the score/shield/gift column to its normal top-left position.
     this.layoutLeftHud();
   }
@@ -4104,8 +4141,12 @@ export default class GameScene extends Phaser.Scene {
     if (n > 1) playSfx(this, 'waveStart');
   }
 
-  showWaveBanner(text, color = '#ffffff', fontSize = '32px') {
+  // AF-0252: a boss banner (emblemId given) is drawn on the boss plate with the
+  // boss's emblem in the socket; the plate and emblem ride the same alpha tween as
+  // the text. Missing art leaves the plain text banner.
+  showWaveBanner(text, color = '#ffffff', fontSize = '32px', emblemId = null) {
     if (this.waveBanner) this.waveBanner.destroy();
+    this.destroyBannerArt();
     this.waveBanner = this.add
       .text(this.arenaW / 2, 60, text, {
         fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
@@ -4117,8 +4158,9 @@ export default class GameScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(CFG.hud.depth);
+    if (emblemId) this.addBannerArt(emblemId);
     this.tweens.add({
-      targets: this.waveBanner,
+      targets: [this.waveBanner, ...this.bannerArt],
       alpha: 0,
       duration: 1200,
       delay: 600,
@@ -4127,8 +4169,51 @@ export default class GameScene extends Phaser.Scene {
           this.waveBanner.destroy();
           this.waveBanner = null;
         }
+        this.destroyBannerArt();
       },
     });
+  }
+
+  addBannerArt(emblemId) {
+    const cx = this.arenaW / 2;
+    const lay = plateLayout(cx, this.waveBanner.width, 92, this.arenaW - 98);
+    const top = this.waveBanner.y - PLATE_DISPLAY_H / 2;
+    const depth = CFG.hud.depth - 0.5;
+    const plate = addPlate(this, lay.left, top, lay.width, depth);
+    if (!plate.length) return;
+    // Emblem centred in the socket (display x ~ 36 of the plate's left edge).
+    const emblem = addEmblem(
+      this,
+      emblemId,
+      lay.left + 36,
+      this.waveBanner.y,
+      BANNER_EMBLEM_SIZE,
+      depth + 0.1,
+    );
+    this.waveBanner.setX(lay.textX);
+    this.bannerArt = emblem ? [...plate, emblem] : plate;
+    this.bannerCx = cx;
+    this.bannerTextDx = lay.textX - cx;
+  }
+
+  destroyBannerArt() {
+    for (const o of this.bannerArt) o.destroy();
+    this.bannerArt = [];
+  }
+
+  layoutBossNameEmblem() {
+    const e = this.bossNameEmblem;
+    if (!e) return;
+    const gap = 6;
+    e.setPosition(
+      this.arenaW / 2 - this.bossName.width / 2 - gap - BAR_EMBLEM_SIZE / 2,
+      CFG.boss.bar.nameY,
+    );
+  }
+
+  destroyBossNameEmblem() {
+    this.bossNameEmblem?.destroy();
+    this.bossNameEmblem = null;
   }
 
   isBossWave(n) {
@@ -5226,6 +5311,8 @@ export default class GameScene extends Phaser.Scene {
     // Player can die mid-boss; stop the boss track so it doesn't ride into the menu.
     exitBossMusic(this);
     this.exitBossBackground();
+    this.destroyBossNameEmblem();
+    this.destroyBannerArt();
     if (this.boss) this.cancelBossAction(this.boss);
     playSfx(this, 'lose');
     this.player.sprite.setTexture(this.playerFrameKey(this.player.facing, 'death'));
@@ -6371,6 +6458,7 @@ export default class GameScene extends Phaser.Scene {
       this.waveBanner.destroy();
       this.waveBanner = null;
     }
+    this.destroyBannerArt();
 
     this.pendingSpawns = 0;
     this.beginAtWave(n);
