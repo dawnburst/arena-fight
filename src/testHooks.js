@@ -191,6 +191,11 @@ function makeControl(game) {
       Save.setTouchControls(value);
       return true;
     },
+    // AF-0250: makes `textures.exists(key)` answer false, as if the art were missing.
+    hideTexture(key) {
+      const exists = game.textures.exists.bind(game.textures);
+      game.textures.exists = (k) => k !== key && exists(k);
+    },
     startScene(key, data) {
       startScene(game, key, data);
       return true;
@@ -682,6 +687,24 @@ function readButtonFrames(game) {
   return { built: framesBuilt(), textures, shown };
 }
 
+// AF-0250: the logo images on screen (bounds, tint flag).
+function readLogos(game) {
+  const logos = [];
+  forEachVisible(game, (obj, scene) => {
+    if (obj.texture?.key !== 'logo') return;
+    const b = obj.getBounds();
+    logos.push({
+      scene: scene.scene.key,
+      x: b.x,
+      y: b.y,
+      w: b.width,
+      h: b.height,
+      tinted: Boolean(obj.isTinted),
+    });
+  });
+  return logos;
+}
+
 // Installs `window.__arena` when the e2e flag is set. Observation is read-only;
 // `control` only exists in e2e mode and is used by the play harness.
 export function installTestHooks(game) {
@@ -748,6 +771,9 @@ export function installTestHooks(game) {
     },
     buttonFrames() {
       return readButtonFrames(game);
+    },
+    logos() {
+      return readLogos(game);
     },
     // AF-0173: read-only boss bar geometry (null while the bar is hidden).
     bossBarInfo() {
