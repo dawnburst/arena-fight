@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.js';
+import { expect, RENDERER_PARAM, test } from './fixtures.js';
 
 // AF-0193: on iOS/iPadOS the layout viewport (innerWidth/innerHeight, 100vh)
 // includes the area under the browser toolbars, so the visible area is smaller.
@@ -37,7 +37,7 @@ async function boot(browser, baseURL, dev) {
     };
   }, dev.visible);
   const page = await context.newPage();
-  await page.goto(`${baseURL}?e2e=1&seed=7`);
+  await page.goto(`${baseURL}?e2e=1&seed=7${RENDERER_PARAM}`);
   await page.waitForFunction(() => window.__arena?.activeSceneKeys?.length > 0, null, {
     timeout: 30_000,
   });

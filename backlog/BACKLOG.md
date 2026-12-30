@@ -10,6 +10,16 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0259 | art | Wave ribbon, GAME OVER title and boss phase chip | rejected | 15 | — | — | — |
+| AF-0258 | art | Pickup sprites (shield orb, gift crate, healing heart, supply crate) | rejected | 16 | — | — | — |
+| AF-0257 | art | Weapon slot frames with rarity border and upgrade pips | rejected | 15 | — | — | — |
+| AF-0256 | art | Codex muzzle flash, spark and burst sprites (re-proposal) | rejected | 13 | — | — | — |
+| AF-0255 | art | Codex coin and treasure gem sprites | rejected | 14 | — | — | — |
+| AF-0254 | art | Painted main menu backdrop | rejected | 15 | — | — | — |
+| AF-0253 | art | Nine-slice panel frame for the main menu panels | approved | 19 | auto | P3 | — |
+| AF-0252 | art | Boss plate and per-boss emblems on the boss banner and bar | approved | 18 | auto | P2 | — |
+| AF-0251 | art | HUD icons: white-base hearts and shield, gold coin icon | approved | 20 | auto | P2 | — |
+| AF-0250 | art | Pixel "ARENA FIGHT" logo (menu, game over, intro) | done | 20 | auto | P2 | #589 |
 | AF-0249 | bug | Shield star pickup is drawn about 14 px up-left of its hitbox | proposed | — | — | — | — |
 | AF-0248 | art | Codex art for muzzle flash and spark sprites | rejected | 13 | — | — | — |
 | AF-0247 | tech | Global crowd readability FX budget helper | rejected | 21 | — | — | — |
@@ -40,7 +50,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0222 | ux | Icons on the menu and pause buttons | rejected | 14 | — | — | — |
 | AF-0221 | ux | Loadout: silhouettes in empty slots | rejected | 16 | — | — | — |
 | AF-0220 | ux | Store and Loadout: show the player's arena behind a strong dim | done | 19 | auto | P3 | #538 |
-| AF-0219 | ux | Touch buttons: stronger DASH / SW / pause contrast (after #493) | approved | 20 | auto | P3 | — |
+| AF-0219 | ux | Touch buttons: stronger DASH / SW / pause contrast (after #493) | done | 20 | auto | P3 | #573 |
 | AF-0218 | ux | HUD: the coin count blends into grass and flowers | done | 21 | auto | P3 | #523 |
 | AF-0217 | ux | Store and Achievements tabs: larger touch targets and a clear active state | done | 21 | auto | P3 | #522 |
 | AF-0216 | ux | Achievements: locked badges and their labels are too dark to read | done | 20 | auto | P3 | #537 |
@@ -120,7 +130,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0142 | bug | A healer's heal clears the target's damage tint | done | 21 | auto | P3 | #428 |
 | AF-0141 | bug | Pause and the cheat prompt expire the player's own cooldowns and i-frames | rejected | 16 | auto | P2 | — |
 | AF-0140 | bug | Dashing right after a hit shortens the post-hit invulnerability (400 → 230 ms) | done | 21 | auto | P3 | #426 |
-| AF-0139 | balance | Piercing Boomerang hits a non-boss enemy every physics step (one throw kills a Tank) | approved | 17 | owner | P3 | — |
+| AF-0139 | balance | Piercing Boomerang hits a non-boss enemy every physics step (one throw kills a Tank) | in review | 17 | owner | P3 | #571 |
 | AF-0138 | bug | Boss projectiles outlive the boss and can still hurt the player or reset the combo | done | 20 | auto | P3 | #424 |
 | AF-0137 | bug | Quitting or restarting from the pause menu unlocks achievements with no feedback | rejected | 16 | auto | P3 | — |
 | AF-0136 | bug | Store and Loadout lose the active tab and cursor on a mobile resize (URL bar show/hide) | done | 20 | auto | P3 | #419 |
