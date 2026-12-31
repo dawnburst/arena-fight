@@ -1555,6 +1555,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.gameOver) return;
     if (this.cheatPromptActive) return;
 
+    this.touch?.setDashCooling(time < this.player.dashReadyAt);
     this.touch?.update();
 
     if (
@@ -6472,6 +6473,15 @@ export default class GameScene extends Phaser.Scene {
       hasTouchControls: !!this.touch,
       touchAim: this.touch ? this.touch.getAim() : null,
       touchFiring: this.touch ? this.touch.isFiring() : false,
+      touchDash: this.touch
+        ? {
+            cooling: this.touch.dashCooling,
+            x: Math.round(this.touch.dashBtn.x),
+            y: Math.round(this.touch.dashBtn.y),
+            w: this.scale.width,
+            h: this.scale.height,
+          }
+        : null,
       touchStickRadius: this.touch ? Math.round(this.touch.stickRadius * 10) / 10 : 0,
       bossWave: this.isBossWave(this.wave),
       combo: this.comboMultiplier,
