@@ -10,7 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
-| AF-0267 | bug | Boss entrance: contact hitbox is 1.5x while the boss fades in | approved | 20 | auto | P1 | — |
+| AF-0267 | bug | Boss entrance: contact hitbox is 1.5x while the boss fades in | in-review | 20 | auto | P1 | — |
 | AF-0266 | balance | Boss hurts the player during the phase-change pause (shove and i-frames) | rejected | 12 | — | — | — |
 | AF-0265 | ux | Boss charge telegraph is a 3 px line over a ~160 px danger lane | rejected | 18 | — | — | — |
 | AF-0264 | ux | Settings: EFFECTS and QUALITY in the title band; the hint crowds the last row | rejected | 14 | — | — | — |
