@@ -68,6 +68,7 @@ import { createPlayerRim } from '../playerRim.js';
 import { isLowQuality } from '../quality.js';
 import { Save } from '../save.js';
 import { DEFAULT_SKIN_ID, getSkin } from '../skins.js';
+import { drawSniperAimLine } from '../sniperAim.js';
 import { isE2EEnabled } from '../testHooks.js';
 import { TUTORIAL_SCRIPT, TutorialController } from '../tutorial.js';
 import { fullscreenSupported, hudScaleFor, toggleFullscreen } from '../viewport.js';
@@ -3856,14 +3857,7 @@ export default class GameScene extends Phaser.Scene {
     if (enemy.aimEndsAt > 0) {
       enemy.body.setVelocity(0, 0);
       if (enemy.aimLine) {
-        enemy.aimLine.clear();
-        enemy.aimLine.lineStyle(2, 0xff1744, 0.65);
-        enemy.aimLine.lineBetween(
-          enemy.x,
-          enemy.y,
-          enemy.x + enemy.aimDir.x * 900,
-          enemy.y + enemy.aimDir.y * 900,
-        );
+        drawSniperAimLine(enemy.aimLine, enemy.x, enemy.y, enemy.aimDir);
       }
       if (now >= enemy.aimEndsAt) {
         this.fireEnemyShot(

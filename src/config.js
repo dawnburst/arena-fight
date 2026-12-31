@@ -289,6 +289,7 @@ export const CFG = {
     shotRadius: 4,
     shotDamage: 1,
     shotLifetimeMs: 1800,
+    aimLine: { length: 900, width: 2, color: 0xff1744, alpha: 0.65 },
     appearFromWave: 75,
     spawnRatio: 0.09,
     maxAlive: 2,
