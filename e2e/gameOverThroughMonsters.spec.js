@@ -42,24 +42,25 @@ const expectGameOver = async (page, labels = ['RETRY']) => {
   expect(t.some((x) => /^Wallet: \d+/.test(x))).toBe(true);
   expect(t.join('\n')).toMatch(/4321/);
 };
-const openMonsters = async (page) => {
-  await pressKey(page, 'm');
-  await inScene(page, 'MonstersScene');
+const openMonsters = (page) => openScene(page, 'm', 'MonstersScene');
+async function openScene(page, key, scene) {
+  await pressKey(page, key);
+  await inScene(page, scene);
   await page.waitForTimeout(500);
-};
+}
 const backToMenu = async (page, key = 'Escape') => {
   await pressKey(page, key);
   await inScene(page, 'MainMenuScene');
   await page.waitForTimeout(500);
 };
-const tapBack = async (page) => {
+const tapBack = async (page, y = 47) => {
   const m = await page.evaluate(() => {
     const r = document.querySelector('#game canvas').getBoundingClientRect();
     const g = window.__arena.viewportInfo().game;
     return { x: r.x, y: r.y, sx: r.width / g.width, sy: r.height / g.height, w: g.width };
   });
   // The touch BACK button: 124x46 at (width - 138, 24).
-  await page.touchscreen.tap(m.x + (m.w - 76) * m.sx, m.y + 47 * m.sy);
+  await page.touchscreen.tap(m.x + (m.w - 76) * m.sx, m.y + y * m.sy);
 };
 const badgeStates = async (page) =>
   (await layout(page)).badges.map((b) => ({ w: b.w, alpha: b.alpha, tint: b.tint }));
@@ -190,5 +191,52 @@ test('the badge reveal plays once, not after Store or Monsters', async ({ browse
       expect(b).toMatchObject({ alpha: 1, tint: 0xffffff });
     }
   }
+  await context.close();
+});
+
+// Settings (no code change needed: a bare start() keeps the scene's data).
+const openSettings = (page) => openScene(page, 'o', 'SettingsScene');
+
+test('O then Esc returns to the same game-over screen', async ({ browser, baseURL }) => {
+  const { context, page } = await boot(browser, baseURL, DESKTOP);
+  await gameOver(page);
+  await openSettings(page);
+  await backToMenu(page);
+  await expectGameOver(page);
+  await context.close();
+});
+
+test('touch BACK from Settings returns to the game-over screen', async ({ browser, baseURL }) => {
+  const { context, page } = await boot(browser, baseURL, TOUCH);
+  await gameOver(page);
+  await openSettings(page);
+  await tapBack(page, 41);
+  await inScene(page, 'MainMenuScene');
+  await page.waitForTimeout(500);
+  await expectGameOver(page);
+  await context.close();
+});
+
+test('a Settings resize restart keeps the game-over data', async ({ browser, baseURL }) => {
+  const { context, page } = await boot(browser, baseURL, TOUCH);
+  await gameOver(page);
+  await openSettings(page);
+  await page.setViewportSize({ width: 844, height: 334 });
+  await page.waitForTimeout(900);
+  await backToMenu(page);
+  await expectGameOver(page);
+  await context.close();
+});
+
+test('from the idle menu Settings still returns to START', async ({ browser, baseURL }) => {
+  const { context, page } = await boot(browser, baseURL, DESKTOP);
+  await page.evaluate(() => window.__arena.control.startScene('MainMenuScene', {}));
+  await inScene(page, 'MainMenuScene');
+  await page.waitForTimeout(500);
+  await openSettings(page);
+  await backToMenu(page);
+  const t = await texts(page);
+  expect(t).toContain('START');
+  expect(t).not.toContain('RETRY');
   await context.close();
 });
