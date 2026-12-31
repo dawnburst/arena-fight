@@ -547,7 +547,7 @@ Defined in `src/catalog.js`. Each item has `id`, `name`, `tier`, `price`, `descr
 | ID | Name | Tier | Price | Fire |
 |---|---|---|---|---|
 | `pistol` | Pistol | common | **0** (default) | 455ms, `[0]` |
-| `burst` | Burst | common | 700 | burst: 3 shots, 100ms apart, 600ms cooldown |
+| `burst` | Burst | common | 700 | burst: 3 shots, 100ms apart, 600ms cooldown; fire-rate mods speed only the cooldown |
 | `shotgun` | Shotgun | uncommon | 1600 | 800ms, 6 pellets in ±12° (`[-12,-7.2,-2.4,2.4,7.2,12]`), lifetime 350ms |
 | `spread` | Spread | uncommon | 1800 | 510ms, `[-25,0,25]` |
 | `rapid` | Rapid | rare | 3200 | 130ms, `[0]` |
