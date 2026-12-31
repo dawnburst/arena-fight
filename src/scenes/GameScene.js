@@ -2376,7 +2376,7 @@ export default class GameScene extends Phaser.Scene {
 
   // Cross-fades the dark "hell arena" overlay in over the player's selected
   // background when a boss wave begins. The base background (this.bgImage) stays
-  // underneath, so reverting is just fading this overlay back out. Idempotent and
+  // underneath (hidden once the overlay is opaque, AF-0291), so reverting is just fading this overlay back out. Idempotent and
   // re-entrant: entering while already active simply keeps the overlay shown.
   enterBossBackground() {
     this.bossBackgroundActive = true;
@@ -2390,13 +2390,26 @@ export default class GameScene extends Phaser.Scene {
     this.tweens.killTweensOf(this.bossBgImage);
     if (isLowQuality()) {
       this.bossBgImage.setAlpha(1); // no full-screen cross-fade
+      this.bgImage?.setVisible(false); // fully covered: skip the wasted draw (AF-0291)
       return;
     }
+    if (this.bossBgImage.alpha >= 1) {
+      this.bgImage?.setVisible(false);
+      return;
+    }
+    // The base stays drawn until the overlay is opaque, never before.
+    this.bgImage?.setVisible(true);
+    const overlay = this.bossBgImage;
     this.tweens.add({
-      targets: this.bossBgImage,
+      targets: overlay,
       alpha: 1,
       duration: CFG.boss.transitionMs,
       ease: 'Sine.easeInOut',
+      onComplete: () => {
+        if (this.bossBgImage === overlay && this.bossBackgroundActive) {
+          this.bgImage?.setVisible(false);
+        }
+      },
     });
   }
 
@@ -2419,6 +2432,8 @@ export default class GameScene extends Phaser.Scene {
   exitBossBackground(immediate = false) {
     this.bossBackgroundActive = false;
     this.hidePlayerRim();
+    // Show the base before the overlay fades or goes, so no frame shows neither.
+    this.bgImage?.setVisible(true);
     if (!this.bossBgImage) return;
     this.tweens.killTweensOf(this.bossBgImage);
     if (immediate || isLowQuality()) {
