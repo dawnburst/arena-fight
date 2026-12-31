@@ -10,6 +10,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0283 | bug | Two boss powers cast on the same frame overwrite boss.actionEvent; a phase change cancels only the second | rejected | 15 | — | — | — |
+| AF-0282 | bug | Gravity well pulls from anywhere, but its ring shows 150 px | rejected | 16 | — | — | — |
 | AF-0281 | bug | Late audio unlock binds the music scheduler to the shut-down IntroScene | rejected | 18 | — | — | — |
 | AF-0280 | bug | Music falls silent after a focused pause longer than the time left in the track | rejected | 17 | — | — | — |
 | AF-0279 | bug | Hidden desktop tab drains shield, gift-buff and combo deadlines | rejected | 17 | — | — | — |
