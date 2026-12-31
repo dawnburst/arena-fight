@@ -5842,9 +5842,13 @@ export default class GameScene extends Phaser.Scene {
     const star = this.add.polygon(x, y, points, CFG.shieldBonus.color);
     star.setStrokeStyle(2, 0xffffff, 0.8);
     this.physics.add.existing(star);
-    // setCircle already centres the circular body on the star; an extra negative
-    // offset here would push the hitbox off the visible shape (uncollectable).
-    star.body.setCircle(CFG.shieldBonus.outerRadius);
+    // The points are centred on 0,0 and Phaser draws a polygon at points minus
+    // displayOrigin, so a zero origin keeps the art, the rotate/scale pivot and the
+    // body all on x,y. Body position is pos + scale * (offset - displayOrigin), so
+    // the circle needs offset -R to be centred on the star (AF-0249).
+    const R = CFG.shieldBonus.outerRadius;
+    star.setDisplayOrigin(0, 0);
+    star.body.setCircle(R, -R, -R);
     star.body.setImmovable(true);
 
     star.pulseTween = this.tweens.add({
