@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0346 | ux | Burst's text hides that fire-rate mods only speed its cooldown | approved | 21 | auto | P3 | — |
 | AF-0345 | bug | Game-over "Time" counts time spent paused | approved | 19 | auto | P3 | — |
 | AF-0344 | bug | Boss-kill slow-mo drains floor-coin life at full speed | rejected | 15 | — | — | — |
 | AF-0343 | ux | Gift mod ends with no warning or message | rejected | 17 | — | — | — |
