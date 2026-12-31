@@ -459,7 +459,8 @@ export const ENEMY_BESTIARY = [
     galleryScale: 0.27,
     detailScale: 0.78,
     firstWave: 'Wave 70',
-    movement: 'Tracks you from the top as a storm-armored cyclone body with four weak points.',
+    movement:
+      'Tracks you from the top as a storm-armored cyclone body with three weak points, four in the last phase.',
     power:
       'Layers spiral shot patterns, aimed cyan volleys, a telegraphed charge, and a final-phase nova behind a regenerating shield.',
     counter:
@@ -506,7 +507,7 @@ export const ENEMY_BESTIARY = [
     detailScale: 0.78,
     firstWave: 'Wave 100',
     movement:
-      'Tracks you from the top as the final boss, chaining every major boss attack behind four orbiting weak points.',
+      'Tracks you from the top as the final boss, chaining every major boss attack behind three orbiting weak points, four from phase 2.',
     power:
       'Combines radial storms, spirals, aimed lance volleys, charges, summons, nova blasts, and shield slams in its final phase.',
     counter:
