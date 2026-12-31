@@ -10,6 +10,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0298 | bug | Gift and shield pickups can be left outside the arena after the canvas narrows | rejected | — | — | — | — |
+| AF-0297 | bug | Normal enemies can spawn ~48 px from a player standing at a wall | rejected | — | — | — | — |
 | AF-0296 | ux | Bomber windup shows no blast-radius telegraph | rejected | 16 | — | — | — |
 | AF-0295 | tech | Harness: record the run's coins in the bot result | approved | 20 | auto | P3 | — |
 | AF-0294 | tech | Harness: label the boss entrance `intro`, not `phaseChange`, in the damage timeline | approved | 19 | auto | P3 | — |
