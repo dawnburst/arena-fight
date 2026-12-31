@@ -10,6 +10,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0276 | ux | Main menu cursor resets to the first item after a resize or a submenu return | rejected | 16 | — | — | — |
+| AF-0275 | bug | BACK from Monsters or Settings drops the game-over screen; badge reveal replays on every return | approved | 18 | auto | P3 | — |
 | AF-0274 | ux | One-run "NEW: <ENEMY>" tag the first time a type appears | rejected | 13 | — | — | — |
 | AF-0273 | feel | Persistent last-heart warning (pip pulse, edge tint) | rejected | 19 | — | — | — |
 | AF-0272 | ux | Touch DASH button dims while the dash is cooling down | approved | 21 | auto | P2 | — |
