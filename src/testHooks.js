@@ -344,6 +344,58 @@ function makeControl(game) {
       }
       return true;
     },
+    // AF-0285 tween-leak staging: `n` parked enemy shots / big coins, either on
+    // the player (a hit / a collect) or far away, with a short life so they
+    // expire or time out through the real update paths.
+    spawnLeakShots(n, { lifetimeMs = 60000, atPlayer = false } = {}) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      const px = gs.player.sprite.x;
+      const py = gs.player.sprite.y;
+      for (let i = 0; i < n; i++) {
+        const x = atPlayer ? px : 60 + (i % 10) * 20;
+        const y = atPlayer ? py : 60 + Math.floor(i / 10) * 20;
+        const at = { x, y, type: 'probe' };
+        gs.fireEnemyShot(at, 0, 0, gs.time.now, 6, 0xff0000, 0xffffff, 0, lifetimeMs, 0);
+      }
+      return true;
+    },
+    spawnLeakCoins(n, { lifeMs = null, atPlayer = false } = {}) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      const px = gs.player.sprite.x;
+      const py = gs.player.sprite.y;
+      for (let i = 0; i < n; i++) {
+        gs.spawnBigCoin(atPlayer ? px : 700 - i * 20, atPlayer ? py : 80, 5);
+        if (lifeMs != null) gs.coins.getChildren().at(-1).lifeMs = lifeMs;
+      }
+      return true;
+    },
+    clearBossShots() {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.clearBossProjectiles(true);
+      return true;
+    },
+    // Read-only: the live tween count and how many tweens target a destroyed
+    // object (no scene or inactive).
+    tweenAudit() {
+      const gs = activeGameScene(game);
+      if (!gs) return null;
+      const all = gs.tweens.getTweens();
+      const dead = all.filter((t) => t.targets.some((o) => !o.scene || !o.active));
+      return {
+        total: all.length,
+        orphans: dead.length,
+        // Never-ending pulses on a destroyed target; a finite tween (a fading
+        // text) may still be draining when its text is destroyed, and ends itself.
+        infiniteOrphans: dead.filter((t) => t.isInfinite || t.data?.some((d) => d.repeat === -1))
+          .length,
+        kinds: dead.map((t) => t.targets.map((o) => o.type ?? o.constructor?.name).join('+')),
+        shots: gs.enemyProjectiles.countActive(true),
+        coins: gs.coins.countActive(true),
+      };
+    },
     fireProbeBullet() {
       const gs = activeGameScene(game);
       if (!gs) return false;
