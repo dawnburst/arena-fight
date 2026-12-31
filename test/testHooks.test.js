@@ -372,7 +372,7 @@ describe('AF-0225 renderer staging hooks', () => {
     const control = install(gs);
     control.spawnFoe('Tank', 0, 0);
     gs.createTank(); // a natural spawn is not listed
-    expect(control.foes()).toEqual([{ tint: 0xff0000, x: 1, y: 2, w: 3, h: 4 }]);
+    expect(control.foes()).toMatchObject([{ tint: 0xff0000, fill: false, x: 1, y: 2, w: 3, h: 4 }]);
     expect(list[0].clearTint).not.toHaveBeenCalled();
     control.foes({ clear: true });
     expect(list[0].clearTint).toHaveBeenCalledOnce();
