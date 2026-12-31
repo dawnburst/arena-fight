@@ -10,6 +10,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0331 | bug | Touch right thumb fires in the default/last direction without moving | rejected | 16 | — | — | — |
+| AF-0330 | ux | Touch move stick snaps to full speed past the deadzone | rejected | 15 | — | — | — |
 | AF-0329 | bug | Warden idle_s frame is ~45% smaller than its other frames | in-review | 21 | auto | P3 | #663 |
 | AF-0328 | art | Ninja skin walk and dash frames are 4 px shorter than idle | rejected | 13 | — | — | — |
 | AF-0327 | ux | Main menu ENTER badge stays on the play row while Enter activates the selected row | rejected | 15 | — | — | — |
