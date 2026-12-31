@@ -441,3 +441,68 @@ describe('AF-0230 step counter', () => {
     expect(window.__arena.steps).toBe(2);
   });
 });
+
+describe('AF-0285 tween-leak staging hooks', () => {
+  beforeEach(() => window.history.replaceState({}, '', '/?e2e=1'));
+  afterEach(() => {
+    window.__arena = undefined;
+    window.history.replaceState({}, '', '/');
+  });
+
+  const install = (gs) => {
+    installTestHooks({ scene: { getScenes: () => [], getScene: () => gs } });
+    return window.__arena.control;
+  };
+
+  it('report false (or null) without a GameScene', () => {
+    const control = install(null);
+    expect(control.spawnLeakShots(1)).toBe(false);
+    expect(control.spawnLeakCoins(1)).toBe(false);
+    expect(control.clearBossShots()).toBe(false);
+    expect(control.tweenAudit()).toBeNull();
+  });
+
+  it('stages shots and coins, and audits destroyed-target tweens', () => {
+    const coin = {};
+    const live = { scene: {}, active: true };
+    const deadShot = { scene: null, active: false, sourceType: 'probe' };
+    const deadCoin = { scene: {}, active: false, value: 5 };
+    const deadOther = { scene: null, active: false };
+    const pulse = (...targets) => ({ targets, isInfinite: true, data: [] });
+    const gs = {
+      scene: { isActive: () => true },
+      time: { now: 5 },
+      player: { sprite: { x: 100, y: 200 } },
+      fireEnemyShot: vi.fn(),
+      spawnBigCoin: vi.fn(),
+      clearBossProjectiles: vi.fn(),
+      coins: { getChildren: () => [coin], countActive: () => 2 },
+      enemyProjectiles: { countActive: () => 3 },
+      tweens: {
+        getTweens: () => [
+          pulse(live),
+          pulse(deadShot),
+          pulse(deadCoin),
+          { targets: [deadOther], data: [{ repeat: 0 }] },
+        ],
+      },
+    };
+    const control = install(gs);
+    expect(control.spawnLeakShots(2, { atPlayer: true })).toBe(true);
+    expect(gs.fireEnemyShot).toHaveBeenCalledTimes(2);
+    expect(gs.fireEnemyShot.mock.calls[0][0]).toMatchObject({ x: 100, y: 200 });
+    expect(control.spawnLeakCoins(2, { lifeMs: 50 })).toBe(true);
+    expect(gs.spawnBigCoin).toHaveBeenCalledTimes(2);
+    expect(coin.lifeMs).toBe(50);
+    expect(control.clearBossShots()).toBe(true);
+    expect(gs.clearBossProjectiles).toHaveBeenCalledWith(true);
+    expect(control.tweenAudit()).toEqual({
+      total: 4,
+      orphans: 3,
+      infiniteOrphans: 2,
+      kinds: ['shot', 'coin', 'Object'],
+      shots: 3,
+      coins: 2,
+    });
+  });
+});
