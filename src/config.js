@@ -86,6 +86,10 @@ export const CFG = {
       heldDiscAlpha: 0.9,
       heldRimColor: 0xffffff,
       heldLabelColor: '#06140a',
+      // DASH only, while the dash cools down (AF-0272). Label stays >= 0.5.
+      coolingDiscAlpha: 0.3,
+      coolingRimAlpha: 0.45,
+      coolingLabelAlpha: 0.6,
     },
   },
   // Top-left HUD HP indicator. HP is rendered as discrete pips (one per max HP)
