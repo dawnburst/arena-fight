@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0350 | bug | Fire stays on after a mouse button is released while the window is unfocused | rejected | 16 | — | — | — |
 | AF-0349 | ux | Blank page until the JS bundle arrives; a 404 on the main JS is blank forever | rejected | 18 | — | — | — |
 | AF-0348 | bug | A thrown exception in a game step stops the loop for good | rejected | 13 | — | — | — |
 | AF-0347 | bug | A stalled download leaves LOADING at a fixed percentage forever | rejected | 16 | — | — | — |
