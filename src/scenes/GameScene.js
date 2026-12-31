@@ -993,6 +993,9 @@ export default class GameScene extends Phaser.Scene {
   createEnemyAnimations() {
     for (const [id, sprite] of Object.entries(ENEMY_SPRITES)) {
       if (isBossSpriteId(id)) continue; // boss idle_s is a static frame, loaded late
+      // AF-0321: a sheet that failed to download has no texture; an animation made
+      // from it would be frameless and make play() throw.
+      if (!this.textures.exists(sprite.key)) continue;
       if (!this.anims.exists(sprite.key)) {
         this.anims.create({
           key: sprite.key,
@@ -2188,7 +2191,8 @@ export default class GameScene extends Phaser.Scene {
     enemy.setScale(scale);
     enemy.setDepth(4);
     if (tint) enemy.setTint(tint);
-    enemy.play(spriteDef.key);
+    // AF-0321: with a missing sheet the sprite keeps Phaser's placeholder texture.
+    if (this.anims.get(spriteDef.key)?.frames.length > 0) enemy.play(spriteDef.key);
     return enemy;
   }
 
