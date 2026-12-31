@@ -328,6 +328,45 @@ function makeControl(game) {
       );
       return true;
     },
+    // AF-0249: spawns the gold-star pickup, freezes its tweens, parks it at
+    // x,y with the given angle (deg) and scale. Reads the drawn centre (the
+    // rendered path centroid, polygon points minus displayOrigin, transformed
+    // like Phaser's renderer does) next to the real Arcade body centre.
+    probeShieldStar(x, y, angle = 0, scale = 1) {
+      const gs = activeGameScene(game);
+      if (!gs) return null;
+      gs.despawnShieldBonus();
+      gs.spawnShieldBonus();
+      const star = gs.shieldPickup;
+      if (!star) return null;
+      star.pulseTween?.stop();
+      star.rotateTween?.stop();
+      star.setPosition(x, y).setAngle(angle).setScale(scale);
+      star.body.reset(x, y);
+      star.body.updateFromGameObject();
+      const pts = star.geom.points;
+      let cx = 0;
+      let cy = 0;
+      for (const p of pts) {
+        cx += p.x;
+        cy += p.y;
+      }
+      cx = (cx / pts.length - star.displayOriginX) * star.scaleX;
+      cy = (cy / pts.length - star.displayOriginY) * star.scaleY;
+      const r = star.rotation;
+      const bounds = star.getBounds();
+      return {
+        posX: star.x,
+        posY: star.y,
+        bodyX: star.body.center.x,
+        bodyY: star.body.center.y,
+        bodyR: star.body.halfWidth,
+        drawnX: star.x + cx * Math.cos(r) - cy * Math.sin(r),
+        drawnY: star.y + cx * Math.sin(r) + cy * Math.cos(r),
+        boundsX: bounds.centerX,
+        boundsY: bounds.centerY,
+      };
+    },
     clearProbeShots() {
       const gs = activeGameScene(game);
       if (!gs) return false;
