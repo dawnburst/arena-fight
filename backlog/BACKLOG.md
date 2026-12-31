@@ -10,8 +10,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
-| AF-0335 | docs | CODEBASE.md says deploy runs on push to main; it is manual | in-review | 21 | auto | P3 | — |
-| AF-0334 | docs | README says `+` / `-` adjust volume; they adjust only music | in-review | 20 | auto | P3 | — |
+| AF-0335 | docs | CODEBASE.md says deploy runs on push to main; it is manual | done | 21 | auto | P3 | #668 |
+| AF-0334 | docs | README says `+` / `-` adjust volume; they adjust only music | done | 20 | auto | P3 | #668 |
 | AF-0333 | bug | Overlord homing missile body is a 7 px circle on a 48x20 rocket | rejected | 15 | — | — | — |
 | AF-0332 | bug | Sniper laser registers hits 6-12 px beyond the enemy art | rejected | 15 | — | — | — |
 | AF-0331 | bug | Touch right thumb fires in the default/last direction without moving | rejected | 16 | — | — | — |
