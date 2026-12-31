@@ -3,7 +3,8 @@ import { assetPath } from './assetPath.js';
 export const ENEMY_SPRITES = {
   warden: {
     key: 'boss-warden-idle-s',
-    path: assetPath('assets/enemies/boss/warden/warden_idle_s.png'),
+    // warden_idle_s.png is a squat 158x118 pose; walk_s_1 is the full-size standing south frame (AF-0329).
+    path: assetPath('assets/enemies/boss/warden/warden_walk_s_1.png'),
     frameWidth: 256,
     frameHeight: 256,
     frames: 1,
