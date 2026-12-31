@@ -10,6 +10,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0287 | bug | Settings EFFECTS row ignores ?reduceEffects= while the QUALITY row shows URL: | rejected | 17 | — | — | — |
+| AF-0286 | bug | Save.setLoadout drops unknown nested loadout fields on write-back | approved | 21 | auto | P3 | — |
 | AF-0285 | tech | Infinite fireball and big-coin pulse tweens are never stopped when the object is destroyed | rejected | 17 | — | — | — |
 | AF-0284 | bug | Plasma explosion ring is drawn larger than the area it damages | rejected | 17 | — | — | — |
 | AF-0283 | bug | Two boss powers cast on the same frame overwrite boss.actionEvent; a phase change cancels only the second | rejected | 15 | — | — | — |
