@@ -5761,15 +5761,17 @@ export default class GameScene extends Phaser.Scene {
     this.refreshPauseMenu();
   }
 
+  // A quit has no summary: explicit data, because a bare scene.start keeps the
+  // menu's previous game-over data (AF-0277).
   exitToMainMenu() {
-    this.leaveRun('MainMenuScene');
+    this.leaveRun('MainMenuScene', { gameOver: false });
   }
 
   // Shared, once-only exit for RESTART RUN and QUIT TO MENU (pause buttons can
   // fire twice in a frame via pointer + keyboard). Records the run like death
   // does (stats + achievements); the coins are already in the wallet. A
   // tutorial or demo is not a real run and writes nothing.
-  leaveRun(nextSceneKey) {
+  leaveRun(nextSceneKey, data) {
     if (this.leaving || this.gameOver) return;
     this.leaving = true;
     this.cancelSlowMo();
@@ -5781,7 +5783,9 @@ export default class GameScene extends Phaser.Scene {
     this.time.paused = false;
     this.tweens.resumeAll();
     if (!this.tutorial && !this.demo) this.finalizeRun();
-    this.scene.start(nextSceneKey);
+    // No data at all (RESTART RUN) stays a bare start, which keeps the start wave.
+    if (data === undefined) this.scene.start(nextSceneKey);
+    else this.scene.start(nextSceneKey, data);
   }
 
   scheduleNextShieldBonus() {

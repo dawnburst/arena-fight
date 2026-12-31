@@ -91,4 +91,19 @@ test.describe('quit to menu after a death', () => {
     );
     expect((await game.state()).wave).toBe(4);
   });
+
+  test('a real quit records the run once and adds no coins twice', async ({ game }) => {
+    test.setTimeout(60_000);
+    await game.page.evaluate(() => {
+      window.__arena.control.startRun({ startWave: 1 });
+    });
+    await game.waitForScene('GameScene');
+    await game.page.evaluate(() => window.__arena.control.addCoins(25));
+    const before = await game.save();
+    await quitFromPause(game);
+    await expectPlainMenu(game);
+    const after = await game.save();
+    expect(after.stats.runsPlayed).toBe((before.stats.runsPlayed || 0) + 1);
+    expect(after.wallet).toBe(before.wallet);
+  });
 });
