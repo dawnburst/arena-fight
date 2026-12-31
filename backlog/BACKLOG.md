@@ -10,6 +10,9 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0305 | ux | Desktop mouse-only players have no BACK button in Store, Settings, Achievements, Monsters | rejected | 16 | — | — | — |
+| AF-0304 | ux | Loadout ignores the mouse on desktop | approved | 20 | auto | P3 | — |
+| AF-0303 | bug | Settings background cards only respond around their top-left corner | approved | 23 | auto | P2 | — |
 | AF-0302 | ux | Healer heal signal is a faint green flash | rejected | 15 | — | — | — |
 | AF-0301 | ux | Hostile projectiles are yellow/orange discs like coins | rejected | 13 | — | — | — |
 | AF-0300 | tech | Remove two unread CFG keys and the local `plan_docs` pointers in CODEBASE.md | rejected | 17 | — | — | — |
