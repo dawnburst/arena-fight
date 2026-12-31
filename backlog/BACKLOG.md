@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0296 | ux | Bomber windup shows no blast-radius telegraph | rejected | 16 | — | — | — |
 | AF-0295 | tech | Harness: record the run's coins in the bot result | approved | 20 | auto | P3 | — |
 | AF-0294 | tech | Harness: label the boss entrance `intro`, not `phaseChange`, in the damage timeline | approved | 19 | auto | P3 | — |
 | AF-0293 | balance | Wave-20 boss plateau: about 3 runs of grind before a kit that passes it | rejected | 15 | — | — | — |
