@@ -175,8 +175,10 @@ natural thumb spots (bottom corners) and, with the buttons and MENU rect, are th
 `isOccluded` keeps pickups out of. A button tap never starts a stick and a stick drag over a
 button presses nothing. Plus dash, pause, and
 a weapon-switch (SW) button that shows only with a two-weapon loadout. Their faces come from
-`CFG.touch.button` via `buttonStyle(held)` (AF-0219): a dark disc, bright rim and white label
-at rest, a bright green disc with a dark label while held. The game is landscape-only there — a "rotate your device"
+`CFG.touch.button` via `buttonStyle(held, cooling)` (AF-0219): a dark disc, bright rim and white label
+at rest, a bright green disc with a dark label while held. DASH only (AF-0272): while
+`now < player.dashReadyAt` (`GameScene` calls `touch.setDashCooling` each update) the disc, rim and label
+are dimmed (`CFG.touch.button.cooling*`, label alpha >= 0.5); cooling wins over held. The game is landscape-only there — a "rotate your device"
 overlay shows and the game loop sleeps while held in portrait. Desktop/web is
 unchanged. Touch mode is auto-detected (`pointer: coarse`) and overridable in
 `SettingsScene` (Auto / On / Off, persisted as `Save.settings.touchControls`);
