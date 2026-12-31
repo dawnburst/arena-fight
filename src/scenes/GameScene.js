@@ -5647,6 +5647,10 @@ export default class GameScene extends Phaser.Scene {
     if (this.tempMod) this.tempModEndsAt += d;
     // Only maybeDecayCombo reads lastKillAt, so the combo window freezes too (AF-0080).
     this.lastKillAt += d;
+    // AF-0345: the game-over "Time" is active play, so the frozen span (pause menu,
+    // touch auto-pause, cheat prompt) is not part of the run. Demo and tutorial
+    // never set startTime and have no summary.
+    if (this.runStats && !this.demo && !this.tutorial) this.runStats.startTime += d;
   }
 
   // Restart the run from the pause menu. The physics world and time Clock are
