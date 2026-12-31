@@ -416,7 +416,9 @@ Art checks (crawler + rendered sessions), also without vision tokens:
   requests, or an image answered with HTML (`vite preview`'s fallback).
 
 The desktop crawl also renders `shots/sprites.png`: every skin walking in the 8
-directions plus a dash, for the ideator to inspect (wrong facing, clipped art).
+directions plus a "north idle" cell and a "dash north (end)" cell (taken once the
+dash is over, opaque, with no floating text in any cell), for the ideator to
+inspect (wrong facing, clipped art).
 
 ### 5.6 Baselines and smoke gate
 
