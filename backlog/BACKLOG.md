@@ -13,7 +13,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0288 | bug | macOS: Cmd plus a game key leaves movement stuck (lost keyup) | approved | 18 | auto | P3 | — |
 | AF-0287 | bug | Settings EFFECTS row ignores ?reduceEffects= while the QUALITY row shows URL: | rejected | 17 | — | — | — |
 | AF-0286 | bug | Save.setLoadout drops unknown nested loadout fields on write-back | approved | 21 | auto | P3 | — |
-| AF-0285 | tech | Infinite fireball and big-coin pulse tweens are never stopped when the object is destroyed | rejected | 17 | — | — | — |
+| AF-0285 | tech | Infinite fireball and big-coin pulse tweens are never stopped when the object is destroyed | approved | 19 | auto | P3 | — |
 | AF-0284 | bug | Plasma explosion ring is drawn larger than the area it damages | rejected | 17 | — | — | — |
 | AF-0283 | bug | Two boss powers cast on the same frame overwrite boss.actionEvent; a phase change cancels only the second | rejected | 15 | — | — | — |
 | AF-0282 | bug | Gravity well pulls from anywhere, but its ring shows 150 px | rejected | 16 | — | — | — |
