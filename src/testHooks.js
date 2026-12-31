@@ -1004,6 +1004,27 @@ export function installTestHooks(game) {
         menu: box(gs.menuButton?.zone ?? gs.menuButton),
       };
     },
+    // AF-0267: read-only boss physics body in world space (null without a boss).
+    bossBodyInfo() {
+      const gs = activeGameScene(game);
+      const b = gs?.boss;
+      if (!b?.active || !b.body) return null;
+      return {
+        radius: b.body.width / 2,
+        cx: b.body.center.x,
+        cy: b.body.center.y,
+        x: b.x,
+        y: b.y,
+        scale: b.scaleX,
+        alpha: b.alpha,
+        hasSpriteArt: b.hasSpriteArt,
+        step: window.__arena.steps,
+      };
+    },
+    // AF-0267: whether a texture is loaded (read-only).
+    textureLoaded(key) {
+      return game.textures.exists(key);
+    },
     // AF-0173: read-only boss bar geometry (null while the bar is hidden).
     bossBarInfo() {
       const gs = activeGameScene(game);
