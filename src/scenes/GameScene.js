@@ -2603,8 +2603,11 @@ export default class GameScene extends Phaser.Scene {
     this.boss = boss;
     this.showBossBar(boss);
 
-    // Physics-safe entrance: scale + alpha in (position stays put).
+    // Entrance: scale + alpha in (position stays put). The scale is visual only:
+    // Arcade multiplies a body by its game object's scale, so the body circle is
+    // re-sized each tween update to stay at the rest radius, centred on the boss.
     boss.setScale(boss.baseScale * 1.5);
+    this.holdBossBodyAtRest(boss);
     boss.setAlpha(0.2);
     boss.core.setAlpha(0.2);
     this.tweens.add({
@@ -2618,9 +2621,27 @@ export default class GameScene extends Phaser.Scene {
       scale: boss.baseScale,
       duration: cfg.introMs,
       ease: 'Back.out',
+      onUpdate: () => this.holdBossBodyAtRest(boss),
+      onComplete: () => this.holdBossBodyAtRest(boss),
     });
 
     return boss;
+  }
+
+  // AF-0267: keeps the boss contact circle at the rest radius and centred on the
+  // boss while its scale differs from `baseScale` (the entrance tween). The body
+  // size is radius * scale, so the local radius shrinks by baseScale / scale; the
+  // circle centre (geom.offset + geom.radius) never moves, so it stays on x, y.
+  holdBossBodyAtRest(boss) {
+    if (!boss.body) return;
+    const geom = bossBodyGeometry(CFG.boss, boss.hasSpriteArt);
+    const k = boss.scaleX > 0 ? boss.baseScale / boss.scaleX : 1;
+    // The tiny bias keeps float error from dropping Arcade's floor(width / 2) a
+    // whole pixel below the rest radius (and the centre a pixel off); at rest k
+    // is 1 and the body is exactly bossBodyGeometry.
+    const radius = k === 1 ? geom.radius : geom.radius * k * (1 + 1e-6);
+    const offset = geom.offset + geom.radius - radius;
+    boss.body.setCircle(radius, offset, offset);
   }
 
   // Stagger each power's first/next cast so the boss doesn't unload everything
