@@ -10,6 +10,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0337 | ux | Plasma bullet has no outline (2:1 on grass) | rejected | 17 | — | — | — |
+| AF-0336 | ux | Sniper aim line vanishes on the grass backgrounds under deuteranopia | approved | 21 | auto | P3 | — |
 | AF-0335 | docs | CODEBASE.md says deploy runs on push to main; it is manual | done | 21 | auto | P3 | #668 |
 | AF-0334 | docs | README says `+` / `-` adjust volume; they adjust only music | done | 20 | auto | P3 | #668 |
 | AF-0333 | bug | Overlord homing missile body is a 7 px circle on a 48x20 rocket | rejected | 15 | — | — | — |
