@@ -44,6 +44,7 @@ import {
 import { buildRuntimeStats, getWeapon, MODS, WEAPONS } from '../catalog.js';
 import { coinChain, comboSfxPlan } from '../comboFx.js';
 import { CFG } from '../config.js';
+import { DECOY_TYPE, MISSILE_TYPE } from '../deathCause.js';
 import { BOSS_SPRITES, ENEMY_SPRITES, RUNE_PROWLER_SPRITES } from '../enemies.js';
 import { ENEMY_BODY_CENTER, enemyBodyOffsetX } from '../enemyBodyCenter.js';
 import { cameraFlash, cameraShake, reducedEffects, slowMoAllowed } from '../fx.js';
@@ -3246,7 +3247,7 @@ export default class GameScene extends Phaser.Scene {
     const sourceRadius = p.radius / RUNE_PROWLER_SCALE;
     decoy.body.setCircle(sourceRadius);
     decoy.body.setOffset(128 - sourceRadius, 128 - sourceRadius);
-    decoy.type = 'decoy';
+    decoy.type = DECOY_TYPE;
     decoy.hp = 1;
     decoy.maxHp = 1;
     decoy.speed = 70;
@@ -3313,7 +3314,7 @@ export default class GameScene extends Phaser.Scene {
     this.enemies.add(missile);
     missile.body.setCircle(p.radius);
     missile.body.setOffset(missile.width / 2 - p.radius, missile.height / 2 - p.radius);
-    missile.type = 'missile';
+    missile.type = MISSILE_TYPE;
     missile.hp = 1;
     missile.maxHp = 1;
     missile.angle2 = angle;
