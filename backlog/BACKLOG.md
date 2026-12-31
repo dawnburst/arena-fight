@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0321 | bug | A failed enemy sprite-sheet download soft-locks the wave | approved | 19 | auto | P3 | — |
 | AF-0320 | ux | Some Settings rows play no confirm sound while sibling rows do | rejected | 17 | — | — | — |
 | AF-0319 | ux | Splash kills stack one death sound per enemy in the same frame | rejected | 15 | — | — | — |
 | AF-0318 | ux | Seven of ten weapons make no fire sound | needs-owner | 19 | owner | P2 | — |
