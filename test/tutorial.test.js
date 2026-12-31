@@ -22,6 +22,12 @@ describe('TUTORIAL_SCRIPT', () => {
     const dash = TUTORIAL_SCRIPT.find((s) => s.id === 'dash');
     expect(dash.body).toContain('On touch');
   });
+
+  it('gift step describes the gift as pink, not green', () => {
+    const gift = TUTORIAL_SCRIPT.find((s) => s.id === 'gift');
+    expect(`${gift.title} ${gift.body} ${gift.task}`.toLowerCase()).not.toContain('green');
+    expect(`${gift.title} ${gift.body} ${gift.task}`.toLowerCase()).toContain('pink');
+  });
 });
 
 describe('TutorialController', () => {
