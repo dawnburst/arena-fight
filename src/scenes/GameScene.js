@@ -4408,10 +4408,38 @@ export default class GameScene extends Phaser.Scene {
 
   // Brief hit flash, then settle to the enemy's persistent visual state.
   flashEnemyHit(enemy, frontBlocked = false) {
-    enemy.setTint(frontBlocked ? 0xb0bec5 : 0xffffff);
+    if (!frontBlocked) {
+      this.flashEnemyFill(enemy);
+      return;
+    }
+    enemy.setTint(0xb0bec5);
     if (enemy.hitSettleEvent) enemy.hitSettleEvent.remove(false);
-    enemy.hitSettleEvent = this.time.delayedCall(frontBlocked ? 90 : 80, () => {
+    enemy.hitSettleEvent = this.time.delayedCall(90, () => {
       enemy.hitSettleEvent = null;
+      this.applyDamageTint(enemy);
+    });
+  }
+
+  // AF-0339: light silhouette fill (CFG.hitFx.enemyFlash). Rate limited per enemy; a
+  // hit inside the flash or the interval does nothing, so it is never extended or
+  // restarted. Skipped in any windup (the windup tint is never overwritten), with
+  // reduce effects. No random numbers, no Quality check.
+  flashEnemyFill(enemy) {
+    const cfg = CFG.hitFx.enemyFlash;
+    const now = this.time.now;
+    if (reducedEffects()) return;
+    if (enemy.windupEndsAt > 0 || enemy.explodingAt > 0) return;
+    if (enemy.lastHitFlashAt !== undefined && now - enemy.lastHitFlashAt < cfg.minIntervalMs) {
+      return;
+    }
+    enemy.lastHitFlashAt = now;
+    enemy.setTintFill(cfg.color);
+    this.recordTestEvent('hitFlash', { enemy: enemy.type });
+    if (enemy.hitSettleEvent) enemy.hitSettleEvent.remove(false);
+    enemy.hitSettleEvent = this.time.delayedCall(cfg.durationMs, () => {
+      enemy.hitSettleEvent = null;
+      if (!enemy.active) return;
+      if (enemy.windupEndsAt > 0 || enemy.explodingAt > 0) return;
       this.applyDamageTint(enemy);
     });
   }
