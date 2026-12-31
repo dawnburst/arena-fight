@@ -799,6 +799,12 @@ export const CFG = {
   hitFx: {
     // One flash per fire event (not per pellet) at the bullet spawn point.
     muzzle: { max: 2, lifeMs: 50, color: 0xfff59d, radius: 7, alpha: 0.9 },
+    // AF-0339: a short light silhouette fill (setTintFill; a white multiply tint is
+    // the identity) on a non-lethal, non-boss hit. Per enemy: never within
+    // minIntervalMs of the last (<= 3 per second), a re-hit never extends it,
+    // skipped in any windup and with reduceEffects. The shielded front block keeps
+    // its own grey tint. Photosensitivity limits: durationMs <= 50, minIntervalMs >= 333.
+    enemyFlash: { color: 0xffffff, durationMs: 50, minIntervalMs: 340 },
     // Non-lethal hits on non-boss enemies.
     sparks: {
       maxSparks: 40, // hard pool cap
