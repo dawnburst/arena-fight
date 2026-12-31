@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0340 | ux | Damage tint barely shows on high-HP brown enemies | rejected | 17 | — | — | — |
 | AF-0339 | ux | Enemy hit flash is a no-op (white multiply tint) | approved | 20 | owner | P2 | — |
 | AF-0338 | ux | Firecaster and Bomber windup flashes barely change the sprite | approved | 19 | auto | P3 | — |
 | AF-0337 | ux | Plasma bullet has no outline (2:1 on grass) | rejected | 17 | — | — | — |
