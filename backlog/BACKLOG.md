@@ -79,8 +79,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0284 | bug | Plasma explosion ring is drawn larger than the area it damages | rejected | 17 | — | — | — |
 | AF-0283 | bug | Two boss powers cast on the same frame overwrite boss.actionEvent; a phase change cancels only the second | rejected | 15 | — | — | — |
 | AF-0282 | bug | Gravity well pulls from anywhere, but its ring shows 150 px | rejected | 16 | — | — | — |
-| AF-0281 | bug | Late audio unlock binds the music scheduler to the shut-down IntroScene | rejected | 18 | — | — | — |
-| AF-0280 | bug | Music falls silent after a focused pause longer than the time left in the track | in-review | 18 | auto | P3 | — |
+| AF-0281 | bug | Late audio unlock binds the music scheduler to the shut-down IntroScene | in-review | 19 | auto | P3 | — |
+| AF-0280 | bug | Music falls silent after a focused pause longer than the time left in the track | rejected | 17 | — | — | — |
 | AF-0279 | bug | Hidden desktop tab drains shield, gift-buff and combo deadlines | rejected | 17 | — | — | — |
 | AF-0278 | bug | Monsters cards: wrong first-appearance wave for five enemies; "four weak points" for two bosses | approved | 19 | auto | P3 | — |
 | AF-0277 | bug | Quitting to the menu after a death shows the previous death plate | approved | 20 | auto | P3 | — |
