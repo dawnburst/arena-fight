@@ -28,6 +28,14 @@ describe('TUTORIAL_SCRIPT', () => {
     expect(`${gift.title} ${gift.body} ${gift.task}`.toLowerCase()).not.toContain('green');
     expect(`${gift.title} ${gift.body} ${gift.task}`.toLowerCase()).toContain('pink');
   });
+
+  it('boss step does not claim weak points break the shield', () => {
+    const boss = TUTORIAL_SCRIPT.find((s) => s.id === 'boss');
+    const text = boss.body.replace(/\s+/g, ' ').toLowerCase();
+    expect(text).not.toContain('weak points to break the shield');
+    expect(text).toContain('directly');
+    expect(text).toContain('past the shield');
+  });
 });
 
 describe('TutorialController', () => {

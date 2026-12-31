@@ -77,7 +77,7 @@ export const TUTORIAL_SCRIPT = [
   {
     id: 'boss',
     title: 'BOSSES',
-    body: 'Every 10th wave is a boss with a shield and glowing\nweak points. Hit the weak points to break the shield,\nthen damage the core.',
+    body: 'Every 10th wave is a boss with a shield and glowing\nweak points. Weak-point hits hurt the boss directly and\nget past the shield. Body hits wear the shield down.',
     task: 'Got it!',
     success: "You're ready — good luck in the arena!",
     goal: { type: 'ack' },
