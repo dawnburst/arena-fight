@@ -565,8 +565,8 @@ function makeControl(game) {
       return true;
     },
     // `type` names a GameScene creator (e.g. 'Firecaster', 'Bomber'). `windup` holds its
-    // warning flash; `hurt` halves its hp so the damage tint shows.
-    spawnFoe(type, x, y, { windup = false, hurt = false } = {}) {
+    // warning flash; `hurt` halves its hp so the damage tint shows; `hp` sets its hp.
+    spawnFoe(type, x, y, { windup = false, hurt = false, hp = 0 } = {}) {
       const gs = activeGameScene(game);
       if (!gs) return false;
       const before = new Set(gs.enemies.getChildren());
@@ -578,6 +578,7 @@ function makeControl(game) {
         enemy.windupEndsAt = gs.time.now + 600_000; // firecaster
         if (type === 'Bomber') enemy.explodingAt = gs.time.now + 600_000;
       }
+      if (hp > 0) enemy.hp = enemy.maxHp = hp;
       if (hurt) {
         enemy.hp = enemy.maxHp / 2;
         gs.applyDamageTint(enemy);
@@ -598,7 +599,7 @@ function makeControl(game) {
           if (clear) e.clearTint();
           const b = e.getBounds();
           const body = e.body && { w: e.body.width, h: e.body.height, r: e.body.halfWidth };
-          return { tint, x: b.x, y: b.y, w: b.width, h: b.height, body };
+          return { tint, fill: e.tintFill === true, x: b.x, y: b.y, w: b.width, h: b.height, body };
         });
     },
     // AF-0226: kills the staged enemies through the real damage path and returns
