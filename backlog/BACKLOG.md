@@ -10,6 +10,10 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0274 | ux | One-run "NEW: <ENEMY>" tag the first time a type appears | rejected | 13 | — | — | — |
+| AF-0273 | feel | Persistent last-heart warning (pip pulse, edge tint) | rejected | 19 | — | — | — |
+| AF-0272 | ux | Touch DASH button dims while the dash is cooling down | approved | 21 | auto | P2 | — |
+| AF-0271 | feel | Combo text fades in the last 800 ms before the combo resets | approved | 20 | auto | P3 | — |
 | AF-0270 | ux | Fatal-hit cue is skipped on Low quality | rejected | 15 | — | — | — |
 | AF-0269 | bug | Pickup bodies pulse: shield star, gift box, big boss coin | rejected | 13 | — | — | — |
 | AF-0268 | bug | Enemy and boss shots pulse their damage hitbox (scale tween on the physics object) | rejected | 14 | — | — | — |
