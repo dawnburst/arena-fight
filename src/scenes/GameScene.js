@@ -3986,7 +3986,7 @@ export default class GameScene extends Phaser.Scene {
     fireball.expiresAt = time + lifetimeMs;
     fireball.damage = damage;
     fireball.sourceType = enemy.type;
-    this.tweens.add({
+    const pulse = this.tweens.add({
       targets: fireball,
       scale: { from: 0.9, to: 1.18 },
       alpha: { from: 0.95, to: 0.75 },
@@ -3994,6 +3994,10 @@ export default class GameScene extends Phaser.Scene {
       repeat: -1,
       duration: 180,
     });
+    // Phaser never removes an infinite tween whose target was destroyed (AF-0285).
+    // remove() on the kept handle (not killTweensOf) leaves other tweens of the
+    // object alone; destroys happen in update/physics, never inside TweenManager.step.
+    fireball.once('destroy', () => pulse.remove());
   }
 
   explodeEnemy(x, y, radius, damagesPlayer, source = null) {
@@ -4974,7 +4978,7 @@ export default class GameScene extends Phaser.Scene {
     this.coins.add(coin);
     coin.body.setCircle(r);
     coin.value = value;
-    this.tweens.add({
+    const pulse = this.tweens.add({
       targets: coin,
       scale: { from: 0.8, to: 1.15 },
       yoyo: true,
@@ -4982,6 +4986,7 @@ export default class GameScene extends Phaser.Scene {
       duration: 500,
       ease: 'Sine.inOut',
     });
+    coin.once('destroy', () => pulse.remove()); // AF-0285, as fireEnemyShot
   }
 
   onPlayerCoin(_playerSprite, coin) {
