@@ -380,12 +380,17 @@ export default class MainMenuScene extends Phaser.Scene {
     let detailsBottom = nextY;
 
     // Newly unlocked achievements: animate each badge popping grey → colour.
+    // AF-0275: the pop-in plays on the first render of this game-over screen
+    // only; every later render (submenu return, resize restart) draws them settled.
+    const animate = !data.revealShown;
+    data.revealShown = true;
     const unlocked = (data.newAchievements || []).filter((id) => TIER_BY_ID[id]);
     if (unlocked.length) {
       const block = this.revealUnlocks(unlocked, x, desktop ? Math.max(nextY, 356) : nextY, {
         scale,
         right,
         bottom: footerTop - 8,
+        animate,
       });
       contentRight = Math.max(contentRight, block.right);
       detailsBottom = block.bottom + 4;
@@ -400,7 +405,7 @@ export default class MainMenuScene extends Phaser.Scene {
   // End-of-run announcement: a celebratory headline + each newly earned badge
   // popping in and turning from grey to full colour (gray→color "earned" feel).
   // Returns the block's right and bottom edges.
-  revealUnlocks(ids, x, y, { scale, right, bottom }) {
+  revealUnlocks(ids, x, y, { scale, right, bottom, animate = true }) {
     const desktop = scale === 1;
     const points = ids.reduce((sum, id) => sum + (TIER_BY_ID[id]?.points || 0), 0);
     const first = TIER_BY_ID[ids[0]];
@@ -430,7 +435,8 @@ export default class MainMenuScene extends Phaser.Scene {
       const tier = TIER_BY_ID[id];
       const bx = x + layout.positions[i].x;
       const by = boxTop + layout.positions[i].y;
-      const badge = addBadge(this, bx, by, tier, { size, unlocked: false });
+      const badge = addBadge(this, bx, by, tier, { size, unlocked: !animate });
+      if (!animate) return;
       const tsx = badge.scaleX;
       const tsy = badge.scaleY;
       badge.setScale(0);
