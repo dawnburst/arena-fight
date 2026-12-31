@@ -10,6 +10,9 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0270 | ux | Fatal-hit cue is skipped on Low quality | rejected | 15 | — | — | — |
+| AF-0269 | bug | Pickup bodies pulse: shield star, gift box, big boss coin | rejected | 13 | — | — | — |
+| AF-0268 | bug | Enemy and boss shots pulse their damage hitbox (scale tween on the physics object) | rejected | 14 | — | — | — |
 | AF-0267 | bug | Boss entrance: contact hitbox is 1.5x while the boss fades in | approved | 20 | auto | P1 | — |
 | AF-0266 | balance | Boss hurts the player during the phase-change pause (shove and i-frames) | rejected | 12 | — | — | — |
 | AF-0265 | ux | Boss charge telegraph is a 3 px line over a ~160 px danger lane | rejected | 18 | — | — | — |
