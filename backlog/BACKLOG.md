@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0322 | bug | Simultaneous writes from two tabs can lose a run or coins | rejected | 13 | — | — | — |
 | AF-0321 | bug | A failed enemy sprite-sheet download soft-locks the wave | approved | 19 | auto | P3 | — |
 | AF-0320 | ux | Some Settings rows play no confirm sound while sibling rows do | rejected | 17 | — | — | — |
 | AF-0319 | ux | Splash kills stack one death sound per enemy in the same frame | rejected | 15 | — | — | — |
