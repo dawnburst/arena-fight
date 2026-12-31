@@ -10,6 +10,9 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0313 | ux | Eagle Eye "lifetime +25%" never applies to Boomerang | rejected | 17 | — | — | — |
+| AF-0312 | ux | Texts say weak-point hits break the boss shield; they bypass it | approved | 22 | auto | P3 | — |
+| AF-0311 | ux | Tutorial calls the gift "green"; the pickup is pink | approved | 22 | auto | P3 | — |
 | AF-0310 | bug | Intro auto-advance skips fullscreen and the landscape lock on touch | rejected | 14 | — | — | — |
 | AF-0309 | bug | Settings crashes on a non-string `settings.touchControls` | rejected | 15 | — | — | — |
 | AF-0308 | ux | Store rows are ~19 CSS px tall; a slightly low tap opens the next item's buy prompt | rejected | 15 | — | — | — |
