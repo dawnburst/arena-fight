@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0333 | bug | Overlord homing missile body is a 7 px circle on a 48x20 rocket | rejected | 15 | — | — | — |
 | AF-0332 | bug | Sniper laser registers hits 6-12 px beyond the enemy art | rejected | 15 | — | — | — |
 | AF-0331 | bug | Touch right thumb fires in the default/last direction without moving | rejected | 16 | — | — | — |
 | AF-0330 | ux | Touch move stick snaps to full speed past the deadzone | rejected | 15 | — | — | — |
