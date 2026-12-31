@@ -6,7 +6,10 @@ import { BASE_QUERY, expect, test, waitForHook, waitSteps } from './fixtures.js'
 // These read the pixels of the game canvas: hearts, a warning flash, a damage tint.
 
 const HEART = 0xff5252;
-const WARNING_TINTS = [0xfff176, 0xff7043]; // firecaster windup
+// Windup flashes alternate the untinted sprite and one dark tint (AF-0338).
+const UNTINTED = 0xffffff;
+const FIRECASTER_TINTS = [UNTINTED, CFG.firecaster.windupTint];
+const BOMBER_TINTS = [UNTINTED, CFG.bomber.windupTint];
 
 const channels = (color) => [(color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff];
 
@@ -89,6 +92,8 @@ test('full and lost hearts are red', async ({ page, errors }) => {
 async function expectTinted(page, allowed) {
   const [{ tint, x, y, w, h }] = await control(page, 'foes');
   expect(allowed).toContain(tint);
+  // The untinted half of a flash looks like the cleared sprite: nothing to compare.
+  if (tint === UNTINTED) return tint;
   const box = { x: Math.floor(x), y: Math.floor(y), w: Math.ceil(w), h: Math.ceil(h) };
   const tinted = await pixels(page, box);
   await control(page, 'foes', { clear: true });
@@ -109,18 +114,27 @@ async function expectTinted(page, allowed) {
     fit / changed,
     `${fit} of ${changed} changed pixels fit ${tint.toString(16)}`,
   ).toBeGreaterThan(0.5);
+  return tint;
 }
 
-// Two waits, so that both flash colours are usually checked: at the 30 fps cap
-// 200 ms after the spawn tends to freeze on yellow and 280 ms on orange. Either
-// colour must pass.
-for (const wait of [200, 280]) {
-  test(`a warning flash tints the enemy (${wait} ms)`, async ({ page, errors }) => {
+// Waits spread over a flash period (70 ms), so both states are usually seen.
+// Either state must pass; the tinted ones must also show in the pixels, and
+// across the waits at least one must be tinted.
+for (const [type, tints] of [
+  ['Firecaster', FIRECASTER_TINTS],
+  ['Bomber', BOMBER_TINTS],
+]) {
+  test(`a ${type} windup flash tints the enemy`, async ({ page, errors }) => {
     await startCanvasRun(page);
-    await control(page, 'spawnFoe', 'Firecaster', 400, 150, { windup: true });
-    await page.waitForTimeout(wait);
-    await freeze(page);
-    await expectTinted(page, WARNING_TINTS);
+    await control(page, 'spawnFoe', type, 400, 150, { windup: true });
+    const seen = new Set();
+    for (const wait of [200, 235, 270, 305]) {
+      await control(page, 'freeze', false);
+      await page.waitForTimeout(wait);
+      await freeze(page);
+      seen.add(await expectTinted(page, tints));
+    }
+    expect(seen.has(tints[1]), `dark tint never seen, saw ${[...seen]}`).toBe(true);
     expect(errors.messages).toEqual([]);
   });
 }
