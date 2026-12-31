@@ -9,9 +9,9 @@ Statuses: `proposed` → `approved` | `rejected` | `needs-owner` → `in-progres
 Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
+| AF-0344 | bug | Boss-kill slow-mo drains floor-coin life at full speed | rejected | 15 | — | — | — |
 |----|------|-------|--------|-------|-------|-----|----|
 | AF-0343 | ux | Gift mod ends with no warning or message | rejected | 17 | — | — | — |
-| AF-0344 | bug | Boss-kill slow-mo drains floor-coin life at full speed | rejected | 15 | — | — | — |
 | AF-0342 | ux | Shield ring shows neither hits left nor imminent expiry | rejected | 14 | — | — | — |
 | AF-0341 | ux | Boss-contact blink (400 ms) is shorter than its i-frames (700 ms) | rejected | 17 | — | — | — |
 | AF-0340 | ux | Damage tint barely shows on high-HP brown enemies | rejected | 17 | — | — | — |
