@@ -68,7 +68,11 @@ for (const renderer of ['canvas', 'webgl']) {
       await control(page, 'spawnFoe', 'Tank', 400, 260);
       const read = await hitAndRead(page);
       expect(read.fill).toBe(false);
-      expect(read.tint).not.toBe(FLASH.color);
+      // Nothing is drawn at all: the tint stays white (identity).
+      expect(read.tint).toBe(0xffffff);
+      expect(await control(page, 'drainEvents')).not.toContainEqual(
+        expect.objectContaining({ type: 'hitFlash' }),
+      );
     });
 
     test('the shielded front-block flash is unchanged', async ({ page }) => {
