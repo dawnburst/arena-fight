@@ -672,6 +672,10 @@ export const CFG = {
   },
   combo: {
     resetMs: 2500,
+    // HUD combo text fades over the last fadeMs before the reset, down to
+    // fadeMinAlpha at 0 ms (AF-0271, src/comboFx.js comboHudAlpha).
+    fadeMs: 800,
+    fadeMinAlpha: 0.4,
     maxMultiplier: 50, // hard ceiling on the streak; score keeps scaling up to this
     // Effects (kill-burst shards, per-kill coins) stop scaling past this combo so
     // they stay performant/balanced while the multiplier itself can climb to 50.

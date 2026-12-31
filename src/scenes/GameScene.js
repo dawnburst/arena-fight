@@ -42,7 +42,7 @@ import {
   showButtonFrame,
 } from '../buttonFrames.js';
 import { buildRuntimeStats, getWeapon, MODS, WEAPONS } from '../catalog.js';
-import { coinChain, comboSfxPlan } from '../comboFx.js';
+import { coinChain, comboHudAlpha, comboSfxPlan } from '../comboFx.js';
 import { CFG } from '../config.js';
 import { BOSS_SPRITES, ENEMY_SPRITES, RUNE_PROWLER_SPRITES } from '../enemies.js';
 import { ENEMY_BODY_CENTER, enemyBodyOffsetX } from '../enemyBodyCenter.js';
@@ -4337,6 +4337,7 @@ export default class GameScene extends Phaser.Scene {
       this.runStats.longestCombo = this.comboMultiplier;
     }
     this.lastKillAt = this.time.now;
+    this.hudCombo?.setAlpha(1);
     this.score += CFG.combo.scorePerKillBase * this.comboMultiplier;
     this.dropCoinsForKill(x, y);
   }
@@ -5313,6 +5314,18 @@ export default class GameScene extends Phaser.Scene {
       this.flashComboBreak();
     }
     this.comboMultiplier = 1;
+    this.hudCombo?.setAlpha(1);
+  }
+
+  // Time left before the combo resets. Measured from the freeze start while
+  // frozen (pause), so it is exact there; hit-stop and slow-mo stop the clock.
+  comboMsLeft() {
+    return Math.max(
+      0,
+      Math.round(
+        this.runtime.comboResetMs - ((this.freezeStartedAt ?? this.time.now) - this.lastKillAt),
+      ),
+    );
   }
 
   // ── Reduce effects and hit-stop (AF-0237) ───────────────────────────────
@@ -6476,12 +6489,7 @@ export default class GameScene extends Phaser.Scene {
       bossWave: this.isBossWave(this.wave),
       combo: this.comboMultiplier,
       // Measured at the freeze start while frozen, so it is exact during a pause.
-      comboMsLeft: Math.max(
-        0,
-        Math.round(
-          this.runtime.comboResetMs - ((this.freezeStartedAt ?? this.time.now) - this.lastKillAt),
-        ),
-      ),
+      comboMsLeft: this.comboMsLeft(),
       bossHits: this.bossHitStats,
       coinsThisRun: this.coinsThisRun,
       arena: { w: this.arenaW, h: this.arenaH },
@@ -6548,6 +6556,7 @@ export default class GameScene extends Phaser.Scene {
       },
       comboFx: {
         scale: this.hudCombo?.scaleX ?? 1,
+        alpha: this.hudCombo?.alpha ?? 1,
         color: this.hudCombo?.style?.color ?? null,
         pops: this.comboPops || 0,
         breaks: this.comboBreaks || 0,
@@ -6672,6 +6681,9 @@ export default class GameScene extends Phaser.Scene {
     this.hudScore.setText(`Score: ${this.score}`);
     this.hudWave.setText(`Wave: ${this.wave}`);
     this.hudCombo.setText(`Combo: x${this.comboMultiplier}`);
+    // Fade (AF-0271). Only alpha: the milestone pop tween drives scale and the break
+    // flash drives colour, so the three never touch the same property.
+    this.hudCombo.setAlpha(comboHudAlpha(this.comboMsLeft(), this.comboMultiplier, CFG.combo));
     this.hudCoins.setText(this.hudCoinIcon ? `${this.coinsThisRun}` : `¢ ${this.coinsThisRun}`);
     this.layoutCoinHud();
     this.updateWaveProgress();
