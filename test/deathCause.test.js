@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { deathCauseLabel } from '../src/deathCause.js';
+import { deathCauseLabel, RUNTIME_ENEMY_TYPES } from '../src/deathCause.js';
 import { ENEMY_BESTIARY } from '../src/enemies.js';
 
 const PREFIX = 'Killed by: ';
@@ -57,6 +57,29 @@ describe('deathCauseLabel', () => {
       expect(deathCauseLabel(`projectile:${t}`), t).toBeTruthy();
     }
     expect(deathCauseLabel('contact:boss')).toBe('the boss');
+  });
+
+  it('labels the runtime-only types', () => {
+    expect(deathCauseLabel('contact:missile')).toBe('Homing missile');
+    expect(deathCauseLabel('contact:decoy')).toBe('Boss clone');
+    expect(deathCauseLabel('projectile:decoy')).toBe('Clone fireball');
+  });
+
+  it('labels every bestiary id and runtime type for contact and projectile', () => {
+    const ids = [
+      ...ENEMY_BESTIARY.map((e) => e.id).filter((id) => !id.startsWith('boss')),
+      ...(RUNTIME_ENEMY_TYPES ?? []),
+    ];
+    expect(RUNTIME_ENEMY_TYPES).toEqual(
+      expect.arrayContaining(['missile', 'decoy', 'splitter-child']),
+    );
+    for (const id of ids) {
+      for (const kind of ['contact', 'projectile']) {
+        const label = deathCauseLabel(`${kind}:${id}`);
+        expect(label, `${kind}:${id}`).toBeTruthy();
+        expect((PREFIX + label).length, `${kind}:${id}`).toBeLessThanOrEqual(34);
+      }
+    }
   });
 
   it('returns null for unknown, test, empty and non-string sources', () => {
