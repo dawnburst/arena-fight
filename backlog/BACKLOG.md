@@ -10,6 +10,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0293 | balance | Wave-20 boss plateau: about 3 runs of grind before a kit that passes it | rejected | 15 | — | — | — |
+| AF-0292 | balance | Price inversions: sniper and boomerang cost more than cheaper weapons that go further | rejected | 15 | — | — | — |
 | AF-0291 | perf | Hide the base arena background while the boss overlay is fully opaque | approved | 20 | auto | P3 | — |
 | AF-0290 | ux | HUD never shows whether a Phoenix charge is armed or spent | rejected | 16 | — | — | — |
 | AF-0289 | tech | Harness: expose Hexweaver beam geometry and make the fighter bot dodge it | rejected | 14 | — | — | — |
