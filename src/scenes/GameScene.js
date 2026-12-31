@@ -6474,6 +6474,11 @@ export default class GameScene extends Phaser.Scene {
       touchFiring: this.touch ? this.touch.isFiring() : false,
       touchStickRadius: this.touch ? Math.round(this.touch.stickRadius * 10) / 10 : 0,
       bossWave: this.isBossWave(this.wave),
+      // AF-0291: read-only view of the base and boss-overlay backgrounds.
+      background: {
+        baseVisible: !!this.bgImage?.visible,
+        overlayAlpha: this.bossBgImage ? this.bossBgImage.alpha : null,
+      },
       combo: this.comboMultiplier,
       // Measured at the freeze start while frozen, so it is exact during a pause.
       comboMsLeft: Math.max(
