@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0326 | tech | Crawl the missing UI states and stop modals counting covered text as overlap | rejected | 13 | — | — | — |
 | AF-0325 | ux | The Healer demo has nothing to heal | rejected | 15 | — | — | — |
 | AF-0324 | ux | Contact enemies park on top of the Monsters-demo player | rejected | 13 | — | — | — |
 | AF-0323 | ux | Monsters demo caption is drawn under the coin counter | approved | 23 | auto | P3 | — |
