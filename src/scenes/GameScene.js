@@ -5427,6 +5427,9 @@ export default class GameScene extends Phaser.Scene {
       this.tweens.resumeAll();
       this.endFreeze();
       this.setPauseMenuVisible(false);
+      // AF-0280: the tracks kept playing while the music timers were frozen;
+      // restart a track that ended and reschedule from the real position.
+      syncMusic(this);
       // AF-0170: a Space that activated RESUME (or was held through a P/Esc
       // resume) is still a pending dash edge; consume it so it is not a dash.
       Phaser.Input.Keyboard.JustDown(this.keys.dash);
