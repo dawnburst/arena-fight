@@ -441,3 +441,64 @@ describe('AF-0230 step counter', () => {
     expect(window.__arena.steps).toBe(2);
   });
 });
+
+describe('AF-0249 probeShieldStar', () => {
+  beforeEach(() => window.history.replaceState({}, '', '/?e2e=1'));
+  afterEach(() => {
+    window.__arena = undefined;
+    window.history.replaceState({}, '', '/');
+  });
+
+  const install = (gs) => {
+    installTestHooks({ scene: { getScenes: () => [], getScene: () => gs } });
+    return window.__arena.control;
+  };
+
+  it('reports the drawn path centre next to the body centre', () => {
+    const star = {
+      x: 0,
+      y: 0,
+      rotation: Math.PI / 2,
+      scaleX: 2,
+      scaleY: 2,
+      displayOriginX: 0,
+      displayOriginY: 0,
+      geom: { points: [{ x: 1, y: 0 }] },
+      pulseTween: { stop: vi.fn() },
+      rotateTween: { stop: vi.fn() },
+      body: {
+        center: { x: 5, y: 6 },
+        halfWidth: 14,
+        reset: vi.fn(),
+        updateFromGameObject: vi.fn(),
+      },
+      setPosition(x, y) {
+        this.x = x;
+        this.y = y;
+        return this;
+      },
+      setAngle: () => star,
+      setScale: () => star,
+      getBounds: () => ({ centerX: 7, centerY: 8 }),
+    };
+    const gs = {
+      scene: { isActive: () => true },
+      despawnShieldBonus: vi.fn(),
+      spawnShieldBonus: vi.fn(() => {
+        gs.shieldPickup = star;
+      }),
+    };
+    const m = install(gs).probeShieldStar(10, 20, 90, 2);
+    expect(star.pulseTween.stop).toHaveBeenCalled();
+    expect(m.bodyX).toBe(5);
+    expect(m.drawnX).toBeCloseTo(10);
+    expect(m.drawnY).toBeCloseTo(22);
+    expect(m.boundsX).toBe(7);
+  });
+
+  it('reports null without a scene or a star', () => {
+    expect(install(null).probeShieldStar(0, 0)).toBeNull();
+    const gs = { scene: { isActive: () => true }, despawnShieldBonus() {}, spawnShieldBonus() {} };
+    expect(install(gs).probeShieldStar(0, 0)).toBeNull();
+  });
+});
