@@ -423,6 +423,7 @@ The HUD's top-right "N left" bar tracks wave progress (hidden on boss waves).
 - On kill (`killEnemyScoring`): +1 (`comboUp` SFX), `lastKillAt = now`, `score += scorePerKillBase × comboMultiplier`, `dropCoinsForKill`. `runStats.longestCombo` tracks the best.
 - **Effect-scaling clamp:** kill-burst shards (`spawnKillBurst`) and per-kill coins scale on `min(comboMultiplier, CFG.combo.effectScaleCap) − 1` (cap 8), while score keeps scaling to x50.
 - **Boss kill bonus:** a real boss kill (`onEnemyKilled('boss')`, once per boss; `killBoss` is guarded against a second call in the same frame) adds `CFG.boss.scorePerTier` (30000) × `floor(wave / CFG.boss.everyNWaves)` to the score on top of the normal `scorePerKillBase × combo`, flat (not × combo). Nothing is paid in demo (early return; the tutorial has no boss) or on non-kill boss exits (`jumpToWave`, death, `endGame`, SHUTDOWN).
+- **Combo fade (AF-0271):** the HUD combo text alpha falls linearly from 1 to `CFG.combo.fadeMinAlpha` (0.4) over the last `CFG.combo.fadeMs` (800) before the reset (`comboHudAlpha` in `src/comboFx.js`, time from `GameScene.comboMsLeft()`, freeze-safe). Only alpha is touched (the AF-0234 pop tween owns scale, the break flash owns colour); a kill or a reset restores 1 at once. Not tied to Low quality or reduceEffects. `snapshotForTests().comboFx.alpha`.
 - `breakCombo()` on unshielded damage; `maybeDecayCombo` resets after `runtime.comboResetMs` (2500ms, +1000 with Combo Glove).
 - The tiered "combo" achievement rewards x5/x8/x16/x50.
 
