@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0289 | tech | Harness: expose Hexweaver beam geometry and make the fighter bot dodge it | rejected | 14 | — | — | — |
 | AF-0288 | bug | macOS: Cmd plus a game key leaves movement stuck (lost keyup) | approved | 18 | auto | P3 | — |
 | AF-0287 | bug | Settings EFFECTS row ignores ?reduceEffects= while the QUALITY row shows URL: | rejected | 17 | — | — | — |
 | AF-0286 | bug | Save.setLoadout drops unknown nested loadout fields on write-back | approved | 21 | auto | P3 | — |
