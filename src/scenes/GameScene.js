@@ -873,8 +873,9 @@ export default class GameScene extends Phaser.Scene {
   startDemo() {
     this.wave = 1;
     this.enemySpeedThisWave = CFG.enemy.speed;
-    this.add
-      .text(this.arenaW / 2, 16, `DEMO: ${this.demoEnemyId.toUpperCase()}  ·  Esc to exit`, {
+    // Below the centred coin counter (y 7..~30), so it never draws under it.
+    this.demoCaption = this.add
+      .text(this.arenaW / 2, 44, `DEMO: ${this.demoEnemyId.toUpperCase()}  ·  Esc to exit`, {
         fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
         fontSize: '14px',
         color: '#b9d7b3',
@@ -1505,6 +1506,7 @@ export default class GameScene extends Phaser.Scene {
       this.cheatHint.setPosition(w / 2, h / 2 + 52);
     }
     this.waveBanner?.setPosition(w / 2, 60);
+    this.demoCaption?.setPosition(w / 2, 44);
   }
 
   // Resizes the player-only bounds rectangle to the current arena (AF-0191).
