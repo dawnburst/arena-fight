@@ -14,7 +14,7 @@
 //   dash   — perform one dash
 //   combo  — reach combo x`amount`
 //   coin   — collect `amount` coins
-//   gift   — collect the green gift
+//   gift   — collect the pink gift
 //   shield — collect the gold shield
 //   ack    — informational only; acknowledging the panel completes the step
 export const TUTORIAL_SCRIPT = [
@@ -60,9 +60,9 @@ export const TUTORIAL_SCRIPT = [
   },
   {
     id: 'gift',
-    title: 'GREEN GIFT',
-    body: 'The green gift grants a temporary bonus mod\nthat boosts your fighter for a short time.',
-    task: 'Grab the green gift',
+    title: 'PINK GIFT',
+    body: 'The pink gift grants a temporary bonus mod\nthat boosts your fighter for a short time.',
+    task: 'Grab the pink gift',
     success: 'Powered up!',
     goal: { type: 'gift', amount: 1 },
   },
