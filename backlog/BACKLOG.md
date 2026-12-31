@@ -10,6 +10,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0300 | tech | Remove two unread CFG keys and the local `plan_docs` pointers in CODEBASE.md | rejected | 17 | — | — | — |
+| AF-0299 | tech | Delete two orphaned public assets (magnet-boots icon, stale Warden render) | approved | 19 | owner | P3 | — |
 | AF-0298 | bug | Gift and shield pickups can be left outside the arena after the canvas narrows | rejected | — | — | — | — |
 | AF-0297 | bug | Normal enemies can spawn ~48 px from a player standing at a wall | rejected | — | — | — | — |
 | AF-0296 | ux | Bomber windup shows no blast-radius telegraph | rejected | 16 | — | — | — |
