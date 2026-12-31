@@ -10,6 +10,9 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0343 | ux | Gift mod ends with no warning or message | rejected | 17 | — | — | — |
+| AF-0342 | ux | Shield ring shows neither hits left nor imminent expiry | rejected | 14 | — | — | — |
+| AF-0341 | ux | Boss-contact blink (400 ms) is shorter than its i-frames (700 ms) | rejected | 17 | — | — | — |
 | AF-0340 | ux | Damage tint barely shows on high-HP brown enemies | rejected | 17 | — | — | — |
 | AF-0339 | ux | Enemy hit flash is a no-op (white multiply tint) | approved | 20 | owner | P2 | — |
 | AF-0338 | ux | Firecaster and Bomber windup flashes barely change the sprite | approved | 19 | auto | P3 | — |
