@@ -430,7 +430,17 @@ function makeControl(game) {
         // text) may still be draining when its text is destroyed, and ends itself.
         infiniteOrphans: dead.filter((t) => t.isInfinite || t.data?.some((d) => d.repeat === -1))
           .length,
-        kinds: dead.map((t) => t.targets.map((o) => o.type ?? o.constructor?.name).join('+')),
+        kinds: dead.map((t) =>
+          t.targets
+            .map((o) =>
+              o.sourceType !== undefined
+                ? 'shot'
+                : o.value !== undefined
+                  ? 'coin'
+                  : o.constructor?.name,
+            )
+            .join('+'),
+        ),
         shots: gs.enemyProjectiles.countActive(true),
         coins: gs.coins.countActive(true),
       };
