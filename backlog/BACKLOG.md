@@ -10,6 +10,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0315 | bug | Shot-down boss missiles and clones count as enemy kills | rejected | 16 | — | — | — |
+| AF-0314 | bug | Death by a boss missile or clone shows "run ended" instead of "Killed by" | approved | 22 | auto | P3 | — |
 | AF-0313 | ux | Eagle Eye "lifetime +25%" never applies to Boomerang | rejected | 17 | — | — | — |
 | AF-0312 | ux | Texts say weak-point hits break the boss shield; they bypass it | approved | 22 | auto | P3 | — |
 | AF-0311 | ux | Tutorial calls the gift "green"; the pickup is pink | approved | 22 | auto | P3 | — |
