@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0278 | bug | Monsters cards: wrong first-appearance wave for five enemies; "four weak points" for two bosses | approved | 19 | auto | P3 | — |
 | AF-0277 | bug | Quitting to the menu after a death shows the previous death plate | approved | 20 | auto | P3 | — |
 | AF-0276 | ux | Main menu cursor resets to the first item after a resize or a submenu return | rejected | 16 | — | — | — |
 | AF-0275 | bug | BACK from Monsters or Settings drops the game-over screen; badge reveal replays on every return | approved | 18 | auto | P3 | — |
