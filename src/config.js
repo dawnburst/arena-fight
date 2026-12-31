@@ -189,6 +189,9 @@ export const CFG = {
     strafeSpeed: 44,
     windupMs: 350,
     windupFlashMs: 70,
+    // Windup flash alternates the untinted sprite with this dark grey (AF-0338).
+    // A multiply tint leaves red art almost unchanged, so only a dark one reads.
+    windupTint: 0x555555,
     fireCooldownMinMs: 1300,
     fireCooldownMaxMs: 1800,
     appearFromWave: 15,
@@ -230,6 +233,9 @@ export const CFG = {
     explosionDamage: 1,
     windupMs: 420,
     flashMs: 70,
+    // Windup flash alternates the base look (untinted, or the damage tint when
+    // hurt) with this dark grey (AF-0338).
+    windupTint: 0x555555,
   },
   healer: {
     radius: 12,

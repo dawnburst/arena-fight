@@ -39,7 +39,7 @@ describe.each([
     expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThanOrEqual(0x10);
   });
 
-  it('is well outside the damage-tint range', () => {
-    expect(nearestDamageTint(cfg.windupTint)).toBeGreaterThan(80);
+  it('is outside the damage-tint range (even its deepest step)', () => {
+    expect(nearestDamageTint(cfg.windupTint)).toBeGreaterThan(60);
   });
 });

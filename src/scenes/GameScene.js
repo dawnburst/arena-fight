@@ -3691,7 +3691,8 @@ export default class GameScene extends Phaser.Scene {
       enemy.body.setVelocity(0, 0);
       const flashOn =
         Math.floor((enemy.windupEndsAt - now) / CFG.firecaster.windupFlashMs) % 2 === 0;
-      enemy.setTint(flashOn ? 0xfff176 : 0xff7043);
+      if (flashOn) enemy.setTint(CFG.firecaster.windupTint);
+      else enemy.clearTint();
       if (now >= enemy.windupEndsAt) {
         enemy.windupEndsAt = 0;
         enemy.clearTint();
@@ -3737,7 +3738,8 @@ export default class GameScene extends Phaser.Scene {
     if (enemy.explodingAt) {
       enemy.body.setVelocity(0, 0);
       const flashOn = Math.floor((enemy.explodingAt - now) / CFG.bomber.flashMs) % 2 === 0;
-      enemy.setTint(flashOn ? 0xfff176 : 0xff5252);
+      if (flashOn) enemy.setTint(CFG.bomber.windupTint);
+      else this.applyDamageTint(enemy); // untinted, or the damage tint when hurt
       if (now >= enemy.explodingAt) {
         this.explodeEnemy(enemy.x, enemy.y, CFG.bomber.explosionRadius, true, enemy);
         requestHitStop(this, 'bomber');
