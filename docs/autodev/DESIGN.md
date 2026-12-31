@@ -373,8 +373,9 @@ Bots act on **game time** reported by the hook, so `--speed` doesn't change deci
 `play-reports/<timestamp>/` (git-ignored):
 
 - `report.json` — per session: seed, bot, loadout, viewport, waveReached,
-  score, durationMs, death `{cause, enemyType|power, wave}`, damageTakenBySource,
-  timePerWave[], coinsPerWave[], pickups, bossPhaseTimes, fps `{p5, p50}`,
+  score, coins (run total, `coinsThisRun`; includes the bot's coin-seeking routing),
+  durationMs, death `{cause, enemyType|power, wave}`, damageTakenBySource,
+  timePerWave[], pickups, bossPhaseTimes, fps `{p5, p50}`,
   errors[], stuckWave (no progress > 60 s game time; progress = a kill, a wave change, or
   boss hp down / phase change / weak-point count down / shieldUp change, never
   hits, damage, pickups or coins), stuckBoss `{hp, phase, shieldUp}` when stuck,
