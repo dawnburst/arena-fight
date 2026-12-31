@@ -404,7 +404,8 @@ function makeControl(game) {
     refillPlayerHp() {
       const gs = activeGameScene(game);
       if (!gs) return false;
-      gs.player.hp = gs.player.maxHp;
+      // The maximum lives in runtime, not on the player (AF-0228).
+      gs.player.hp = gs.runtime.maxHp;
       return true;
     },
     playerBodyCenter() {
