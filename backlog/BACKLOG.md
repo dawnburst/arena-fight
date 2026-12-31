@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0309 | bug | Settings crashes on a non-string `settings.touchControls` | rejected | 15 | — | — | — |
 | AF-0308 | ux | Store rows are ~19 CSS px tall; a slightly low tap opens the next item's buy prompt | rejected | 15 | — | — | — |
 | AF-0307 | ux | Settings rows, tabs and the in-run MENU are 20-26 CSS px tall on phones | rejected | 14 | — | — | — |
 | AF-0306 | ux | Loadout ◀/▶ cyclers are 24-25 CSS px on phones | approved | 21 | auto | P3 | — |
