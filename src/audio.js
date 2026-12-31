@@ -177,7 +177,7 @@ export function syncMusic(scene) {
       manager.unlockArmed = true;
       scene.sound.once(Phaser.Sound.Events.UNLOCKED, () => {
         manager.unlockArmed = false;
-        if (Save.get().settings?.musicEnabled !== false) resumeMusic(scene, manager);
+        if (Save.get().settings?.musicEnabled !== false) resumeMusic(manager.scene, manager);
       });
     }
     return manager;
@@ -216,6 +216,7 @@ function getMusicManager(scene) {
       fadeTimer: null,
       endTimer: null,
       sceneKey: null,
+      scene: null,
       clock: null,
       unlockArmed: false,
       fading: false,
@@ -228,6 +229,8 @@ function getMusicManager(scene) {
 function adoptScene(scene, manager) {
   const sceneKey = scene.scene.key;
   const clock = scene.time;
+  // The deferred UNLOCKED resume uses this, not the scene that armed it.
+  manager.scene = scene;
   // Same key and the same live clock with live timers: nothing to repair, so a
   // Settings volume/toggle sync cannot cut a crossfade in progress. A restart
   // keeps the key (and the Clock object) but drops its timers, which would leave
