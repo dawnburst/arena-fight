@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.js';
+import { E2E_QUERY, expect, test } from './fixtures.js';
 
 // AF-0195: touch aim crosshair. Placed at player + (cos, sin) * distance,
 // follows the aim stick, fades out and is gone after release, hidden while paused
@@ -10,7 +10,7 @@ const state = (page) => page.evaluate(() => window.__arena.state);
 async function bootRun(browser, baseURL) {
   const context = await browser.newContext(MOBILE);
   const page = await context.newPage();
-  await page.goto(`${baseURL}?e2e=1&seed=7`);
+  await page.goto(`${baseURL}${E2E_QUERY}&seed=7`);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForFunction(() => window.__arena?.ready === true, null, { timeout: 30_000 });
