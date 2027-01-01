@@ -1,6 +1,5 @@
 import { findLayoutIssues } from '../scripts/play/lib/issues.mjs';
 import {
-  BASE_QUERY,
   E2E_QUERY,
   expect,
   pressKey,
@@ -117,7 +116,7 @@ for (const [name, options] of [
 }
 
 async function startRun(page, query = '') {
-  await page.goto(`${BASE_QUERY}&seed=7${query}`);
+  await page.goto(`${E2E_QUERY}&seed=7${query}`);
   await waitForHook(page);
   await page.evaluate(() => window.__arena.control.startRun({ startWave: 1 }));
   await page.waitForFunction(() => window.__arena.state?.player);
