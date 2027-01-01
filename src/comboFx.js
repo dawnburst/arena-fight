@@ -30,3 +30,12 @@ export function coinChain(state, now, cfg) {
   const rate = Math.min(cfg.maxRate, 1 + step * cfg.stepRate);
   return { step, lastAt: now, rate };
 }
+
+// HUD combo text alpha (AF-0271). 1 at x1 or while more than `cfg.fadeMs` is left
+// before the combo resets; in the last `fadeMs` it falls linearly to `cfg.fadeMinAlpha`
+// at 0 ms. Pure: the scene supplies the freeze-safe time left.
+export function comboHudAlpha(msLeft, combo, cfg) {
+  if (combo <= 1 || !(cfg.fadeMs > 0) || msLeft >= cfg.fadeMs) return 1;
+  const t = Math.max(0, msLeft) / cfg.fadeMs;
+  return cfg.fadeMinAlpha + (1 - cfg.fadeMinAlpha) * t;
+}

@@ -86,6 +86,10 @@ export const CFG = {
       heldDiscAlpha: 0.9,
       heldRimColor: 0xffffff,
       heldLabelColor: '#06140a',
+      // DASH only, while the dash cools down (AF-0272). Label stays >= 0.5.
+      coolingDiscAlpha: 0.3,
+      coolingRimAlpha: 0.45,
+      coolingLabelAlpha: 0.6,
     },
   },
   // Top-left HUD HP indicator. HP is rendered as discrete pips (one per max HP)
@@ -672,6 +676,10 @@ export const CFG = {
   },
   combo: {
     resetMs: 2500,
+    // HUD combo text fades over the last fadeMs before the reset, down to
+    // fadeMinAlpha at 0 ms (AF-0271, src/comboFx.js comboHudAlpha).
+    fadeMs: 800,
+    fadeMinAlpha: 0.4,
     maxMultiplier: 50, // hard ceiling on the streak; score keeps scaling up to this
     // Effects (kill-burst shards, per-kill coins) stop scaling past this combo so
     // they stay performant/balanced while the multiplier itself can climb to 50.
