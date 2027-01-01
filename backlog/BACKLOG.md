@@ -24,7 +24,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0342 | ux | Shield ring shows neither hits left nor imminent expiry | rejected | 14 | — | — | — |
 | AF-0341 | ux | Boss-contact blink (400 ms) is shorter than its i-frames (700 ms) | rejected | 17 | — | — | — |
 | AF-0340 | ux | Damage tint barely shows on high-HP brown enemies | rejected | 17 | — | — | — |
-| AF-0339 | ux | Enemy hit flash is a no-op (white multiply tint) | approved | 20 | owner | P2 | — |
+| AF-0339 | ux | Enemy hit flash is a no-op (white multiply tint) | done | 20 | owner | P2 | #695 |
 | AF-0338 | ux | Firecaster and Bomber windup flashes barely change the sprite | done | 19 | auto | P3 | #673 |
 | AF-0337 | ux | Plasma bullet has no outline (2:1 on grass) | rejected | 17 | — | — | — |
 | AF-0336 | ux | Sniper aim line vanishes on the grass backgrounds under deuteranopia | done | 21 | auto | P3 | #671 |
