@@ -29,7 +29,7 @@ export const WEAPONS = [
     name: 'Burst',
     tier: 'common',
     price: 700,
-    description: 'Three-shot salvo, then 600ms cooldown.',
+    description: '3-shot salvo; fire-rate mods speed only the 600ms cooldown.',
     fire: { rateMs: 0, angles: [0], burst: { count: 3, intraDelayMs: 100, cooldownMs: 600 } },
   },
   {

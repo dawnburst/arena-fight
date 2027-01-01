@@ -22,6 +22,20 @@ describe('TUTORIAL_SCRIPT', () => {
     const dash = TUTORIAL_SCRIPT.find((s) => s.id === 'dash');
     expect(dash.body).toContain('On touch');
   });
+
+  it('gift step describes the gift as pink, not green', () => {
+    const gift = TUTORIAL_SCRIPT.find((s) => s.id === 'gift');
+    expect(`${gift.title} ${gift.body} ${gift.task}`.toLowerCase()).not.toContain('green');
+    expect(`${gift.title} ${gift.body} ${gift.task}`.toLowerCase()).toContain('pink');
+  });
+
+  it('boss step does not claim weak points break the shield', () => {
+    const boss = TUTORIAL_SCRIPT.find((s) => s.id === 'boss');
+    const text = boss.body.replace(/\s+/g, ' ').toLowerCase();
+    expect(text).not.toContain('weak points to break the shield');
+    expect(text).toContain('directly');
+    expect(text).toContain('past the shield');
+  });
 });
 
 describe('TutorialController', () => {

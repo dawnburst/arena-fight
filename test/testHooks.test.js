@@ -441,3 +441,152 @@ describe('AF-0230 step counter', () => {
     expect(window.__arena.steps).toBe(2);
   });
 });
+
+describe('AF-0228 refillPlayerHp', () => {
+  beforeEach(() => window.history.replaceState({}, '', '/?e2e=1'));
+  afterEach(() => {
+    window.__arena = undefined;
+    window.history.replaceState({}, '', '/');
+  });
+
+  it('refills to runtime.maxHp, finite, and stays finite after a hit', () => {
+    const gs = {
+      scene: { isActive: () => true },
+      runtime: { maxHp: 5 },
+      player: { hp: 5 }, // the player has no maxHp field of its own
+    };
+    installTestHooks({ scene: { getScenes: () => [], getScene: () => gs } });
+    gs.player.hp -= 2;
+    expect(window.__arena.control.refillPlayerHp()).toBe(true);
+    expect(gs.player.hp).toBe(gs.runtime.maxHp);
+    expect(Number.isFinite(gs.player.hp)).toBe(true);
+    gs.player.hp -= 1;
+    expect(Number.isFinite(gs.player.hp)).toBe(true);
+  });
+});
+
+describe('AF-0249 probeShieldStar', () => {
+  beforeEach(() => window.history.replaceState({}, '', '/?e2e=1'));
+  afterEach(() => {
+    window.__arena = undefined;
+    window.history.replaceState({}, '', '/');
+  });
+
+  const install = (gs) => {
+    installTestHooks({ scene: { getScenes: () => [], getScene: () => gs } });
+    return window.__arena.control;
+  };
+
+  it('reports the drawn path centre next to the body centre', () => {
+    const star = {
+      x: 0,
+      y: 0,
+      rotation: Math.PI / 2,
+      scaleX: 2,
+      scaleY: 2,
+      displayOriginX: 0,
+      displayOriginY: 0,
+      geom: { points: [{ x: 1, y: 0 }] },
+      pulseTween: { stop: vi.fn() },
+      rotateTween: { stop: vi.fn() },
+      body: {
+        center: { x: 5, y: 6 },
+        halfWidth: 14,
+        reset: vi.fn(),
+        updateFromGameObject: vi.fn(),
+      },
+      setPosition(x, y) {
+        this.x = x;
+        this.y = y;
+        return this;
+      },
+      setAngle: () => star,
+      setScale: () => star,
+      getBounds: () => ({ centerX: 7, centerY: 8 }),
+    };
+    const gs = {
+      scene: { isActive: () => true },
+      despawnShieldBonus: vi.fn(),
+      spawnShieldBonus: vi.fn(() => {
+        gs.shieldPickup = star;
+      }),
+    };
+    const m = install(gs).probeShieldStar(10, 20, 90, 2);
+    expect(star.pulseTween.stop).toHaveBeenCalled();
+    expect(m.bodyX).toBe(5);
+    expect(m.drawnX).toBeCloseTo(10);
+    expect(m.drawnY).toBeCloseTo(22);
+    expect(m.boundsX).toBe(7);
+  });
+
+  it('reports null without a scene or a star', () => {
+    expect(install(null).probeShieldStar(0, 0)).toBeNull();
+    const gs = { scene: { isActive: () => true }, despawnShieldBonus() {}, spawnShieldBonus() {} };
+    expect(install(gs).probeShieldStar(0, 0)).toBeNull();
+  });
+});
+
+describe('AF-0285 tween-leak staging hooks', () => {
+  beforeEach(() => window.history.replaceState({}, '', '/?e2e=1'));
+  afterEach(() => {
+    window.__arena = undefined;
+    window.history.replaceState({}, '', '/');
+  });
+
+  const install = (gs) => {
+    installTestHooks({ scene: { getScenes: () => [], getScene: () => gs } });
+    return window.__arena.control;
+  };
+
+  it('report false (or null) without a GameScene', () => {
+    const control = install(null);
+    expect(control.spawnLeakShots(1)).toBe(false);
+    expect(control.spawnLeakCoins(1)).toBe(false);
+    expect(control.clearBossShots()).toBe(false);
+    expect(control.tweenAudit()).toBeNull();
+  });
+
+  it('stages shots and coins, and audits destroyed-target tweens', () => {
+    const coin = {};
+    const live = { scene: {}, active: true };
+    const deadShot = { scene: null, active: false, sourceType: 'probe' };
+    const deadCoin = { scene: {}, active: false, value: 5 };
+    const deadOther = { scene: null, active: false };
+    const pulse = (...targets) => ({ targets, isInfinite: true, data: [] });
+    const gs = {
+      scene: { isActive: () => true },
+      time: { now: 5 },
+      player: { sprite: { x: 100, y: 200 } },
+      fireEnemyShot: vi.fn(),
+      spawnBigCoin: vi.fn(),
+      clearBossProjectiles: vi.fn(),
+      coins: { getChildren: () => [coin], countActive: () => 2 },
+      enemyProjectiles: { countActive: () => 3 },
+      tweens: {
+        getTweens: () => [
+          pulse(live),
+          pulse(deadShot),
+          pulse(deadCoin),
+          { targets: [deadOther], data: [{ repeat: 0 }] },
+        ],
+      },
+    };
+    const control = install(gs);
+    expect(control.spawnLeakShots(2, { atPlayer: true })).toBe(true);
+    expect(gs.fireEnemyShot).toHaveBeenCalledTimes(2);
+    expect(gs.fireEnemyShot.mock.calls[0][0]).toMatchObject({ x: 100, y: 200 });
+    expect(control.spawnLeakCoins(2, { lifeMs: 50 })).toBe(true);
+    expect(gs.spawnBigCoin).toHaveBeenCalledTimes(2);
+    expect(coin.lifeMs).toBe(50);
+    expect(control.clearBossShots()).toBe(true);
+    expect(gs.clearBossProjectiles).toHaveBeenCalledWith(true);
+    expect(control.tweenAudit()).toEqual({
+      total: 4,
+      orphans: 3,
+      infiniteOrphans: 2,
+      kinds: ['shot', 'coin', 'Object'],
+      shots: 3,
+      coins: 2,
+    });
+  });
+});
