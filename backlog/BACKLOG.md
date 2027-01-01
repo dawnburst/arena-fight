@@ -10,6 +10,43 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0350 | bug | Fire stays on after a mouse button is released while the window is unfocused | rejected | 16 | — | — | — |
+| AF-0349 | ux | Blank page until the JS bundle arrives; a 404 on the main JS is blank forever | rejected | 18 | — | — | — |
+| AF-0348 | bug | A thrown exception in a game step stops the loop for good | rejected | 13 | — | — | — |
+| AF-0347 | bug | A stalled download leaves LOADING at a fixed percentage forever | rejected | 16 | — | — | — |
+| AF-0346 | ux | Burst's text hides that fire-rate mods only speed its cooldown | approved | 21 | auto | P3 | — |
+| AF-0345 | bug | Game-over "Time" counts time spent paused | approved | 19 | auto | P3 | — |
+| AF-0344 | bug | Boss-kill slow-mo drains floor-coin life at full speed | rejected | 15 | — | — | — |
+| AF-0343 | ux | Gift mod ends with no warning or message | rejected | 17 | — | — | — |
+| AF-0342 | ux | Shield ring shows neither hits left nor imminent expiry | rejected | 14 | — | — | — |
+| AF-0341 | ux | Boss-contact blink (400 ms) is shorter than its i-frames (700 ms) | rejected | 17 | — | — | — |
+| AF-0340 | ux | Damage tint barely shows on high-HP brown enemies | rejected | 17 | — | — | — |
+| AF-0339 | ux | Enemy hit flash is a no-op (white multiply tint) | approved | 20 | owner | P2 | — |
+| AF-0338 | ux | Firecaster and Bomber windup flashes barely change the sprite | approved | 19 | auto | P3 | — |
+| AF-0337 | ux | Plasma bullet has no outline (2:1 on grass) | rejected | 17 | — | — | — |
+| AF-0336 | ux | Sniper aim line vanishes on the grass backgrounds under deuteranopia | approved | 21 | auto | P3 | — |
+| AF-0335 | docs | CODEBASE.md says deploy runs on push to main; it is manual | done | 21 | auto | P3 | #668 |
+| AF-0334 | docs | README says `+` / `-` adjust volume; they adjust only music | done | 20 | auto | P3 | #668 |
+| AF-0333 | bug | Overlord homing missile body is a 7 px circle on a 48x20 rocket | rejected | 15 | — | — | — |
+| AF-0332 | bug | Sniper laser registers hits 6-12 px beyond the enemy art | rejected | 15 | — | — | — |
+| AF-0331 | bug | Touch right thumb fires in the default/last direction without moving | rejected | 16 | — | — | — |
+| AF-0330 | ux | Touch move stick snaps to full speed past the deadzone | rejected | 15 | — | — | — |
+| AF-0329 | bug | Warden idle_s frame is ~45% smaller than its other frames | in-review | 21 | auto | P3 | #663 |
+| AF-0328 | art | Ninja skin walk and dash frames are 4 px shorter than idle | rejected | 13 | — | — | — |
+| AF-0327 | ux | Main menu ENTER badge stays on the play row while Enter activates the selected row | rejected | 15 | — | — | — |
+| AF-0326 | tech | Crawl the missing UI states and stop modals counting covered text as overlap | rejected | 13 | — | — | — |
+| AF-0325 | ux | The Healer demo has nothing to heal | rejected | 15 | — | — | — |
+| AF-0324 | ux | Contact enemies park on top of the Monsters-demo player | rejected | 13 | — | — | — |
+| AF-0323 | ux | Monsters demo caption is drawn under the coin counter | approved | 23 | auto | P3 | — |
+| AF-0322 | bug | Simultaneous writes from two tabs can lose a run or coins | rejected | 13 | — | — | — |
+| AF-0321 | bug | A failed enemy sprite-sheet download soft-locks the wave | approved | 19 | auto | P3 | — |
+| AF-0320 | ux | Some Settings rows play no confirm sound while sibling rows do | rejected | 17 | — | — | — |
+| AF-0319 | ux | Splash kills stack one death sound per enemy in the same frame | rejected | 15 | — | — | — |
+| AF-0318 | ux | Seven of ten weapons make no fire sound | needs-owner | 19 | owner | P2 | — |
+| AF-0317 | bug | Kill shards for boss missiles and clones use the default (swarmer) red | rejected | 16 | — | — | — |
+| AF-0316 | tech | Damage-timeline boss pacing ignores boss missile and clone hits | rejected | 17 | — | — | — |
+| AF-0315 | bug | Shot-down boss missiles and clones count as enemy kills | rejected | 16 | — | — | — |
+| AF-0314 | bug | Death by a boss missile or clone shows "run ended" instead of "Killed by" | approved | 22 | auto | P3 | — |
 | AF-0313 | ux | Eagle Eye "lifetime +25%" never applies to Boomerang | rejected | 17 | — | — | — |
 | AF-0312 | ux | Texts say weak-point hits break the boss shield; they bypass it | approved | 22 | auto | P3 | — |
 | AF-0311 | ux | Tutorial calls the gift "green"; the pickup is pink | approved | 22 | auto | P3 | — |
@@ -43,7 +80,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0283 | bug | Two boss powers cast on the same frame overwrite boss.actionEvent; a phase change cancels only the second | rejected | 15 | — | — | — |
 | AF-0282 | bug | Gravity well pulls from anywhere, but its ring shows 150 px | rejected | 16 | — | — | — |
 | AF-0281 | bug | Late audio unlock binds the music scheduler to the shut-down IntroScene | rejected | 18 | — | — | — |
-| AF-0280 | bug | Music falls silent after a focused pause longer than the time left in the track | rejected | 17 | — | — | — |
+| AF-0280 | bug | Music falls silent after a focused pause longer than the time left in the track | in-review | 18 | auto | P3 | — |
 | AF-0279 | bug | Hidden desktop tab drains shield, gift-buff and combo deadlines | rejected | 17 | — | — | — |
 | AF-0278 | bug | Monsters cards: wrong first-appearance wave for five enemies; "four weak points" for two bosses | approved | 19 | auto | P3 | — |
 | AF-0277 | bug | Quitting to the menu after a death shows the previous death plate | approved | 20 | auto | P3 | — |
@@ -204,7 +241,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0122 | tech | No test covers src/skins.js; a missing skin frame silently falls back to the default body | done | 19 | auto | P3 | #412 |
 | AF-0121 | tech | Harness: expose boss effects in the snapshot so the fighter bot can dodge beams and dots | rejected | 15 | auto | P2 | — |
 | AF-0120 | bug | Ninja north-hit frame drawn ~11 px off-centre (player-hitbox probe worst frame) | rejected | 12 | auto | P3 | — |
-| AF-0119 | tech | art:check default soft-edge limit (5 %) rejects the shipped skin art (8-11 %) | approved | 18 | auto | P3 | — |
+| AF-0119 | tech | art:check soft-edge limit: 12 % for new art (was 5 %) | approved | 18 | auto | P3 | — |
 | AF-0118 | tech | PNG decoder used by art:check has no tests for filters 1-4 | done | 19 | auto | P3 | #407 |
 | AF-0117 | tech | codex-gate has no child.stdin error handler (possible EPIPE stack trace) | rejected | 16 | auto | P3 | — |
 | AF-0116 | ux | Pause menu keyboard navigation ignores Z (the AZERTY up key) | done | 19 | auto | P3 | #406 |
