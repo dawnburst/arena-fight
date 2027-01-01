@@ -10,6 +10,18 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0350 | bug | Fire stays on after a mouse button is released while the window is unfocused | rejected | 16 | — | — | — |
+| AF-0349 | ux | Blank page until the JS bundle arrives; a 404 on the main JS is blank forever | rejected | 18 | — | — | — |
+| AF-0348 | bug | A thrown exception in a game step stops the loop for good | rejected | 13 | — | — | — |
+| AF-0347 | bug | A stalled download leaves LOADING at a fixed percentage forever | rejected | 16 | — | — | — |
+| AF-0346 | ux | Burst's text hides that fire-rate mods only speed its cooldown | approved | 21 | auto | P3 | — |
+| AF-0345 | bug | Game-over "Time" counts time spent paused | approved | 19 | auto | P3 | — |
+| AF-0344 | bug | Boss-kill slow-mo drains floor-coin life at full speed | rejected | 15 | — | — | — |
+| AF-0343 | ux | Gift mod ends with no warning or message | rejected | 17 | — | — | — |
+| AF-0342 | ux | Shield ring shows neither hits left nor imminent expiry | rejected | 14 | — | — | — |
+| AF-0341 | ux | Boss-contact blink (400 ms) is shorter than its i-frames (700 ms) | rejected | 17 | — | — | — |
+| AF-0340 | ux | Damage tint barely shows on high-HP brown enemies | rejected | 17 | — | — | — |
+| AF-0339 | ux | Enemy hit flash is a no-op (white multiply tint) | approved | 20 | owner | P2 | — |
 | AF-0338 | ux | Firecaster and Bomber windup flashes barely change the sprite | approved | 19 | auto | P3 | — |
 | AF-0337 | ux | Plasma bullet has no outline (2:1 on grass) | rejected | 17 | — | — | — |
 | AF-0336 | ux | Sniper aim line vanishes on the grass backgrounds under deuteranopia | approved | 21 | auto | P3 | — |
@@ -68,7 +80,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0283 | bug | Two boss powers cast on the same frame overwrite boss.actionEvent; a phase change cancels only the second | rejected | 15 | — | — | — |
 | AF-0282 | bug | Gravity well pulls from anywhere, but its ring shows 150 px | rejected | 16 | — | — | — |
 | AF-0281 | bug | Late audio unlock binds the music scheduler to the shut-down IntroScene | rejected | 18 | — | — | — |
-| AF-0280 | bug | Music falls silent after a focused pause longer than the time left in the track | rejected | 17 | — | — | — |
+| AF-0280 | bug | Music falls silent after a focused pause longer than the time left in the track | in-review | 18 | auto | P3 | — |
 | AF-0279 | bug | Hidden desktop tab drains shield, gift-buff and combo deadlines | rejected | 17 | — | — | — |
 | AF-0278 | bug | Monsters cards: wrong first-appearance wave for five enemies; "four weak points" for two bosses | approved | 19 | auto | P3 | — |
 | AF-0277 | bug | Quitting to the menu after a death shows the previous death plate | approved | 20 | auto | P3 | — |
@@ -229,7 +241,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0122 | tech | No test covers src/skins.js; a missing skin frame silently falls back to the default body | done | 19 | auto | P3 | #412 |
 | AF-0121 | tech | Harness: expose boss effects in the snapshot so the fighter bot can dodge beams and dots | rejected | 15 | auto | P2 | — |
 | AF-0120 | bug | Ninja north-hit frame drawn ~11 px off-centre (player-hitbox probe worst frame) | rejected | 12 | auto | P3 | — |
-| AF-0119 | tech | art:check default soft-edge limit (5 %) rejects the shipped skin art (8-11 %) | approved | 18 | auto | P3 | — |
+| AF-0119 | tech | art:check soft-edge limit: 12 % for new art (was 5 %) | approved | 18 | auto | P3 | — |
 | AF-0118 | tech | PNG decoder used by art:check has no tests for filters 1-4 | done | 19 | auto | P3 | #407 |
 | AF-0117 | tech | codex-gate has no child.stdin error handler (possible EPIPE stack trace) | rejected | 16 | auto | P3 | — |
 | AF-0116 | ux | Pause menu keyboard navigation ignores Z (the AZERTY up key) | done | 19 | auto | P3 | #406 |
