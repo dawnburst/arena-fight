@@ -1,12 +1,5 @@
 import { findLayoutIssues } from '../scripts/play/lib/issues.mjs';
-import {
-  E2E_QUERY,
-  expect,
-  pressKey,
-  test,
-  waitForHook,
-  waitSteps,
-} from './fixtures.js';
+import { E2E_QUERY, expect, pressKey, test, waitForHook, waitSteps } from './fixtures.js';
 
 // AF-0237: the EFFECTS row in Settings (Reduce effects) and hit-stop on big kills.
 
