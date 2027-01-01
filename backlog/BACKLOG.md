@@ -10,6 +10,13 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0360 | feature | Gun upgrades slice 7: supply crate as another card trigger | approved | — | owner | P2 | — |
+| AF-0359 | feature | Gun upgrades slice 6: barrel marker on the held weapon | approved | — | owner | P2 | — |
+| AF-0358 | feature | Gun upgrades slice 5: Cinder | approved | — | owner | P2 | — |
+| AF-0357 | feature | Gun upgrades slice 4: Pop and Arc (after the FX budget helper) | approved | — | owner | P2 | — |
+| AF-0356 | feature | Gun upgrades slice 3: Fork and Rebound | approved | — | owner | P2 | — |
+| AF-0355 | feature | Gun upgrades slice 2: Echo, and the real 3-card choice | approved | — | owner | P2 | — |
+| AF-0354 | feature | Gun upgrades slice 1: Skewer card after wave 5 and after each boss | approved | — | owner | P2 | — |
 | AF-0353 | tech | One game clock that stops during a pause (replaces the per-deadline pause shifts) | approved | — | owner | P2 | — |
 | AF-0352 | feel | Walk animation shows no visible steps (walk1 and walk2 put the same leg forward) | approved | — | owner | P2 | — |
 | AF-0351 | bug | Six skins face right when walking left (west frames copy east) | approved | — | auto | P2 | — |
@@ -123,7 +130,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0243 | ux | Bigger boss weak-point dots, first-boss hint and a boss-aim metric | rejected | 15 | — | — | — |
 | AF-0242 | feel | Enemy pain pose and knockback tick | rejected | 15 | — | — | — |
 | AF-0241 | feel | Weapon-fire camera shake and recoil | rejected | 13 | — | — | — |
-| AF-0240 | design | In-run gun upgrades (design first; the supply crate is one offer path) | in-review | 15 | owner | P2 | #557 |
+| AF-0240 | design | In-run gun upgrades (design first; the supply crate is one offer path) | done | 15 | owner | P2 | #557 |
 | AF-0239 | balance | Rare healing pickup | in-review | 16 | owner | P3 | #554 |
 | AF-0238 | ux | Arrow-key fire in 8 directions as an optional control mode | done | 15 | owner | P3 | #696 |
 | AF-0237 | feel | Hit-stop on big kills behind a Reduce effects setting | done | 16 | owner | P3 | #594 |
