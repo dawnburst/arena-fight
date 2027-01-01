@@ -103,7 +103,7 @@ during a normal run.
   `SPACE` / `ENTER` (or tap/click) to continue, then **do** what it asks before
   the next step appears.
 - It walks through the core moves in order: move, aim & fire, dash, combo, coins,
-  the green gift, the gold shield, and how bosses work.
+  the pink gift, the gold shield, and how bosses work.
 - You **can't die** in the tutorial, and it doesn't count toward your stats.
 - Each completed step gives a little praise ("Good job!", "Great!") before moving
   on.

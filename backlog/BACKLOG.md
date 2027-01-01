@@ -14,8 +14,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0349 | ux | Blank page until the JS bundle arrives; a 404 on the main JS is blank forever | rejected | 18 | — | — | — |
 | AF-0348 | bug | A thrown exception in a game step stops the loop for good | rejected | 13 | — | — | — |
 | AF-0347 | bug | A stalled download leaves LOADING at a fixed percentage forever | rejected | 16 | — | — | — |
-| AF-0346 | ux | Burst's text hides that fire-rate mods only speed its cooldown | approved | 21 | auto | P3 | — |
-| AF-0345 | bug | Game-over "Time" counts time spent paused | approved | 19 | auto | P3 | — |
+| AF-0346 | ux | Burst's text hides that fire-rate mods only speed its cooldown | in-review | 21 | auto | P3 | #682 |
+| AF-0345 | bug | Game-over "Time" counts time spent paused | in-review | 19 | auto | P3 | #680 |
 | AF-0344 | bug | Boss-kill slow-mo drains floor-coin life at full speed | rejected | 15 | — | — | — |
 | AF-0343 | ux | Gift mod ends with no warning or message | rejected | 17 | — | — | — |
 | AF-0342 | ux | Shield ring shows neither hits left nor imminent expiry | rejected | 14 | — | — | — |
@@ -79,13 +79,13 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0284 | bug | Plasma explosion ring is drawn larger than the area it damages | rejected | 17 | — | — | — |
 | AF-0283 | bug | Two boss powers cast on the same frame overwrite boss.actionEvent; a phase change cancels only the second | rejected | 15 | — | — | — |
 | AF-0282 | bug | Gravity well pulls from anywhere, but its ring shows 150 px | rejected | 16 | — | — | — |
-| AF-0281 | bug | Late audio unlock binds the music scheduler to the shut-down IntroScene | rejected | 18 | — | — | — |
+| AF-0281 | bug | Late audio unlock binds the music scheduler to the shut-down IntroScene | in-review | 19 | auto | P3 | — |
 | AF-0280 | bug | Music falls silent after a focused pause longer than the time left in the track | rejected | 17 | — | — | — |
 | AF-0279 | bug | Hidden desktop tab drains shield, gift-buff and combo deadlines | rejected | 17 | — | — | — |
 | AF-0278 | bug | Monsters cards: wrong first-appearance wave for five enemies; "four weak points" for two bosses | approved | 19 | auto | P3 | — |
 | AF-0277 | bug | Quitting to the menu after a death shows the previous death plate | approved | 20 | auto | P3 | — |
 | AF-0276 | ux | Main menu cursor resets to the first item after a resize or a submenu return | rejected | 16 | — | — | — |
-| AF-0275 | bug | BACK from Monsters or Settings drops the game-over screen; badge reveal replays on every return | approved | 18 | auto | P3 | — |
+| AF-0275 | bug | Badge reveal replays on every return to the game-over screen (game-over data already survives submenus) | in-review | 18 | auto | P3 | — |
 | AF-0274 | ux | One-run "NEW: <ENEMY>" tag the first time a type appears | rejected | 13 | — | — | — |
 | AF-0273 | feel | Persistent last-heart warning (pip pulse, edge tint) | rejected | 19 | — | — | — |
 | AF-0272 | ux | Touch DASH button dims while the dash is cooling down | approved | 21 | auto | P2 | — |
@@ -93,7 +93,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0270 | ux | Fatal-hit cue is skipped on Low quality | rejected | 15 | — | — | — |
 | AF-0269 | bug | Pickup bodies pulse: shield star, gift box, big boss coin | rejected | 13 | — | — | — |
 | AF-0268 | bug | Enemy and boss shots pulse their damage hitbox (scale tween on the physics object) | rejected | 14 | — | — | — |
-| AF-0267 | bug | Boss entrance: contact hitbox is 1.5x while the boss fades in | approved | 20 | auto | P1 | — |
+| AF-0267 | bug | Boss entrance: contact hitbox is 1.5x while the boss fades in | in-review | 20 | auto | P1 | — |
 | AF-0266 | balance | Boss hurts the player during the phase-change pause (shove and i-frames) | rejected | 12 | — | — | — |
 | AF-0265 | ux | Boss charge telegraph is a 3 px line over a ~160 px danger lane | rejected | 18 | — | — | — |
 | AF-0264 | ux | Settings: EFFECTS and QUALITY in the title band; the hint crowds the last row | rejected | 14 | — | — | — |
@@ -111,7 +111,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0252 | art | Boss plate and per-boss emblems on the boss banner and bar | approved | 18 | auto | P2 | — |
 | AF-0251 | art | HUD icons: white-base hearts and shield, gold coin icon | done | 20 | auto | P2 | #592 |
 | AF-0250 | art | Pixel "ARENA FIGHT" logo (menu, game over, intro) | done | 20 | auto | P2 | #589 |
-| AF-0249 | bug | Shield star pickup is drawn about 14 px up-left of its hitbox | rejected | 18 | — | — | — |
+| AF-0249 | bug | Shield star pickup is drawn about 14 px up-left of its hitbox | in-review | 22 | auto | P2 | — |
 | AF-0248 | art | Codex art for muzzle flash and spark sprites | rejected | 13 | — | — | — |
 | AF-0247 | tech | Global crowd readability FX budget helper | rejected | 21 | — | — | — |
 | AF-0246 | feel | Wave and miniboss intro stings | rejected | 16 | — | — | — |

@@ -373,8 +373,9 @@ Bots act on **game time** reported by the hook, so `--speed` doesn't change deci
 `play-reports/<timestamp>/` (git-ignored):
 
 - `report.json` — per session: seed, bot, loadout, viewport, waveReached,
-  score, durationMs, death `{cause, enemyType|power, wave}`, damageTakenBySource,
-  timePerWave[], coinsPerWave[], pickups, bossPhaseTimes, fps `{p5, p50}`,
+  score, coins (run total, `coinsThisRun`; includes the bot's coin-seeking routing),
+  durationMs, death `{cause, enemyType|power, wave}`, damageTakenBySource,
+  timePerWave[], pickups, bossPhaseTimes, fps `{p5, p50}`,
   errors[], stuckWave (no progress > 60 s game time; progress = a kill, a wave change, or
   boss hp down / phase change / weak-point count down / shieldUp change, never
   hits, damage, pickups or coins), stuckBoss `{hp, phase, shieldUp}` when stuck,
@@ -416,7 +417,9 @@ Art checks (crawler + rendered sessions), also without vision tokens:
   requests, or an image answered with HTML (`vite preview`'s fallback).
 
 The desktop crawl also renders `shots/sprites.png`: every skin walking in the 8
-directions plus a dash, for the ideator to inspect (wrong facing, clipped art).
+directions plus a "north idle" cell and a "dash north (end)" cell (taken once the
+dash is over, opaque, with no floating text in any cell), for the ideator to
+inspect (wrong facing, clipped art).
 
 ### 5.6 Baselines and smoke gate
 

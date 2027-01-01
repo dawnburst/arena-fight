@@ -70,6 +70,15 @@ export async function crawl(browser, url, { viewport = 'desktop', shotsDir, seed
     await capture('settings');
     await goScene('MonstersScene');
     await capture('monsters');
+    // A Monsters demo: the sandbox caption must clear the gameplay HUD (AF-0323).
+    await goScene('GameScene', {
+      demo: true,
+      demoEnemyId: 'swarmer',
+      returnScene: 'MonstersScene',
+      returnData: {},
+    });
+    await settle(800);
+    await capture('monsters-demo');
     await goScene('AchievementsScene');
     await capture('achievements');
     await press('Tab');
