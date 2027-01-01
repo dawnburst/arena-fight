@@ -187,3 +187,44 @@ describe('combo window after a shifted resume', () => {
     expect(s.breakCombo).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('pause keeps the heart delay (AF-0239)', () => {
+  const withHeal = (s) => {
+    s.healPlan = { enabled: true, dueAt: s.time.now + 22000 };
+    return s;
+  };
+
+  it('shifts the due time by the paused span, so the delay does not drain', () => {
+    const s = withHeal(makeScene());
+    s.togglePause();
+    s.time.now += 30000; // longer than the whole 20-25 s delay
+    s.togglePause();
+    expect(s.healPlan.dueAt - s.time.now).toBe(22000);
+  });
+
+  it('shifts once across pause -> cheat open/close -> resume', () => {
+    const s = withHeal(makeScene());
+    s.togglePause();
+    s.time.now += 3000;
+    s.openCheat();
+    s.time.now += 4000;
+    s.closeCheat();
+    expect(s.healPlan.dueAt).toBe(23000); // still frozen: not shifted yet
+    s.time.now += 3000;
+    s.togglePause();
+    expect(s.healPlan.dueAt).toBe(1000 + 22000 + 10000);
+  });
+
+  it('leaves a pending-free plan (null due time) and a missing plan alone', () => {
+    const s = makeScene();
+    s.healPlan = { enabled: false, dueAt: null };
+    s.togglePause();
+    s.time.now += 5000;
+    s.togglePause();
+    expect(s.healPlan.dueAt).toBeNull();
+    s.healPlan = null;
+    s.togglePause();
+    s.time.now += 5000;
+    expect(() => s.togglePause()).not.toThrow();
+  });
+});
