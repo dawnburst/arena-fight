@@ -67,4 +67,47 @@ describe('button styling (AF-0219)', () => {
     expect(fills.filter(isHeldFace)).toHaveLength(1);
     expect(colors).toContain(B.heldLabelColor);
   });
+
+  it('cooling (AF-0272): dimmer than idle, label stays legible, wins over held', () => {
+    const idle = buttonStyle(false);
+    const cool = buttonStyle(false, true);
+    expect(cool.discAlpha).toBeLessThan(idle.discAlpha);
+    expect(cool.rimAlpha).toBeLessThan(idle.rimAlpha);
+    expect(cool.labelAlpha).toBeLessThan(idle.labelAlpha);
+    expect(cool.labelAlpha).toBeGreaterThanOrEqual(0.5);
+    expect(buttonStyle(true, true)).toEqual(cool);
+    expect(buttonStyle(true)).not.toEqual(cool);
+  });
+
+  it('draw() dims only the DASH disc while cooling', () => {
+    const fills = [];
+    const obj = {};
+    for (const m of ['setDepth', 'setScrollFactor', 'setOrigin', 'setPosition', 'setAlpha']) {
+      obj[m] = () => obj;
+    }
+    obj.setColor = () => obj;
+    obj.fillStyle = (c, a) => fills.push([c, a]);
+    for (const m of ['clear', 'fillCircle', 'lineStyle', 'strokeCircle', 'destroy']) {
+      obj[m] = () => {};
+    }
+    const scene = {
+      scale: { width: 800, height: 600 },
+      add: { graphics: () => obj, text: () => obj },
+      input: { addPointer() {}, on() {}, off() {} },
+    };
+    const t = new TouchControls(scene, { hasSwitch: true });
+    const B = CFG.touch.button;
+    t.setDashCooling(true);
+    t.pressed.set(1, t.dashBtn); // held and cooling: cooling wins
+    fills.length = 0;
+    t.draw();
+    expect(fills.filter(([c, a]) => c === B.discColor && a === B.coolingDiscAlpha)).toHaveLength(1);
+    expect(fills.filter(([c, a]) => c === B.discColor && a === B.discAlpha)).toHaveLength(2);
+    expect(fills.some(([c, a]) => c === B.heldDiscColor && a === B.heldDiscAlpha)).toBe(false);
+    t.setDashCooling(false);
+    fills.length = 0;
+    t.draw();
+    expect(fills.some(([c, a]) => c === B.heldDiscColor && a === B.heldDiscAlpha)).toBe(true);
+    expect(fills.some(([, a]) => a === B.coolingDiscAlpha)).toBe(false);
+  });
 });
