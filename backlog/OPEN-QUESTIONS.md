@@ -19,7 +19,7 @@ sets `asked` and records answers.
 
 | ID | Since | Item | Question | Status | Next step |
 |---|---|---|---|---|---|
-| OQ-001 | 2027-01-01 | AF-0239 | Healing heart defaults: 50 % of waves have one; "3 enemies or less" counts every enemy left in the wave, so most boss fights give none; nothing is saved up at full health. Keep or change? | asked | With the local test copy |
+| OQ-001 | 2027-01-01 | AF-0239 | Healing heart defaults: 50 % of waves have one; "3 enemies or less" counts every enemy left in the wave, so most boss fights give none; nothing is saved up at full health. Keep or change? | asked | With the local test copy. New fact for the owner: with the 20-25 s rule, waves 1-7 (5-19 s long in bot runs) never show a heart; keep, or shorten the delay for early waves? |
 | OQ-002 | 2027-01-01 | AF-0361 | After a week with these two files: stop here, or add the facts file, the event wake-up or the current-state page? | waiting | Review 2027-01-08, with a recommendation |
 | OQ-003 | 2026-12-31 | AF-0292, AF-0293 | Sniper alone and Boomerang alone never beat the wave-10 boss in bot runs. Change them? | waiting | Measure again after #569 merges, then ask with numbers |
 | OQ-004 | 2026-12-09 | AF-0042 | After wave 100: endless play with the last boss repeating, or a victory ending? | parked | — |

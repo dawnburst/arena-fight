@@ -136,6 +136,14 @@ The Settings menu lets you choose the arena background and control the looping b
 
 Survive escalating waves of monsters. Each kill builds your score, coins persist in your wallet, and store upgrades help future runs.
 
+## Power-ups
+
+Pickups appear in the arena for a few seconds; walk over one to take it.
+
+- **Gift** (pink box): a random mod for 30 seconds.
+- **Shield** (gold star): absorbs hits for 20 seconds.
+- **Heart** (red heart, rare): restores 1 HP, never above your maximum. At most one heart per wave, and not every wave has one. It appears 20 to 25 seconds into the wave, only while you are missing HP and more than 3 enemies are left in the wave. If you miss it (it stays 6 seconds and blinks before it vanishes) it can appear again 20 to 25 seconds later. It never touches your shield. Not in the tutorial. Tuned in `CFG.heal` (`src/config.js`).
+
 ## Store, loadout & skins
 
 Spend your coins in the **Store**, which has three tabs:

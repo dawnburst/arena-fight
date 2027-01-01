@@ -313,7 +313,7 @@ despawnExpiredBullets, maybeDecayCombo, updateShield, updateTempMod,
 maybeStartNextWave, updateTutorial (tutorial only), updateHUD
 ```
 
-Overlaps (registered in `create()`): `bullets × enemies` → `onBulletHitEnemy`; `player × enemies` → `onPlayerHitEnemy`; `player × enemyProjectiles` → `onPlayerHitEnemyProjectile`; `player × hazards` → `onPlayerHitHazard`; `player × coins` → `onPlayerCoin`; per-pickup overlaps for the gift (`pickupGift`) and shield star (`pickupShieldBonus`).
+Overlaps (registered in `create()`): `bullets × enemies` → `onBulletHitEnemy`; `player × enemies` → `onPlayerHitEnemy`; `player × enemyProjectiles` → `onPlayerHitEnemyProjectile`; `player × hazards` → `onPlayerHitHazard`; `player × coins` → `onPlayerCoin`; per-pickup overlaps for the gift (`pickupGift`), shield star (`pickupShieldBonus`) and heart (`pickupHeal`).
 
 ### 5.4 Runtime stats (mod effects)
 
@@ -380,6 +380,14 @@ Replaces the old green-bonus fire-rate ladder (no `CFG.bonus`/`buffLevel` code r
 - Visual: pink box (`CFG.gift.color 0xff80ab`, radius 13) with a gold ribbon cross, pulsing.
 - Cadence: `scheduleNextGift()` waits `Between(45000, 90000)ms × runtime.giftRateMult` (Lucky Charm ×0.9). One at a time; arena lifetime 6s, blinks for the last 1.5s; respawn is rescheduled on pickup or despawn.
 - `pickupGift()` → `grantRandomMod()`: picks a random mod not in the loadout, not the current temp mod, and **not Legendary**, then `activateTempMod(mod)`: `computeRuntime(mod.id)`, clamp HP to the new max (a max-HP penalty such as Glass Cannon is held as `tempModHpDebt` and refunded at expiry, AF-0084; a max-HP gain such as Steel Plate adds that many real HP as `tempModHpBonus`, which soaks hits first and whose unspent part expiry removes, capping HP at the HP the player had at pickup, AF-0163), show the mod icon + countdown in the gift HUD for `CFG.gift.durationMs` (30s). `updateTempMod` → `expireTempMod()` recomputes runtime without it. (Temp Phoenix charges are tracked via `tempPhoenixActive`/`clearTempPhoenix`.)
+
+### 6.4a Heal pickup (rare heart, AF-0239, owner rules OD-033)
+
+- Config: `CFG.heal` (`wavePercent 50`, delay `20000–25000ms`, `maxEnemiesNoHeart 3`, `lifetimeMs 6000`, `warnLastMs 1500`, `amount 1`, `radius`, colours, `edgePadding`). Rules are pure functions in `src/healPickup.js` (`rollWaveHeart`, `healStep`, `healMissed`, `healTaken`, `endHealWave`, `canSpawnHeal`, `applyHeal`, `heartPoints`); the scene only spawns and draws.
+- Per wave: `startNextWave()` → `startHealWave()` rolls a plan with `Phaser.Math.Between` (seeded under `?seed=`), always in this order: has-heart (`wavePercent`), then, only if yes, the 20–25 s delay. `updateHeal()` (each `update`) calls `healStep`: when the delay ends the heart spawns only below `runtime.maxHp`, not in the tutorial/demo/after death, not once one was taken this wave, and only with more than 3 enemies left (`pendingSpawns` + live enemies; a boss counts as one, so a boss with 2 or fewer minions gives none). If a rule says no, a new 20–25 s is rolled (nothing is saved up). A heart that vanishes untaken re-rolls 20–25 s from the vanish (`healMissed`); a taken one ends hearts for that wave (`healTaken`); a wave clear or a new wave ends the plan (`endHealWave`). The due time is a `time.now` deadline, so `endFreeze()` shifts it by the frozen span like the shield and gift deadlines (pause, touch auto-pause and the cheat prompt do not drain the delay). The heart carries its wave's plan, so one still on the ground after the wave ends keeps its 6 s and affects only its own wave.
+- `spawnHeal()` reuses `rollPickupSpot` (AF-0079 touch-safe placement), draws a red polygon heart (no texture or tint, so Canvas and WebGL match) with a halo ring shed on Low quality (no random numbers), a pulse, a blink for the last 1.5s and despawn at 6s (`despawnHeal`, also called from `endGame`).
+- `pickupHeal()` heals via `applyHeal(hp, runtime.maxHp, amount)`: never above the *current* max (temp Steel Plate gift raises it, Glass Cannon lowers it), no shield interaction. At max HP the heart is left alone.
+- Hooks: `control.spawnHeal()`, `control.setHealPlan({enabled, delayMs, pending})`, `control.setPendingSpawns(n)`, `state.heal` (`spawned`, `picked`, `out`, `plan {enabled, taken, ended, dueInMs}`), `state.pickups` kind `heal`, test event `pickup {kind:'heal'}`. Specs: `test/healPickup.test.js`, `e2e/healPickup.spec.js`.
 
 ### 6.5 Shield (gold star pickup)
 
@@ -623,6 +631,7 @@ Mods on the same field stack multiplicatively; the loadout disallows the same mo
 | `coin` | `radius 4`, `bigRadius 13`, `magnetRadius 180`, `magnetSpeed 430`, `gravityRadiusMult 1.7`, `gravitySpeed 90`, `drag 0.9`, `maxSpeed 520`, `lifetimeMs 5000`, `warnLastMs 1200` |
 | `store` | `waveClearBase 25`, `waveClearPerWave 10`, `coinDropPerKillBase 1` |
 | `gift` | spawn `45000–90000ms`, `lifetimeMs 6000`, `warnLastMs 1500`, `radius 13`, `color 0xff80ab`, `durationMs 30000` |
+| `heal` | `wavePercent 50`, delay `20000–25000ms` from the wave start or from a missed heart's vanish, `maxEnemiesNoHeart 3`, `lifetimeMs 6000`, `warnLastMs 1500`, `amount 1` |
 | `shieldBonus` | spawn `60000–120000ms`, `lifetimeMs 6000`, `durationMs 20000`, `maxHits 5`, `coinsPerUnusedHit 30`, star/ring visuals |
 
 ---

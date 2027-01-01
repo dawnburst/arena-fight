@@ -950,6 +950,24 @@ export const CFG = {
     edgePadding: 60,
     durationMs: 30000,
   },
+  // AF-0239 (OD-033): rare healing heart. Per wave: one seeded roll decides if the
+  // wave has a heart (wavePercent), which appears spawnDelay ms after the wave
+  // starts (or after a missed heart vanishes). Only below max HP, at most one
+  // taken per wave, never when maxEnemiesNoHeart or fewer enemies are left.
+  heal: {
+    wavePercent: 50, // % of waves that have a heart (OQ-001 default)
+    spawnDelayMinMs: 20000,
+    spawnDelayMaxMs: 25000,
+    maxEnemiesNoHeart: 3, // enemies left in the wave (alive + still to spawn)
+    lifetimeMs: 6000,
+    warnLastMs: 1500, // blinks for this long before it vanishes
+    amount: 1, // hearts restored, never above max HP; no shield interaction
+    radius: 15, // half the drawn heart and the pickup circle
+    color: 0xff1744,
+    strokeColor: 0xffffff,
+    haloColor: 0xffffff, // decoration ring, shed on Low quality
+    edgePadding: 60,
+  },
   shieldBonus: {
     spawnDelayMinMs: 60000,
     spawnDelayMaxMs: 120000,
