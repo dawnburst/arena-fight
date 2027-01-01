@@ -10,96 +10,99 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0353 | tech | One game clock that stops during a pause (replaces the per-deadline pause shifts) | approved | — | owner | P2 | — |
+| AF-0352 | feel | Walk animation shows no visible steps (walk1 and walk2 put the same leg forward) | approved | — | owner | P2 | — |
+| AF-0351 | bug | Six skins face right when walking left (west frames copy east) | approved | — | auto | P2 | — |
 | AF-0350 | bug | Fire stays on after a mouse button is released while the window is unfocused | rejected | 16 | — | — | — |
 | AF-0349 | ux | Blank page until the JS bundle arrives; a 404 on the main JS is blank forever | rejected | 18 | — | — | — |
 | AF-0348 | bug | A thrown exception in a game step stops the loop for good | rejected | 13 | — | — | — |
 | AF-0347 | bug | A stalled download leaves LOADING at a fixed percentage forever | rejected | 16 | — | — | — |
-| AF-0346 | ux | Burst's text hides that fire-rate mods only speed its cooldown | in-review | 21 | auto | P3 | #682 |
-| AF-0345 | bug | Game-over "Time" counts time spent paused | in-review | 19 | auto | P3 | #680 |
+| AF-0346 | ux | Burst's text hides that fire-rate mods only speed its cooldown | done | 21 | auto | P3 | #686 |
+| AF-0345 | bug | Game-over "Time" counts time spent paused | done | 19 | auto | P3 | #693 |
 | AF-0344 | bug | Boss-kill slow-mo drains floor-coin life at full speed | rejected | 15 | — | — | — |
 | AF-0343 | ux | Gift mod ends with no warning or message | rejected | 17 | — | — | — |
 | AF-0342 | ux | Shield ring shows neither hits left nor imminent expiry | rejected | 14 | — | — | — |
 | AF-0341 | ux | Boss-contact blink (400 ms) is shorter than its i-frames (700 ms) | rejected | 17 | — | — | — |
 | AF-0340 | ux | Damage tint barely shows on high-HP brown enemies | rejected | 17 | — | — | — |
 | AF-0339 | ux | Enemy hit flash is a no-op (white multiply tint) | approved | 20 | owner | P2 | — |
-| AF-0338 | ux | Firecaster and Bomber windup flashes barely change the sprite | approved | 19 | auto | P3 | — |
+| AF-0338 | ux | Firecaster and Bomber windup flashes barely change the sprite | done | 19 | auto | P3 | #673 |
 | AF-0337 | ux | Plasma bullet has no outline (2:1 on grass) | rejected | 17 | — | — | — |
-| AF-0336 | ux | Sniper aim line vanishes on the grass backgrounds under deuteranopia | approved | 21 | auto | P3 | — |
+| AF-0336 | ux | Sniper aim line vanishes on the grass backgrounds under deuteranopia | done | 21 | auto | P3 | #671 |
 | AF-0335 | docs | CODEBASE.md says deploy runs on push to main; it is manual | done | 21 | auto | P3 | #668 |
 | AF-0334 | docs | README says `+` / `-` adjust volume; they adjust only music | done | 20 | auto | P3 | #668 |
 | AF-0333 | bug | Overlord homing missile body is a 7 px circle on a 48x20 rocket | rejected | 15 | — | — | — |
 | AF-0332 | bug | Sniper laser registers hits 6-12 px beyond the enemy art | rejected | 15 | — | — | — |
 | AF-0331 | bug | Touch right thumb fires in the default/last direction without moving | rejected | 16 | — | — | — |
 | AF-0330 | ux | Touch move stick snaps to full speed past the deadzone | rejected | 15 | — | — | — |
-| AF-0329 | bug | Warden idle_s frame is ~45% smaller than its other frames | in-review | 21 | auto | P3 | #663 |
+| AF-0329 | bug | Warden idle_s frame is ~45% smaller than its other frames | done | 21 | auto | P3 | #663 |
 | AF-0328 | art | Ninja skin walk and dash frames are 4 px shorter than idle | rejected | 13 | — | — | — |
 | AF-0327 | ux | Main menu ENTER badge stays on the play row while Enter activates the selected row | rejected | 15 | — | — | — |
 | AF-0326 | tech | Crawl the missing UI states and stop modals counting covered text as overlap | rejected | 13 | — | — | — |
 | AF-0325 | ux | The Healer demo has nothing to heal | rejected | 15 | — | — | — |
 | AF-0324 | ux | Contact enemies park on top of the Monsters-demo player | rejected | 13 | — | — | — |
-| AF-0323 | ux | Monsters demo caption is drawn under the coin counter | approved | 23 | auto | P3 | — |
+| AF-0323 | ux | Monsters demo caption is drawn under the coin counter | done | 23 | auto | P3 | #690 |
 | AF-0322 | bug | Simultaneous writes from two tabs can lose a run or coins | rejected | 13 | — | — | — |
-| AF-0321 | bug | A failed enemy sprite-sheet download soft-locks the wave | approved | 19 | auto | P3 | — |
+| AF-0321 | bug | A failed enemy sprite-sheet download soft-locks the wave | done | 19 | auto | P3 | #654 |
 | AF-0320 | ux | Some Settings rows play no confirm sound while sibling rows do | rejected | 17 | — | — | — |
 | AF-0319 | ux | Splash kills stack one death sound per enemy in the same frame | rejected | 15 | — | — | — |
-| AF-0318 | ux | Seven of ten weapons make no fire sound | needs-owner | 19 | owner | P2 | — |
+| AF-0318 | ux | Seven of ten weapons make no fire sound | approved | 19 | owner | P2 | — |
 | AF-0317 | bug | Kill shards for boss missiles and clones use the default (swarmer) red | rejected | 16 | — | — | — |
 | AF-0316 | tech | Damage-timeline boss pacing ignores boss missile and clone hits | rejected | 17 | — | — | — |
 | AF-0315 | bug | Shot-down boss missiles and clones count as enemy kills | rejected | 16 | — | — | — |
-| AF-0314 | bug | Death by a boss missile or clone shows "run ended" instead of "Killed by" | approved | 22 | auto | P3 | — |
+| AF-0314 | bug | Death by a boss missile or clone shows "run ended" instead of "Killed by" | done | 22 | auto | P3 | #650 |
 | AF-0313 | ux | Eagle Eye "lifetime +25%" never applies to Boomerang | rejected | 17 | — | — | — |
 | AF-0312 | ux | Texts say weak-point hits break the boss shield; they bypass it | approved | 22 | auto | P3 | — |
-| AF-0311 | ux | Tutorial calls the gift "green"; the pickup is pink | approved | 22 | auto | P3 | — |
+| AF-0311 | ux | Tutorial calls the gift "green"; the pickup is pink | done | 22 | auto | P3 | #648 |
 | AF-0310 | bug | Intro auto-advance skips fullscreen and the landscape lock on touch | rejected | 14 | — | — | — |
 | AF-0309 | bug | Settings crashes on a non-string `settings.touchControls` | rejected | 15 | — | — | — |
 | AF-0308 | ux | Store rows are ~19 CSS px tall; a slightly low tap opens the next item's buy prompt | rejected | 15 | — | — | — |
 | AF-0307 | ux | Settings rows, tabs and the in-run MENU are 20-26 CSS px tall on phones | rejected | 14 | — | — | — |
 | AF-0306 | ux | Loadout ◀/▶ cyclers are 24-25 CSS px on phones | approved | 21 | auto | P3 | — |
 | AF-0305 | ux | Desktop mouse-only players have no BACK button in Store, Settings, Achievements, Monsters | rejected | 16 | — | — | — |
-| AF-0304 | ux | Loadout ignores the mouse on desktop | approved | 20 | auto | P3 | — |
-| AF-0303 | bug | Settings background cards only respond around their top-left corner | approved | 23 | auto | P2 | — |
+| AF-0304 | ux | Loadout ignores the mouse on desktop | done | 20 | auto | P3 | #642 |
+| AF-0303 | bug | Settings background cards only respond around their top-left corner | done | 23 | auto | P2 | #641 |
 | AF-0302 | ux | Healer heal signal is a faint green flash | rejected | 15 | — | — | — |
 | AF-0301 | ux | Hostile projectiles are yellow/orange discs like coins | rejected | 13 | — | — | — |
 | AF-0300 | tech | Remove two unread CFG keys and the local `plan_docs` pointers in CODEBASE.md | rejected | 17 | — | — | — |
-| AF-0299 | tech | Delete two orphaned public assets (magnet-boots icon, stale Warden render) | in-review | 19 | owner | P3 | #638 |
+| AF-0299 | tech | Delete two orphaned public assets (magnet-boots icon, stale Warden render) | done | 19 | owner | P3 | #638 |
 | AF-0298 | bug | Gift and shield pickups can be left outside the arena after the canvas narrows | rejected | — | — | — | — |
 | AF-0297 | bug | Normal enemies can spawn ~48 px from a player standing at a wall | rejected | — | — | — | — |
 | AF-0296 | ux | Bomber windup shows no blast-radius telegraph | rejected | 16 | — | — | — |
-| AF-0295 | tech | Harness: record the run's coins in the bot result | approved | 20 | auto | P3 | — |
+| AF-0295 | tech | Harness: record the run's coins in the bot result | done | 20 | auto | P3 | #634 |
 | AF-0294 | tech | Harness: label the boss entrance `intro`, not `phaseChange`, in the damage timeline | approved | 19 | auto | P3 | — |
 | AF-0293 | balance | Wave-20 boss plateau: about 3 runs of grind before a kit that passes it | rejected | 15 | — | — | — |
 | AF-0292 | balance | Price inversions: sniper and boomerang cost more than cheaper weapons that go further | rejected | 15 | — | — | — |
-| AF-0291 | perf | Hide the base arena background while the boss overlay is fully opaque | approved | 20 | auto | P3 | — |
+| AF-0291 | perf | Hide the base arena background while the boss overlay is fully opaque | done | 20 | auto | P3 | #631 |
 | AF-0290 | ux | HUD never shows whether a Phoenix charge is armed or spent | rejected | 16 | — | — | — |
 | AF-0289 | tech | Harness: expose Hexweaver beam geometry and make the fighter bot dodge it | rejected | 14 | — | — | — |
 | AF-0288 | bug | macOS: Cmd plus a game key leaves movement stuck (lost keyup) | approved | 18 | auto | P3 | — |
 | AF-0287 | bug | Settings EFFECTS row ignores ?reduceEffects= while the QUALITY row shows URL: | rejected | 17 | — | — | — |
-| AF-0286 | bug | Save.setLoadout drops unknown nested loadout fields on write-back | approved | 21 | auto | P3 | — |
-| AF-0285 | tech | Infinite fireball and big-coin pulse tweens are never stopped when the object is destroyed | approved | 19 | auto | P3 | — |
+| AF-0286 | bug | Save.setLoadout drops unknown nested loadout fields on write-back | done | 21 | auto | P3 | #624 |
+| AF-0285 | tech | Infinite fireball and big-coin pulse tweens are never stopped when the object is destroyed | done | 19 | auto | P3 | #688 |
 | AF-0284 | bug | Plasma explosion ring is drawn larger than the area it damages | rejected | 17 | — | — | — |
 | AF-0283 | bug | Two boss powers cast on the same frame overwrite boss.actionEvent; a phase change cancels only the second | rejected | 15 | — | — | — |
 | AF-0282 | bug | Gravity well pulls from anywhere, but its ring shows 150 px | rejected | 16 | — | — | — |
-| AF-0281 | bug | Late audio unlock binds the music scheduler to the shut-down IntroScene | in-review | 19 | auto | P3 | — |
-| AF-0280 | bug | Music falls silent after a focused pause longer than the time left in the track | rejected | 17 | — | — | — |
-| AF-0279 | bug | Hidden desktop tab drains shield, gift-buff and combo deadlines | rejected | 17 | — | — | — |
-| AF-0278 | bug | Monsters cards: wrong first-appearance wave for five enemies; "four weak points" for two bosses | approved | 19 | auto | P3 | — |
-| AF-0277 | bug | Quitting to the menu after a death shows the previous death plate | approved | 20 | auto | P3 | — |
+| AF-0281 | bug | Late audio unlock binds the music scheduler to the shut-down IntroScene | done | 19 | auto | P3 | #692 |
+| AF-0280 | bug | Music falls silent after a focused pause longer than the time left in the track | done | 17 | — | — | #620 |
+| AF-0279 | bug | Hidden desktop tab drains shield, gift-buff and combo deadlines | approved | 17 | owner | P2 | — |
+| AF-0278 | bug | Monsters cards: wrong first-appearance wave for five enemies; "four weak points" for two bosses | done | 19 | auto | P3 | #617 |
+| AF-0277 | bug | Quitting to the menu after a death shows the previous death plate | done | 20 | auto | P3 | #615 |
 | AF-0276 | ux | Main menu cursor resets to the first item after a resize or a submenu return | rejected | 16 | — | — | — |
-| AF-0275 | bug | Badge reveal replays on every return to the game-over screen (game-over data already survives submenus) | in-review | 18 | auto | P3 | — |
+| AF-0275 | bug | Badge reveal replays on every return to the game-over screen (game-over data already survives submenus) | done | 18 | auto | P3 | #691 |
 | AF-0274 | ux | One-run "NEW: <ENEMY>" tag the first time a type appears | rejected | 13 | — | — | — |
 | AF-0273 | feel | Persistent last-heart warning (pip pulse, edge tint) | rejected | 19 | — | — | — |
-| AF-0272 | ux | Touch DASH button dims while the dash is cooling down | approved | 21 | auto | P2 | — |
-| AF-0271 | feel | Combo text fades in the last 800 ms before the combo resets | approved | 20 | auto | P3 | — |
+| AF-0272 | ux | Touch DASH button dims while the dash is cooling down | done | 21 | auto | P2 | #610 |
+| AF-0271 | feel | Combo text fades in the last 800 ms before the combo resets | done | 20 | auto | P3 | #611 |
 | AF-0270 | ux | Fatal-hit cue is skipped on Low quality | rejected | 15 | — | — | — |
 | AF-0269 | bug | Pickup bodies pulse: shield star, gift box, big boss coin | rejected | 13 | — | — | — |
 | AF-0268 | bug | Enemy and boss shots pulse their damage hitbox (scale tween on the physics object) | rejected | 14 | — | — | — |
-| AF-0267 | bug | Boss entrance: contact hitbox is 1.5x while the boss fades in | in-review | 20 | auto | P1 | — |
+| AF-0267 | bug | Boss entrance: contact hitbox is 1.5x while the boss fades in | done | 20 | auto | P1 | #689 |
 | AF-0266 | balance | Boss hurts the player during the phase-change pause (shove and i-frames) | rejected | 12 | — | — | — |
 | AF-0265 | ux | Boss charge telegraph is a 3 px line over a ~160 px danger lane | rejected | 18 | — | — | — |
 | AF-0264 | ux | Settings: EFFECTS and QUALITY in the title band; the hint crowds the last row | rejected | 14 | — | — | — |
 | AF-0263 | ux | Game over: say what the run's coins can buy | rejected | 13 | — | — | — |
 | AF-0262 | art | Knight skin: the 18 up-facing frames show the front (visor, tabard) | approved | 18 | auto | P3 | — |
-| AF-0261 | tech | Harness sprite sheet: stable dash cell and a north-idle cell per skin | approved | 19 | auto | P3 | — |
+| AF-0261 | tech | Harness sprite sheet: stable dash cell and a north-idle cell per skin | done | 19 | auto | P3 | #605 |
 | AF-0260 | art | Panda skin: redraw the 18 back views in the original soft style | approved | — | auto | P2 | — |
 | AF-0259 | art | Wave ribbon, GAME OVER title and boss phase chip | rejected | 15 | — | — | — |
 | AF-0258 | art | Pickup sprites (shield orb, gift crate, healing heart, supply crate) | rejected | 16 | — | — | — |
@@ -107,11 +110,11 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0256 | art | Codex muzzle flash, spark and burst sprites (re-proposal) | rejected | 13 | — | — | — |
 | AF-0255 | art | Codex coin and treasure gem sprites | rejected | 14 | — | — | — |
 | AF-0254 | art | Painted main menu backdrop | rejected | 15 | — | — | — |
-| AF-0253 | art | Nine-slice panel frame for the main menu panels | approved | 19 | auto | P3 | — |
-| AF-0252 | art | Boss plate and per-boss emblems on the boss banner and bar | approved | 18 | auto | P2 | — |
+| AF-0253 | art | Nine-slice panel frame for the main menu panels | done | 19 | auto | P3 | #600 |
+| AF-0252 | art | Boss plate and per-boss emblems on the boss banner and bar | done | 18 | auto | P2 | #599 |
 | AF-0251 | art | HUD icons: white-base hearts and shield, gold coin icon | done | 20 | auto | P2 | #592 |
 | AF-0250 | art | Pixel "ARENA FIGHT" logo (menu, game over, intro) | done | 20 | auto | P2 | #589 |
-| AF-0249 | bug | Shield star pickup is drawn about 14 px up-left of its hitbox | in-review | 22 | auto | P2 | — |
+| AF-0249 | bug | Shield star pickup is drawn about 14 px up-left of its hitbox | done | 22 | auto | P2 | #687 |
 | AF-0248 | art | Codex art for muzzle flash and spark sprites | rejected | 13 | — | — | — |
 | AF-0247 | tech | Global crowd readability FX budget helper | rejected | 21 | — | — | — |
 | AF-0246 | feel | Wave and miniboss intro stings | rejected | 16 | — | — | — |
@@ -132,7 +135,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0231 | bug | Canvas tint e2e fails when the warning flash freezes on orange | done | — | auto | P3 | #539 |
 | AF-0230 | bug | E2E key presses get lost in a slow frame | done | — | auto | P2 | #530 |
 | AF-0229 | bug | Font scale spec races with the resize | done | — | auto | P2 | #529 |
-| AF-0228 | bug | Test hook `refillPlayerHp` sets HP to undefined | approved | 19 | auto | P3 | — |
+| AF-0228 | bug | Test hook `refillPlayerHp` sets HP to undefined | done | 19 | auto | P3 | #602 |
 | AF-0227 | tech | No-GPU performance check | done | — | owner | P1 | #532 |
 | AF-0226 | ux | Low-quality mode with an Auto / High / Low setting | done | — | owner | P1 | #543 |
 | AF-0225 | tech | Canvas renderer without a real GPU, and forced WebGL in CI | done | — | auto | P1 | #527, #528 |
@@ -191,7 +194,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0172 | bug | Touch MENU can pause the game during the death delay; RESTART and QUIT then do nothing | done | 21 | auto | P1 | #466 |
 | AF-0171 | bug | RESTART RUN drops startWave and restarts a tutorial as a normal run | rejected | — | — | — | — |
 | AF-0170 | bug | Pause menu: the Space that resumes also dashes, and a held Enter repeats pause actions | done | 21 | auto | P2 | #467 |
-| AF-0169 | tech | Status line: write one usage cache per session so the gate can take the maximum | needs-owner | — | owner | P2 | — |
+| AF-0169 | tech | Status line: write one usage cache per session so the gate can take the maximum | rejected | — | — | — | — |
 | AF-0168 | bug | Usage gate: keep the highest reading per window so a stale session cannot lower it | done | 19 | auto | P2 | #461 |
 | AF-0167 | ux | Phoenix text omits the 1 HP revive and the 5-hit shield cap | done | 19 | auto | P3 | #463 |
 | AF-0166 | ux | Eggs can spawn under the touch controls | rejected | 18 | — | — | — |
@@ -203,7 +206,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0160 | ux | Mobile: the right-thumb controls cover the right edge of the arena | rejected | 12 | — | — | — |
 | AF-0159 | bug | The touch-controls setting half-applies before the reload its label asks for | done | 20 | auto | P3 | #458 |
 | AF-0158 | bug | Monsters keeps your place across a resize and a demo, and a held Back steps one level | done | 19 | auto | P3 | #457 |
-| AF-0157 | bug | Pausing lets dash, i-frame, boss-telegraph and enemy-fire deadlines run out | rejected | 13 | — | — | — |
+| AF-0157 | bug | Pausing lets dash, i-frame, boss-telegraph and enemy-fire deadlines run out | superseded | 13 | — | — | — |
 | AF-0156 | bug | Pausing longer than the coin lifetime deletes the floor coins | done | 20 | auto | P3 | #456 |
 | AF-0155 | bug | Music goes silent after a same-scene restart during a track crossfade | done | 19 | auto | P3 | #454 |
 | AF-0154 | bug | Held keys in Settings, Achievements and Store repeat actions (no key-repeat guard) | done | 21 | auto | P3 | #453 |
@@ -212,14 +215,14 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0151 | bug | Holding A or S at death skips the game-over screen (main menu ignores key repeat) | done | 22 | auto | P2 | #449 |
 | AF-0150 | bug | Settings FULLSCREEN toggle can save the opposite of what it does | done | 18 | auto | P3 | #447 |
 | AF-0149 | ux | Dasher tint 0x2e7d32 renders near-black (Monsters card unreadable) | rejected | 17 | — | — | — |
-| AF-0148 | bug | Panda skin: repair the fur holes in the 30 front and side frames | approved | — | auto | P2 | — |
+| AF-0148 | bug | Panda skin: repair the fur holes in the 30 front and side frames | done | — | auto | P2 | #598 |
 | AF-0147 | bug | Panda skin shows its face when moving up: back-view frames | done | — | auto | P2 | #439 |
 | AF-0146 | bug | Pausing during an active boss gravity well or dot cancels it | rejected | 16 | auto | P2 | — |
 | AF-0145 | bug | Boss charge overshoots the arena: boss off-screen ~5 s, unhittable, slam misses | done | 18 | owner | P3 | #561 |
 | AF-0144 | ux | Monsters grid: ArrowUp/ArrowDown move one card sideways instead of a row | done | 20 | auto | P3 | #431 |
 | AF-0143 | bug | Tutorial: pressing Space to dismiss the DASH panel also dashes and completes the step | done | 21 | auto | P3 | #430 |
 | AF-0142 | bug | A healer's heal clears the target's damage tint | done | 21 | auto | P3 | #428 |
-| AF-0141 | bug | Pause and the cheat prompt expire the player's own cooldowns and i-frames | rejected | 16 | auto | P2 | — |
+| AF-0141 | bug | Pause and the cheat prompt expire the player's own cooldowns and i-frames | superseded | 16 | auto | P2 | — |
 | AF-0140 | bug | Dashing right after a hit shortens the post-hit invulnerability (400 → 230 ms) | done | 21 | auto | P3 | #426 |
 | AF-0139 | balance | Piercing Boomerang hits a non-boss enemy every physics step (one throw kills a Tank) | done | 17 | owner | P3 | #571 |
 | AF-0138 | bug | Boss projectiles outlive the boss and can still hurt the player or reset the combo | done | 20 | auto | P3 | #424 |
@@ -241,7 +244,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0122 | tech | No test covers src/skins.js; a missing skin frame silently falls back to the default body | done | 19 | auto | P3 | #412 |
 | AF-0121 | tech | Harness: expose boss effects in the snapshot so the fighter bot can dodge beams and dots | rejected | 15 | auto | P2 | — |
 | AF-0120 | bug | Ninja north-hit frame drawn ~11 px off-centre (player-hitbox probe worst frame) | rejected | 12 | auto | P3 | — |
-| AF-0119 | tech | art:check soft-edge limit: 12 % for new art (was 5 %) | approved | 18 | auto | P3 | — |
+| AF-0119 | tech | art:check soft-edge limit: 12 % for new art (was 5 %) | done | 18 | auto | P3 | #597 |
 | AF-0118 | tech | PNG decoder used by art:check has no tests for filters 1-4 | done | 19 | auto | P3 | #407 |
 | AF-0117 | tech | codex-gate has no child.stdin error handler (possible EPIPE stack trace) | rejected | 16 | auto | P3 | — |
 | AF-0116 | ux | Pause menu keyboard navigation ignores Z (the AZERTY up key) | done | 19 | auto | P3 | #406 |
@@ -289,7 +292,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0074 | bug | GameScene-only flush-once of the run record on page hide | rejected | 14 | — | — | — |
 | AF-0073 | bug | An unclean exit mid-run loses the run's stats and achievements | done | 18 | owner | P2 | #548 |
 | AF-0072 | bug | Pause SETTINGS opened by keyboard lands on "‹ BACK" | done | 20 | auto | P3 | #348 |
-| AF-0071 | bug | Pause-time correction for enemy, boss, projectile and run-time deadlines | rejected | — | — | — | — |
+| AF-0071 | bug | Pause-time correction for enemy, boss, projectile and run-time deadlines | superseded | — | — | — | — |
 | AF-0070 | bug | Pausing drains the shield and gift buffs | done | 22 | auto | P2 | #337 |
 | AF-0069 | ux | Text is soft on high-DPI screens | rejected | 14 | — | — | — |
 | AF-0068 | ux | Monsters detail view: Enter/Space can't open the demo | done | 21 | auto | P3 | #347 |
