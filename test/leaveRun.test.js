@@ -78,7 +78,7 @@ describe('leaving a run (restart / quit)', () => {
     const s = makeScene();
     s.exitToMainMenu();
     expect(Save.get().stats.runsPlayed).toBe(1);
-    expect(s.scene.start).toHaveBeenCalledWith('MainMenuScene');
+    expect(s.scene.start).toHaveBeenCalledWith('MainMenuScene', { gameOver: false });
   });
 
   it.each([
@@ -108,7 +108,7 @@ describe('leaving a run (restart / quit)', () => {
     const before = JSON.stringify(Save.get());
     s.exitToMainMenu();
     expect(JSON.stringify(Save.get())).toBe(before);
-    expect(s.scene.start).toHaveBeenCalledWith('MainMenuScene');
+    expect(s.scene.start).toHaveBeenCalledWith('MainMenuScene', { gameOver: false });
   });
 
   it('create() resets the leaving flag', () => {

@@ -102,6 +102,7 @@ export async function runSession(browser, url, opts) {
     startWave,
     waveReached: 0,
     score: 0,
+    coins: 0,
     gameMs: 0,
     endReason: 'maxTime',
     deathCause: null,
@@ -170,6 +171,7 @@ export async function runSession(browser, url, opts) {
       result.gameMs = last.t - t0;
       if (last.bossHits) result.bossHits = last.bossHits;
       result.score = Math.max(result.score, last.score || 0);
+      result.coins = Math.max(result.coins, last.coins || 0);
       result.fxPeak = Math.max(result.fxPeak, last.fxPeak || 0);
       if (last.comboSfx) result.comboSfx = last.comboSfx;
 

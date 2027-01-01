@@ -32,6 +32,8 @@ const TOUCH_VALUE_X = 296;
 // (aligned to the value line) never cover it (desktop keeps the default +32).
 const TOUCH_DESC_DY = 46;
 const DESC_WRAP = 510;
+// Desktop `<` / `>` click targets (AF-0304), px square, centred on the glyph.
+const GLYPH_HIT = 32;
 // Shares the StoreScene icon key scheme so textures are reused once loaded.
 const itemIconKey = (id) => `store-item-${id}`;
 
@@ -170,7 +172,10 @@ export default class LoadoutScene extends Phaser.Scene {
   // cycle its weapon/equipment choice both ways. Only BACK and START need stacked
   // buttons. Desktop keeps the keyboard flow untouched.
   createTouchControls() {
-    if (!isTouchMode()) return;
+    if (!isTouchMode()) {
+      this.createDesktopMouseZones();
+      return;
+    }
     const bw = 124;
     const bh = 46;
     const x = this.scale.width - bw - 14;
@@ -226,6 +231,42 @@ export default class LoadoutScene extends Phaser.Scene {
         onClick: () => this.cycleSlot(i, 1),
       });
       this.slotArrows.push({ left, right });
+    }
+  }
+
+  // Desktop mouse (AF-0304): invisible zones only, nothing is drawn. A click on a
+  // row selects it (like ↑/↓); a click on the `<` / `>` of the value text cycles it
+  // (like ←/→). The glyph zones are created after the row zones so they win the
+  // hit test, and each is GLYPH_HIT px square at least. `>` follows the value text
+  // in layoutGlyphZones() (called from refresh()).
+  createDesktopMouseZones() {
+    this.glyphZones = [];
+    for (let i = 0; i < SLOT_LABELS.length; i++) {
+      this.add
+        .zone(36, slotY(i) - 6, 680, 74)
+        .setOrigin(0)
+        .setInteractive({ useHandCursor: true })
+        .on('pointerdown', () => this.selectSlot(i));
+    }
+    for (let i = 0; i < SLOT_LABELS.length; i++) {
+      const zone = (dir) =>
+        this.add
+          .zone(0, 0, GLYPH_HIT, GLYPH_HIT)
+          .setInteractive({ useHandCursor: true })
+          .on('pointerdown', () => this.cycleSlot(i, dir));
+      this.glyphZones.push({ left: zone(-1), right: zone(1) });
+    }
+  }
+
+  // Centres each desktop glyph zone on its `<` / `>` character (called from refresh()).
+  layoutGlyphZones() {
+    if (!this.glyphZones) return;
+    for (let i = 0; i < this.glyphZones.length; i++) {
+      const value = this.slotValues[i];
+      const cy = value.y + value.height / 2;
+      const charW = value.width / Math.max(1, value.text.length);
+      this.glyphZones[i].left.setPosition(value.x + charW / 2, cy);
+      this.glyphZones[i].right.setPosition(value.x + value.width - charW / 2, cy);
     }
   }
 
@@ -396,6 +437,7 @@ export default class LoadoutScene extends Phaser.Scene {
     this.setSkinSlotIcon(SKIN_SLOT, skin);
 
     this.layoutSlotArrows();
+    this.layoutGlyphZones();
   }
 
   // On desktop the < > brackets hint that ←/→ cycle the value; on touch the inline

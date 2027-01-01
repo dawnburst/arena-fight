@@ -455,7 +455,7 @@ function makeControl(game) {
       gs.activeSpawnEvent = null;
       return true;
     },
-    // `type` names a GameScene creator (e.g. 'Firecaster'). `windup` holds its
+    // `type` names a GameScene creator (e.g. 'Firecaster', 'Bomber'). `windup` holds its
     // warning flash; `hurt` halves its hp so the damage tint shows.
     spawnFoe(type, x, y, { windup = false, hurt = false } = {}) {
       const gs = activeGameScene(game);
@@ -465,7 +465,10 @@ function makeControl(game) {
       const enemy = gs.enemies.getChildren().find((e) => !before.has(e));
       if (!enemy) return false;
       enemy.isProbe = true;
-      if (windup) enemy.windupEndsAt = gs.time.now + 600_000;
+      if (windup) {
+        enemy.windupEndsAt = gs.time.now + 600_000; // firecaster
+        if (type === 'Bomber') enemy.explodingAt = gs.time.now + 600_000;
+      }
       if (hurt) {
         enemy.hp = enemy.maxHp / 2;
         gs.applyDamageTint(enemy);
