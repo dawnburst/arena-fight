@@ -5,9 +5,11 @@
 // pixels fully transparent (no opaque background), and the share of partly
 // transparent pixels (alpha 1-249) under a threshold. Exit 0 all ok, 1 any failure.
 //
-// Threshold: 5 % of all pixels. The sample image Codex produced (AF-0113 evidence)
-// had ~2 % at the edges, so 5 % passes normal anti-aliased edges but catches soft
-// shadows, glows and gradients, which break the hard-pixel-edge retro style.
+// Threshold: 12 % of all pixels, for NEW art (owner decision 2026-12-30, AF-0119).
+// Measured: the AF-0113 Codex test image had ~2 %; accepted AF-0114 skin frames 6-11 %;
+// blurry AF-0114 rejects 15-39 %. 12 % separates them. Shipped frames are accepted as
+// they are and are not held to it (79 of 384 are over 12 %); art:check on them is
+// information only. `--max-partial <percent>` overrides the limit.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,7 +17,7 @@ import { pathToFileURL } from 'node:url';
 import { parseOutputs, resolveJobDir } from './jobFile.mjs';
 import { decodePng } from './png.mjs';
 
-export const DEFAULT_MAX_PARTIAL_PCT = 5;
+export const DEFAULT_MAX_PARTIAL_PCT = 12;
 
 export function checkImage(file, spec, maxPartialPct = DEFAULT_MAX_PARTIAL_PCT) {
   const row = { path: file, size: '-', alpha: '-', corners: '-', partial: '-', failures: [] };
