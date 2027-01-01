@@ -10,7 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
-| AF-0363 | tech | Daily e2e WebGL job fails: reduceEffects hit-stop tests boot without the forced renderer | in-review | — | auto | P1 | — |
+| AF-0363 | tech | Daily e2e WebGL job fails: reduceEffects hit-stop tests boot without the forced renderer | done | — | auto | P1 | #700 |
 | AF-0362 | tech | shieldStarHitbox pickup spec fails intermittently | approved | — | auto | P2 | — |
 | AF-0361 | tech | Shared memory for the loop (PARTIALLY COMPLETE: stage 1 of 2, more work needed) | in-progress | — | owner | P2 | #698 |
 | AF-0360 | feature | Gun upgrades slice 7: supply crate as another card trigger | approved | — | owner | P2 | — |
@@ -177,8 +177,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0199 | bug | Monsters screen shows every boss's health as 1 HP | done | 22 | auto | P3 | #505 |
 | AF-0198 | bug | Held Enter on the Monsters BOSSES tile skips into the first boss detail | done | 19 | auto | P3 | #504 |
 | AF-0197 | bug | First title tap/Enter is swallowed when fullscreen is on | done | 22 | auto | P2 | #503 |
-| AF-0196 | feel | Touch mode: light aim assist toward a nearby enemy | in-review | — | owner | P1 | #567 |
-| AF-0195 | ux | Touch mode: show an aim crosshair where the player is aiming | in-review | — | owner | P1 | #566 |
+| AF-0196 | feel | Touch mode: light aim assist toward a nearby enemy | done | — | owner | P1 | #701 |
+| AF-0195 | ux | Touch mode: show an aim crosshair where the player is aiming | done | — | owner | P1 | #701 |
 | AF-0194 | ux | Touch controls: floating twin sticks, left half moves and right half aims | done | — | owner | P1 | #545 |
 | AF-0193 | bug | Mobile browser (not fullscreen): the canvas does not fit the visible screen | done | — | owner | P1 | #544 |
 | AF-0192 | ux | Mobile Store rows are ~20 CSS px tall and tier headers crowd the row above | rejected | 14 | — | — | — |
