@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0362 | tech | shieldStarHitbox pickup spec fails intermittently | approved | — | auto | P2 | — |
 | AF-0361 | tech | Shared memory for the loop (PARTIALLY COMPLETE: stage 1 of 2, more work needed) | in-progress | — | owner | P2 | #698 |
 | AF-0360 | feature | Gun upgrades slice 7: supply crate as another card trigger | approved | — | owner | P2 | — |
 | AF-0359 | feature | Gun upgrades slice 6: barrel marker on the held weapon | approved | — | owner | P2 | — |
@@ -209,7 +210,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0165 | bug | Pocket Wallet and Lucky Charm texts imply they boost the boss coin; they do not | done | 20 | auto | P3 | #463 |
 | AF-0164 | bug | Fire cadence rounds up to the frame step: Quick Draw does nothing for Beam and Rapid at 60 Hz | done | 19 | owner | P2 | #562 |
 | AF-0163 | bug | A gifted Steel Plate adds only an empty heart | done | 20 | owner | P3 | #563 |
-| AF-0162 | bug | Sniper laser never hits boss weak points (and its hit spark draws on the player) | in-review | 15 | owner | P2 | #569 |
+| AF-0162 | bug | Sniper laser never hits boss weak points (and its hit spark draws on the player) | done | 15 | owner | P2 | #699 |
 | AF-0161 | bug | Plasma splash skips the enemy right after one it kills | done | 19 | auto | P3 | #462 |
 | AF-0160 | ux | Mobile: the right-thumb controls cover the right edge of the arena | rejected | 12 | — | — | — |
 | AF-0159 | bug | The touch-controls setting half-applies before the reload its label asks for | done | 20 | auto | P3 | #458 |
@@ -355,7 +356,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0019 | tech | Harness: measure the boss weak-point hit rate | done | — | auto | P2 | #118 |
 | AF-0018 | bug | HUD texts and bars sit at depth 0, so the boss and other gameplay objects draw over them | done | 21 | auto | P3 | #114 |
 | AF-0017 | ux | Store, Loadout and Achievements footers show keyboard-only hints on touch | done | 23 | auto | P3 | #112 |
-| AF-0016 | balance | Boss weak points are nearly unhittable (bullet tested only at first body overlap) | in-review | 15 | owner | P2 | #569 |
+| AF-0016 | balance | Boss weak points are nearly unhittable (bullet tested only at first body overlap) | done | 15 | owner | P2 | #699 |
 | AF-0015 | tech | Fighter bot leads orbiting weak points | rejected | 15 | — | — | — |
 | AF-0014 | tech | Harness stuck detector ignores boss shield-pool drain | done | 21 | auto | P2 | #109 |
 | AF-0013 | bug | Delayed boss nova burst still damages the player after the boss is dead | done | 21 | auto | P3 | #107 |
