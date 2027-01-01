@@ -233,7 +233,7 @@ export const ENEMY_BESTIARY = [
     sprite: 'tank',
     frame: 0,
     tint: null,
-    firstWave: 'Wave 10',
+    firstWave: 'Wave 11',
     movement: 'Moves slowly and directly toward the player.',
     power: 'High health. It absorbs shots while smaller enemies pressure you.',
     counter: 'Kite it around the arena and clear weaker enemies before focusing it down.',
@@ -255,7 +255,7 @@ export const ENEMY_BESTIARY = [
     sprite: 'splitter',
     frame: 1,
     tint: null,
-    firstWave: 'Wave 20',
+    firstWave: 'Wave 21',
     movement: 'Chases at medium speed.',
     power: 'Splits into three small fast enemies when killed.',
     counter: 'Create space before finishing it so the smaller enemies do not surround you.',
@@ -288,7 +288,7 @@ export const ENEMY_BESTIARY = [
     sprite: 'slime',
     frame: 1,
     tint: null,
-    firstWave: 'Wave 40',
+    firstWave: 'Wave 41',
     movement: 'Slowly follows the player.',
     power: 'Leaves damaging poison puddles on the ground.',
     counter: 'Avoid its trail and fight it in open space.',
@@ -310,7 +310,7 @@ export const ENEMY_BESTIARY = [
     sprite: 'summoner',
     frame: 3,
     tint: null,
-    firstWave: 'Wave 50',
+    firstWave: 'Wave 51',
     movement: 'Keeps distance and drifts away when pressured.',
     power: 'Summons weak minions over time.',
     counter: 'Push through the crowd and eliminate it before the wave grows.',
@@ -343,7 +343,7 @@ export const ENEMY_BESTIARY = [
     sprite: 'teleporter',
     frame: 1,
     tint: null,
-    firstWave: 'Wave 70',
+    firstWave: 'Wave 71',
     movement: 'Moves normally, then blinks near the player after a warning.',
     power: 'Teleport pressure can cut off your escape path.',
     counter: 'When it flashes purple, change direction and prepare to dash.',
@@ -460,7 +460,8 @@ export const ENEMY_BESTIARY = [
     galleryScale: 0.27,
     detailScale: 0.78,
     firstWave: 'Wave 70',
-    movement: 'Tracks you from the top as a storm-armored cyclone body with four weak points.',
+    movement:
+      'Tracks you from the top as a storm-armored cyclone body with three weak points, four in the last phase.',
     power:
       'Layers spiral shot patterns, aimed cyan volleys, a telegraphed charge, and a final-phase nova behind a regenerating shield.',
     counter:
@@ -507,7 +508,7 @@ export const ENEMY_BESTIARY = [
     detailScale: 0.78,
     firstWave: 'Wave 100',
     movement:
-      'Tracks you from the top as the final boss, chaining every major boss attack behind four orbiting weak points.',
+      'Tracks you from the top as the final boss, chaining every major boss attack behind three orbiting weak points, four from phase 2.',
     power:
       'Combines radial storms, spirals, aimed lance volleys, charges, summons, nova blasts, and shield slams in its final phase.',
     counter:

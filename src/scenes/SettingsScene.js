@@ -97,7 +97,7 @@ export default class SettingsScene extends Phaser.Scene {
       container
         .setSize(cardWidth, cardHeight)
         .setInteractive(
-          new Phaser.Geom.Rectangle(0, 0, cardWidth, cardHeight),
+          new Phaser.Geom.Rectangle(cardWidth / 2, cardHeight / 2, cardWidth, cardHeight),
           Phaser.Geom.Rectangle.Contains,
         )
         .on('pointerover', () => {

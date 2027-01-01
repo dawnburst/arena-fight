@@ -36,9 +36,21 @@ export function touchScaleFor(displayHeight) {
 }
 
 // Face style of a DASH / SW / pause button (AF-0219), from CFG.touch.button.
-// Pure so a unit test can check the idle and held looks.
-export function buttonStyle(held) {
+// Pure so a unit test can check the idle, held and cooling looks. Cooling
+// (AF-0272, DASH only) is the idle face dimmed; it wins over held.
+export function buttonStyle(held, cooling = false) {
   const B = CFG.touch.button;
+  if (cooling) {
+    return {
+      discColor: B.discColor,
+      discAlpha: B.coolingDiscAlpha,
+      rimColor: B.rimColor,
+      rimAlpha: B.coolingRimAlpha,
+      rimWidth: B.rimWidth,
+      labelColor: B.labelColor,
+      labelAlpha: B.coolingLabelAlpha,
+    };
+  }
   return held
     ? {
         discColor: B.heldDiscColor,
@@ -79,6 +91,7 @@ export default class TouchControls {
     this.touchScale = 1;
 
     this.dashLatched = false;
+    this.dashCooling = false; // AF-0272: set by GameScene each update
     this.pauseLatched = false;
     this.switchLatched = false;
     this.pressed = new Map(); // pointerId -> button (for press highlight)
@@ -336,6 +349,11 @@ export default class TouchControls {
 
   // --- Rendering ------------------------------------------------------------
 
+  // Display only: dims the DASH disc while the dash cools down.
+  setDashCooling(cooling) {
+    this.dashCooling = !!cooling;
+  }
+
   update() {
     this.draw();
   }
@@ -354,7 +372,7 @@ export default class TouchControls {
 
     this.buttons.forEach((btn, i) => {
       const held = [...this.pressed.values()].includes(btn);
-      const st = buttonStyle(held);
+      const st = buttonStyle(held, btn === this.dashBtn && this.dashCooling);
       g.fillStyle(st.discColor, st.discAlpha);
       g.fillCircle(btn.x, btn.y, btn.r);
       g.lineStyle(st.rimWidth, st.rimColor, st.rimAlpha);
