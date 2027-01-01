@@ -70,6 +70,27 @@ export const CFG = {
     dashRadiusCss: 36,
     switchRadiusCss: 32,
     pauseRadiusCss: 26,
+    // DASH / SW / pause faces (AF-0219). Idle: a dark disc (0.6-0.75 opacity), a
+    // bright rim and a full-opacity white label. Held: a bright green disc with
+    // a dark label, so the press reads at a glance on grass and on boss lava.
+    // Stick opacities above are unchanged.
+    button: {
+      discColor: 0x0b100b,
+      discAlpha: 0.75,
+      rimColor: 0xf2ffee,
+      rimAlpha: 1,
+      rimWidth: 3,
+      labelColor: '#ffffff',
+      labelAlpha: 1,
+      heldDiscColor: 0x69f0ae,
+      heldDiscAlpha: 0.9,
+      heldRimColor: 0xffffff,
+      heldLabelColor: '#06140a',
+      // DASH only, while the dash cools down (AF-0272). Label stays >= 0.5.
+      coolingDiscAlpha: 0.3,
+      coolingRimAlpha: 0.45,
+      coolingLabelAlpha: 0.6,
+    },
   },
   // Top-left HUD HP indicator. HP is rendered as discrete pips (one per max HP)
   // instead of "HP: N/M" text so it reads at a glance mid-fight. A lost pip
@@ -130,6 +151,9 @@ export const CFG = {
     color: 0x37474f, // normal-wave color
     bossColor: 0xfff3b0, // light/bright color used over the dark hell arena on boss waves
     lifetimeMs: 1200,
+    // A piercing projectile (Boomerang) hits a given non-boss enemy at most once per
+    // this gap (AF-0139). The boss keeps CFG.boss.pierceHitCooldownMs.
+    pierceRehitMs: 120,
   },
   enemy: {
     speed: 60,
@@ -165,6 +189,9 @@ export const CFG = {
     strafeSpeed: 44,
     windupMs: 350,
     windupFlashMs: 70,
+    // Windup flash alternates the untinted sprite with this dark grey (AF-0338).
+    // A multiply tint leaves red art almost unchanged, so only a dark one reads.
+    windupTint: 0x555555,
     fireCooldownMinMs: 1300,
     fireCooldownMaxMs: 1800,
     appearFromWave: 15,
@@ -206,6 +233,9 @@ export const CFG = {
     explosionDamage: 1,
     windupMs: 420,
     flashMs: 70,
+    // Windup flash alternates the base look (untinted, or the damage tint when
+    // hurt) with this dark grey (AF-0338).
+    windupTint: 0x555555,
   },
   healer: {
     radius: 12,
@@ -269,6 +299,15 @@ export const CFG = {
     shotRadius: 4,
     shotDamage: 1,
     shotLifetimeMs: 1800,
+    aimLine: {
+      length: 900,
+      width: 2,
+      color: 0xff1744,
+      alpha: 0.65,
+      underWidth: 4,
+      underColor: 0x000000,
+      underAlpha: 0.5,
+    },
     appearFromWave: 75,
     spawnRatio: 0.09,
     maxAlive: 2,
@@ -312,6 +351,10 @@ export const CFG = {
   },
   boss: {
     everyNWaves: 10, // boss appears on waves 10, 20, 30, ...
+    // Flat score for a real boss kill, x floor(wave / everyNWaves), on top of the
+    // normal per-kill score and not multiplied by combo. Anchor: about one normal
+    // wave's score (a wave-10 pistol run is ~316,800 by wave 10).
+    scorePerTier: 30000,
     finalWave: 100, // The Annihilator (final boss) appears here; beyond it repeats, harder
     radius: 46, // visual body radius (large)
     hitRadius: 66, // physics overlap radius; covers the orbiting weak points
@@ -324,6 +367,9 @@ export const CFG = {
     // Hard-pixel outline on the player while the dark hell-arena floor is up (AF-0052).
     // Colour is deliberately distinct from shield 0x80d8ff/0x40c4ff, bullets 0xfff3b0, weak points 0xffeb3b.
     playerRim: { enabled: true, color: 0xff9af2, thickness: 2 },
+    // I-frames after a boss touch (HP hit or shield block). Normal contact is
+    // hitFlashMs * 2 = 400 ms, which let one overlap take two hearts (AF-0190).
+    contactInvulnMs: 700,
     transitionMs: 700, // per-phase telegraph window (boss invulnerable-ish, idle)
     pierceHitCooldownMs: 120, // throttles piercing bullets re-hitting the big body
     clearAddsOnBossDeath: true, // boss death clears remaining summoned minions
@@ -417,6 +463,7 @@ export const CFG = {
         windupMs: 500,
         speed: 540,
         durationMs: 650,
+        edgePad: 66, // charge ends when the boss centre is this far from a wall (= hitRadius)
         slamRadius: 120,
         slamDamage: 1,
       },
@@ -644,6 +691,10 @@ export const CFG = {
   },
   combo: {
     resetMs: 2500,
+    // HUD combo text fades over the last fadeMs before the reset, down to
+    // fadeMinAlpha at 0 ms (AF-0271, src/comboFx.js comboHudAlpha).
+    fadeMs: 800,
+    fadeMinAlpha: 0.4,
     maxMultiplier: 50, // hard ceiling on the streak; score keeps scaling up to this
     // Effects (kill-burst shards, per-kill coins) stop scaling past this combo so
     // they stay performant/balanced while the multiplier itself can climb to 50.
@@ -671,6 +722,32 @@ export const CFG = {
   bulletTime: {
     scale: 0.3,
     durationMs: 1000,
+  },
+  // Hit-stop (AF-0237): a short freeze of the whole simulation (Clock and Arcade step)
+  // on the big kills. Counted in game frames (updates), never wall-clock, so seeded
+  // runs stay machine-independent. See src/hitStop.js. Off with Reduce effects, in the
+  // tutorial and demo, on pause, at game over and while slow-mo owns time. It also
+  // runs on Low quality: it is timing, not decoration.
+  hitStop: {
+    enabled: true,
+    frames: 3, // 50 ms at 60 Hz
+    kinds: ['tank', 'shielded', 'bomber', 'bossShield'],
+    crowdWindowMs: 500, // more than crowdKills kills in this window: no stop
+    crowdKills: 6,
+    cooldownMs: 250, // scene time between two stops
+    freezeWorldScale: 1e6, // Arcade timeScale while frozen (larger = slower; 0 would divide)
+  },
+  // Reduce effects (AF-0237, Save.settings.reduceEffects). See src/fx.js: every camera
+  // shake, flash and the boss slow-mo goes through it. Hit-stop is off when reduced.
+  fx: {
+    reduced: {
+      shakeScale: 0, // camera shake amplitude multiplier
+      flashAlpha: 0.3, // flash strength (full is 1)
+      flashDurationScale: 0.6,
+      // The boss-kill slow-mo is skipped, not shortened: it dilates all of time for a
+      // second, which is the effect people turn this setting on to avoid.
+      slowMo: false,
+    },
   },
   // Kill-burst particle pops (GameScene.spawnKillBurst): a short shower of small
   // colored shards at each non-boss kill. Count and size scale with the combo
@@ -745,6 +822,12 @@ export const CFG = {
   hitFx: {
     // One flash per fire event (not per pellet) at the bullet spawn point.
     muzzle: { max: 2, lifeMs: 50, color: 0xfff59d, radius: 7, alpha: 0.9 },
+    // AF-0339: a short light silhouette fill (setTintFill; a white multiply tint is
+    // the identity) on a non-lethal, non-boss hit. Per enemy: never within
+    // minIntervalMs of the last (<= 3 per second), a re-hit never extends it,
+    // skipped in any windup and with reduceEffects. The shielded front block keeps
+    // its own grey tint. Photosensitivity limits: durationMs <= 50, minIntervalMs >= 333.
+    enemyFlash: { color: 0xffffff, durationMs: 50, minIntervalMs: 340 },
     // Non-lethal hits on non-boss enemies.
     sparks: {
       maxSparks: 40, // hard pool cap

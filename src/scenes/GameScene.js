@@ -24,7 +24,7 @@ import {
   bossLoadOrder,
   isBossSpriteId,
 } from '../bossArt.js';
-import { pickGravityWellCenter } from '../bossGeometry.js';
+import { chargeStop, pickGravityWellCenter } from '../bossGeometry.js';
 import {
   bossHitCues,
   markerAllowed,
@@ -33,6 +33,18 @@ import {
   markerLabel,
   markerPosition,
 } from '../bossHitFx.js';
+import {
+  addEmblem,
+  addPlate,
+  BANNER_EMBLEM_SIZE,
+  BANNER_FONT_PX,
+  BAR_EMBLEM_SIZE,
+  layoutPlate,
+  PLATE_DISPLAY_H,
+  PLATE_DISPLAY_W,
+  plateLayout,
+  preloadBossPlate,
+} from '../bossPlate.js';
 import { bossMaxHp } from '../bossStats.js';
 import {
   addButtonFrame,
@@ -42,21 +54,37 @@ import {
   showButtonFrame,
 } from '../buttonFrames.js';
 import { buildRuntimeStats, getWeapon, MODS, WEAPONS } from '../catalog.js';
-import { coinChain, comboSfxPlan } from '../comboFx.js';
+import { coinChain, comboHudAlpha, comboSfxPlan } from '../comboFx.js';
 import { CFG } from '../config.js';
+import { DECOY_TYPE, MISSILE_TYPE } from '../deathCause.js';
 import { BOSS_SPRITES, ENEMY_SPRITES, RUNE_PROWLER_SPRITES } from '../enemies.js';
 import { ENEMY_BODY_CENTER, enemyBodyOffsetX } from '../enemyBodyCenter.js';
+import { cameraFlash, cameraShake, reducedEffects, slowMoAllowed } from '../fx.js';
 import { acquire, isHeavyKill, liveCount, ringFrame, sparkAngles, sparkCount } from '../hitFx.js';
+import { createHitStop, requestHitStop } from '../hitStop.js';
+import {
+  COIN_ICON_SIZE,
+  coinGroupLayout,
+  coinTexture,
+  hasHudIcons,
+  heartTexture,
+  preloadHudIcons,
+  sharpenHudIcons,
+  shieldIconSize,
+  shieldTexture,
+} from '../hudIcons.js';
 import { ORIENTATION_PORTRAIT_EVENT } from '../input/orientationLock.js';
 import TouchControls, { PICKUP_CLEARANCE } from '../input/touchControls.js';
 import { touchActive } from '../input/touchMode.js';
+import { arrowAimAngle } from '../keyAim.js';
 import { fatalFrame, playerHitCue, tickFrame, tickRects } from '../playerHitFx.js';
 import { createPlayerRim } from '../playerRim.js';
 import { isLowQuality } from '../quality.js';
 import { Save } from '../save.js';
 import { DEFAULT_SKIN_ID, getSkin } from '../skins.js';
+import { drawSniperAimLine } from '../sniperAim.js';
 import { isE2EEnabled } from '../testHooks.js';
-import { TUTORIAL_SCRIPT, TutorialController } from '../tutorial.js';
+import { TUTORIAL_SCRIPT, TutorialController, tutorialBody } from '../tutorial.js';
 import { fullscreenSupported, hudScaleFor, toggleFullscreen } from '../viewport.js';
 import {
   addTouchButton,
@@ -84,6 +112,8 @@ const PLAYER_POSES = ['idle', 'walk1', 'walk2', 'dash', 'hit', 'death'];
 const PLAYER_BODY_SCALE = 0.78;
 const PLAYER_WEAPON_SCALE = 0.34;
 const PLAYER_WEAPON_OFFSET = 8;
+// Stand-in for the arrow keys in movement when Keys mode gives them to aiming.
+const NO_ARROWS = { left: {}, right: {}, up: {}, down: {} };
 const PLAYER_BULLET_OFFSET = 28;
 // Hard cap on a boomerang's flight (ms after the throw) if it is never caught.
 const BOOMERANG_MAX_LIFETIME_MS = 2500;
@@ -150,6 +180,23 @@ const OVERLORD_MISSILE_PATH = assetPath('assets/enemies/boss/overlord/overlord_m
 function bossBarWidth(w) {
   const bar = CFG.boss.bar;
   return Math.max(0, Math.min(bar.width, w - 2 * (bar.sideClearance + 3)));
+}
+
+// Reduce effects (AF-0237): every camera shake and flash goes through src/fx.js.
+const shakeCamera = (scene, ms, intensity) =>
+  cameraShake(scene.cameras.main, ms, intensity, reducedEffects());
+const flashCamera = (scene, ms, rgb, force = false) =>
+  cameraFlash(scene.cameras.main, ms, rgb, force, reducedEffects());
+
+// Next time a fire timer comes due. A shot that fell due inside this frame
+// (0 <= time - due < delta) keeps its sub-frame overshoot, so the real cadence
+// matches the catalog interval instead of rounding up to whole frames. After
+// idle, a hitch, a weapon swap or without a delta, the timer restarts from
+// `time`. Never schedules in the past: at most one shot per frame, no catch-up.
+function nextFireDue(due, time, delta, interval) {
+  const late = time - due;
+  if (delta > 0 && late >= 0 && late < delta && due + interval > time) return due + interval;
+  return time + interval;
 }
 
 export default class GameScene extends Phaser.Scene {
@@ -237,12 +284,19 @@ export default class GameScene extends Phaser.Scene {
       }
     }
     preloadButtonFrames(this);
+    preloadHudIcons(this);
+    preloadBossPlate(this);
     preloadMusic(this);
     preloadSfx(this);
     attachLoadingIndicator(this);
   }
 
   create(data = {}) {
+    this.bannerArt = []; // AF-0252 boss plate + emblem images behind the banner
+    this.bannerUnitW = 0;
+    this.bannerBasePx = BANNER_FONT_PX;
+    this.bannerLayout = null;
+    this.bossNameEmblem = null;
     this.demo = !!data.demo;
     this.demoEnemyId = data.demoEnemyId || 'swarmer';
     this.demoReturn = data.returnScene || 'MonstersScene';
@@ -291,6 +345,8 @@ export default class GameScene extends Phaser.Scene {
     this.tempMod = null;
     this.tempModEndsAt = 0;
     this.tempModHpDebt = 0; // HP the gift's max-HP penalty clamped away; refunded at expiry (AF-0084)
+    this.tempModHpBonus = 0; // HP a max-HP gift added; soaks hits first, removed at expiry (AF-0163)
+    this.tempModHpBase = 0; // HP the player had when that gift landed (expiry ceiling)
     this.tempPhoenixActive = false;
     this.computeRuntime();
     this.phoenixCharges = this.modStats.phoenixCharges;
@@ -405,6 +461,8 @@ export default class GameScene extends Phaser.Scene {
       switchWeapon: Phaser.Input.Keyboard.KeyCodes.C,
     });
     this.cursors = this.input.keyboard.createCursorKeys();
+    // AF-0238: Keys control mode. Read once per run (the Settings row sits outside a run).
+    this.keyAim = Save.get().settings?.keyAim === true;
 
     // Touch controls: built only on touch devices. When null, every input path
     // below falls back to keyboard/mouse exactly as before.
@@ -442,6 +500,8 @@ export default class GameScene extends Phaser.Scene {
       // Belt-and-suspenders: never let the boss track leak into a menu scene.
       exitBossMusic(this);
       this.exitBossBackground(true);
+      this.destroyBossNameEmblem();
+      this.destroyBannerArt();
       this.touch?.destroy();
       this.scale.off(Phaser.Scale.Events.RESIZE, this.handleResize, this);
       this.unwatchTouchInterrupts();
@@ -470,13 +530,14 @@ export default class GameScene extends Phaser.Scene {
     // HEADLESS (logic only), where generateTexture would throw.
     if (this.game.renderer) {
       this.createBoomerangTexture();
-      this.createHeartTextures();
-      this.createShieldIconTexture();
+      if (!hasHudIcons(this)) this.createHeartTextures();
+      if (!hasHudIcons(this)) this.createShieldIconTexture();
     }
     this.initKillBurst();
     this.initHitFx();
     this.initBossHitFx();
     this.initPlayerHitFx();
+    this.initHitStop();
     this.createHUD();
     this.initComboFx();
 
@@ -569,7 +630,11 @@ export default class GameScene extends Phaser.Scene {
     const continueHint = this.touchMode
       ? 'tap to continue'
       : 'press SPACE / ENTER / click to continue';
-    this.showTutorialPanel(step.title, step.body, continueHint);
+    this.showTutorialPanel(
+      step.title,
+      tutorialBody(step, this.keyAim && !this.touchMode),
+      continueHint,
+    );
     this.tutorialAwaitingAck = true;
   }
 
@@ -839,8 +904,9 @@ export default class GameScene extends Phaser.Scene {
   startDemo() {
     this.wave = 1;
     this.enemySpeedThisWave = CFG.enemy.speed;
-    this.add
-      .text(this.arenaW / 2, 16, `DEMO: ${this.demoEnemyId.toUpperCase()}  ·  Esc to exit`, {
+    // Below the centred coin counter (y 7..~30), so it never draws under it.
+    this.demoCaption = this.add
+      .text(this.arenaW / 2, 44, `DEMO: ${this.demoEnemyId.toUpperCase()}  ·  Esc to exit`, {
         fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
         fontSize: '14px',
         color: '#b9d7b3',
@@ -958,6 +1024,9 @@ export default class GameScene extends Phaser.Scene {
   createEnemyAnimations() {
     for (const [id, sprite] of Object.entries(ENEMY_SPRITES)) {
       if (isBossSpriteId(id)) continue; // boss idle_s is a static frame, loaded late
+      // AF-0321: a sheet that failed to download has no texture; an animation made
+      // from it would be frameless and make play() throw.
+      if (!this.textures.exists(sprite.key)) continue;
       if (!this.anims.exists(sprite.key)) {
         this.anims.create({
           key: sprite.key,
@@ -1137,6 +1206,18 @@ export default class GameScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setDepth(CFG.hud.depth);
 
+    // AF-0251: gold coin art left of the live number; without the sheet the text
+    // keeps its "¢" glyph and no icon exists.
+    sharpenHudIcons(this);
+    const coinArt = coinTexture(this);
+    this.hudCoinIcon = coinArt
+      ? this.add
+          .image(0, 0, ...coinArt)
+          .setOrigin(0, 0.5)
+          .setDisplaySize(COIN_ICON_SIZE, COIN_ICON_SIZE)
+          .setDepth(CFG.hud.depth)
+      : null;
+
     this.buildPauseMenu(style);
 
     this.dashCdText = this.add
@@ -1161,9 +1242,9 @@ export default class GameScene extends Phaser.Scene {
     // A drawn shield icon sits left of the countdown text (a real texture reads
     // consistently across platforms where an emoji glyph would not).
     this.shieldIcon = this.add
-      .image(10, 48, 'shield-icon')
+      .image(10, 48, ...shieldTexture(this))
       .setOrigin(0, 0)
-      .setDisplaySize(14 * this.hudScale, 16 * this.hudScale)
+      .setDisplaySize(...shieldIconSize(this, this.hudScale))
       .setTint(CFG.shieldBonus.color)
       .setScrollFactor(0)
       .setDepth(CFG.hud.depth)
@@ -1390,7 +1471,7 @@ export default class GameScene extends Phaser.Scene {
     // The shield row grows with hudScale (touch only); the gift row drops below it.
     const s = this.hudScale ?? 1;
     this.shieldIcon?.setPosition(10, yBase + 20);
-    this.shieldHud?.setPosition(10 + 14 * s + 6, yBase + 20);
+    this.shieldHud?.setPosition(10 + shieldIconSize(this, s)[0] + 6, yBase + 20);
     this.giftIcon?.setPosition(10, yBase + 20 + 16 * s);
     this.giftHud?.setPosition(44, yBase + 22 + 16 * s);
   }
@@ -1411,7 +1492,7 @@ export default class GameScene extends Phaser.Scene {
       CFG.hud.waveProgress.textStrokeColor,
       CFG.hud.waveProgress.textStroke * s,
     );
-    this.shieldIcon?.setDisplaySize(14 * s, 16 * s);
+    this.shieldIcon?.setDisplaySize(...shieldIconSize(this, s));
     this.shieldHud?.setFontSize(`${14 * s}px`);
     this.giftHud?.setFontSize(`${14 * s}px`);
   }
@@ -1430,7 +1511,7 @@ export default class GameScene extends Phaser.Scene {
     const barY = 48 + 22 * (this.hudScale ?? 1); // sits under the (scaled) counter
     this.waveBarBg?.setPosition(w - 10 - wp.barWidth, barY);
     this.waveBarFill?.setPosition(w - 10 - wp.barWidth, barY);
-    this.hudCoins?.setPosition(w / 2, CFG.hud.coins.y);
+    this.layoutCoinHud();
     this.layoutPauseMenu();
     this.dashCdText?.setPosition(w / 2, h - 18);
     this.hudWeapon?.setPosition(10, h - 8);
@@ -1458,7 +1539,10 @@ export default class GameScene extends Phaser.Scene {
       this.cheatInput.setPosition(w / 2, h / 2);
       this.cheatHint.setPosition(w / 2, h / 2 + 52);
     }
-    this.waveBanner?.setPosition(w / 2, 60);
+    if (this.bannerArt.length) this.layoutBannerArt();
+    else this.waveBanner?.setPosition(w / 2, 60);
+    this.layoutBossNameEmblem();
+    this.demoCaption?.setPosition(w / 2, 44);
   }
 
   // Resizes the player-only bounds rectangle to the current arena (AF-0191).
@@ -1509,6 +1593,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.gameOver) return;
     if (this.cheatPromptActive) return;
 
+    this.touch?.setDashCooling(time < this.player.dashReadyAt);
     this.touch?.update();
 
     if (
@@ -1535,6 +1620,12 @@ export default class GameScene extends Phaser.Scene {
 
     if (this.paused) return;
 
+    // Hit-stop (AF-0237): a frozen frame skips the simulation; the last one restores time.
+    if (this.hitStop?.step()) {
+      this.updateHUD(time);
+      return;
+    }
+
     // While a tutorial explanation panel (or the completion panel) is up the
     // arena is frozen; only the aim indicator and HUD update.
     if (this.tutorial && this.tutorialFrozen) {
@@ -1553,7 +1644,7 @@ export default class GameScene extends Phaser.Scene {
 
     this.updateAim();
     this.handleMovementAndDash(time);
-    this.handleFire(time);
+    this.handleFire(time, delta);
     this.updatePlayerVisuals(time);
     this.updateEnemies();
     this.updateBossEffects(time);
@@ -1696,6 +1787,13 @@ export default class GameScene extends Phaser.Scene {
     });
   }
 
+  // Keys mode (AF-0238): the 8-direction angle of the held arrows, else null.
+  keyAimAngle() {
+    if (!this.keyAim) return null;
+    const c = this.cursors;
+    return arrowAimAngle(c.left.isDown, c.right.isDown, c.up.isDown, c.down.isDown);
+  }
+
   updateAim() {
     const px = this.player.sprite.x;
     const py = this.player.sprite.y;
@@ -1709,7 +1807,7 @@ export default class GameScene extends Phaser.Scene {
       else if (this.aimAngle == null) this.aimAngle = 0;
     } else {
       const ptr = this.input.activePointer;
-      this.aimAngle = Math.atan2(ptr.worldY - py, ptr.worldX - px);
+      this.aimAngle = this.keyAimAngle() ?? Math.atan2(ptr.worldY - py, ptr.worldX - px);
     }
     this.player.barrel.x = px + Math.cos(this.aimAngle) * PLAYER_WEAPON_OFFSET;
     this.player.barrel.y = py + Math.sin(this.aimAngle) * PLAYER_WEAPON_OFFSET + 1;
@@ -1755,7 +1853,8 @@ export default class GameScene extends Phaser.Scene {
       vy = m.y;
     } else {
       const k = this.keys;
-      const c = this.cursors;
+      // Keys mode: the arrows aim, so only WASD (ZQSD) moves.
+      const c = this.keyAim ? NO_ARROWS : this.cursors;
       const left = k.left.isDown || k.leftAlt.isDown || c.left.isDown;
       const right = k.right.isDown || c.right.isDown;
       const up = k.up.isDown || k.upAlt.isDown || c.up.isDown;
@@ -1821,49 +1920,52 @@ export default class GameScene extends Phaser.Scene {
     });
   }
 
-  handleFire(time) {
+  handleFire(time, delta) {
     let firing;
     if (this.testInput) firing = !!this.testInput.fire;
-    else firing = this.touch ? this.touch.isFiring() : this.input.activePointer.isDown;
+    else if (this.touch) firing = this.touch.isFiring();
+    else firing = this.input.activePointer.isDown || this.keyAimAngle() !== null;
     if (!firing && this.burstShotsRemaining === 0) return;
 
     const weapon = this.weaponDef;
     const burst = weapon.fire.burst;
+    const rateMult = this.runtime.fireRateMult;
 
     // Burst weapons: pace shots independently of pointer state
     if (burst) {
-      if (this.burstShotsRemaining > 0) {
-        if (time < this.burstNextAt) return;
-        this.fireWeaponShot(time);
-        this.burstShotsRemaining -= 1;
-        this.burstNextAt = time + burst.intraDelayMs;
-        if (this.burstShotsRemaining === 0) {
-          this.player.nextFireAt = time + burst.cooldownMs * this.runtime.fireRateMult;
-        }
-        return;
+      if (this.burstShotsRemaining === 0) {
+        if (!firing) return;
+        if (time < this.player.nextFireAt) return;
+        // Arm the salvo; the first shot fires this same frame.
+        this.burstShotsRemaining = burst.count;
+        this.burstNextAt = this.player.nextFireAt;
       }
-      if (!firing) return;
-      if (time < this.player.nextFireAt) return;
-      this.burstShotsRemaining = burst.count;
-      this.burstNextAt = time;
+      if (time < this.burstNextAt) return;
+      const due = this.burstNextAt;
+      this.fireWeaponShot(time);
+      this.burstShotsRemaining -= 1;
+      if (this.burstShotsRemaining === 0) {
+        this.player.nextFireAt = nextFireDue(due, time, delta, burst.cooldownMs * rateMult);
+      } else {
+        this.burstNextAt = nextFireDue(due, time, delta, burst.intraDelayMs);
+      }
       return;
     }
 
-    if (time < this.player.nextFireAt) return;
+    const due = this.player.nextFireAt;
+    if (time < due) return;
 
     const weaponMods = weapon.fire.bulletMods;
     if (weaponMods?.hitscan) {
       this.fireLaser(time);
-      this.player.nextFireAt = time + weapon.fire.rateMs * this.runtime.fireRateMult;
-      return;
+    } else {
+      for (const offsetDeg of weapon.fire.angles) {
+        this.fireBullet(time, offsetDeg);
+      }
+      this.spawnMuzzleFlash();
+      this.playWeaponSfx(time);
     }
-
-    for (const offsetDeg of weapon.fire.angles) {
-      this.fireBullet(time, offsetDeg);
-    }
-    this.spawnMuzzleFlash();
-    this.playWeaponSfx(time);
-    this.player.nextFireAt = time + weapon.fire.rateMs * this.runtime.fireRateMult;
+    this.player.nextFireAt = nextFireDue(due, time, delta, weapon.fire.rateMs * rateMult);
   }
 
   fireLaser(time) {
@@ -2132,7 +2234,8 @@ export default class GameScene extends Phaser.Scene {
     enemy.setScale(scale);
     enemy.setDepth(4);
     if (tint) enemy.setTint(tint);
-    enemy.play(spriteDef.key);
+    // AF-0321: with a missing sheet the sprite keeps Phaser's placeholder texture.
+    if (this.anims.get(spriteDef.key)?.frames.length > 0) enemy.play(spriteDef.key);
     return enemy;
   }
 
@@ -2309,8 +2412,9 @@ export default class GameScene extends Phaser.Scene {
       `${finalBoss ? '☠ FINAL BOSS' : '⚠ BOSS'} — ${variant.name.toUpperCase()}`,
       '#ff5252',
       '30px',
+      variant.id,
     );
-    this.cameras.main.shake(250, 0.006);
+    shakeCamera(this, 250, 0.006);
     playSfx(this, 'bossSpawn');
     // Swap to the intense boss soundtrack as the telegraph begins, so the music
     // ramps with the warning rather than after the boss materializes.
@@ -2322,7 +2426,7 @@ export default class GameScene extends Phaser.Scene {
 
   // Cross-fades the dark "hell arena" overlay in over the player's selected
   // background when a boss wave begins. The base background (this.bgImage) stays
-  // underneath, so reverting is just fading this overlay back out. Idempotent and
+  // underneath (hidden once the overlay is opaque, AF-0291), so reverting is just fading this overlay back out. Idempotent and
   // re-entrant: entering while already active simply keeps the overlay shown.
   enterBossBackground() {
     this.bossBackgroundActive = true;
@@ -2336,13 +2440,26 @@ export default class GameScene extends Phaser.Scene {
     this.tweens.killTweensOf(this.bossBgImage);
     if (isLowQuality()) {
       this.bossBgImage.setAlpha(1); // no full-screen cross-fade
+      this.bgImage?.setVisible(false); // fully covered: skip the wasted draw (AF-0291)
       return;
     }
+    if (this.bossBgImage.alpha >= 1) {
+      this.bgImage?.setVisible(false);
+      return;
+    }
+    // The base stays drawn until the overlay is opaque, never before.
+    this.bgImage?.setVisible(true);
+    const overlay = this.bossBgImage;
     this.tweens.add({
-      targets: this.bossBgImage,
+      targets: overlay,
       alpha: 1,
       duration: CFG.boss.transitionMs,
       ease: 'Sine.easeInOut',
+      onComplete: () => {
+        if (this.bossBgImage === overlay && this.bossBackgroundActive) {
+          this.bgImage?.setVisible(false);
+        }
+      },
     });
   }
 
@@ -2365,6 +2482,8 @@ export default class GameScene extends Phaser.Scene {
   exitBossBackground(immediate = false) {
     this.bossBackgroundActive = false;
     this.hidePlayerRim();
+    // Show the base before the overlay fades or goes, so no frame shows neither.
+    this.bgImage?.setVisible(true);
     if (!this.bossBgImage) return;
     this.tweens.killTweensOf(this.bossBgImage);
     if (immediate || isLowQuality()) {
@@ -2504,8 +2623,11 @@ export default class GameScene extends Phaser.Scene {
     this.boss = boss;
     this.showBossBar(boss);
 
-    // Physics-safe entrance: scale + alpha in (position stays put).
+    // Entrance: scale + alpha in (position stays put). The scale is visual only:
+    // Arcade multiplies a body by its game object's scale, so the body circle is
+    // re-sized each tween update to stay at the rest radius, centred on the boss.
     boss.setScale(boss.baseScale * 1.5);
+    this.holdBossBodyAtRest(boss);
     boss.setAlpha(0.2);
     boss.core.setAlpha(0.2);
     this.tweens.add({
@@ -2519,9 +2641,27 @@ export default class GameScene extends Phaser.Scene {
       scale: boss.baseScale,
       duration: cfg.introMs,
       ease: 'Back.out',
+      onUpdate: () => this.holdBossBodyAtRest(boss),
+      onComplete: () => this.holdBossBodyAtRest(boss),
     });
 
     return boss;
+  }
+
+  // AF-0267: keeps the boss contact circle at the rest radius and centred on the
+  // boss while its scale differs from `baseScale` (the entrance tween). The body
+  // size is radius * scale, so the local radius shrinks by baseScale / scale; the
+  // circle centre (geom.offset + geom.radius) never moves, so it stays on x, y.
+  holdBossBodyAtRest(boss) {
+    if (!boss.body) return;
+    const geom = bossBodyGeometry(CFG.boss, boss.hasSpriteArt);
+    const k = boss.scaleX > 0 ? boss.baseScale / boss.scaleX : 1;
+    // The tiny bias keeps float error from dropping Arcade's floor(width / 2) a
+    // whole pixel below the rest radius (and the centre a pixel off); at rest k
+    // is 1 and the body is exactly bossBodyGeometry.
+    const radius = k === 1 ? geom.radius : geom.radius * k * (1 + 1e-6);
+    const offset = geom.offset + geom.radius - radius;
+    boss.body.setCircle(radius, offset, offset);
   }
 
   // Stagger each power's first/next cast so the boss doesn't unload everything
@@ -2568,8 +2708,22 @@ export default class GameScene extends Phaser.Scene {
 
     const charge = CFG.boss.powers.charge;
 
-    // Mid-charge: keep the launched velocity, do nothing else.
-    if (now < boss.chargeEndsAt) return;
+    // Mid-charge: keep the launched velocity, do nothing else, unless this
+    // frame's step would carry the boss centre past the arena edge: stop at the
+    // edge so the slam below lands in view (never a frame outside the bounds).
+    if (now < boss.chargeEndsAt) {
+      const dt = this.game.loop.delta / 1000;
+      const stop = chargeStop({
+        x: boss.x + boss.body.velocity.x * dt,
+        y: boss.y + boss.body.velocity.y * dt,
+        arenaW: this.arenaW,
+        arenaH: this.arenaH,
+        pad: charge.edgePad,
+      });
+      if (!stop) return;
+      boss.body.reset(stop.x, stop.y);
+      boss.chargeEndsAt = now;
+    }
     if (boss.chargeEndsAt !== 0) {
       boss.chargeEndsAt = 0;
       this.bossSlam(boss);
@@ -2841,8 +2995,8 @@ export default class GameScene extends Phaser.Scene {
       boss.visualUntil = now + CFG.boss.transitionMs;
       this.setBossSpriteFrame(boss, 'enrage');
     }
-    this.cameras.main.flash(220, 120, 30, 160);
-    this.cameras.main.shake(220, 0.006);
+    flashCamera(this, 220, [120, 30, 160]);
+    shakeCamera(this, 220, 0.006);
   }
 
   // Enemy types the boss may summon: only kinds that have already appeared in
@@ -2851,6 +3005,7 @@ export default class GameScene extends Phaser.Scene {
   // The list below is fixed, not derived from appearFromWave: healer, summoner
   // and egg are omitted, and a new enemy type must be added here
   // to be summonable (see CODEBASE.md, Wave-gated summons).
+  // The healer/summoner/egg exclusion is deliberate (owner decision 2026-12-25, AF-0124).
   bossSummonPool(wave) {
     const candidates = [
       'swarmer',
@@ -2994,7 +3149,7 @@ export default class GameScene extends Phaser.Scene {
       });
       const d = Phaser.Math.Distance.Between(cx, cy, this.player.sprite.x, this.player.sprite.y);
       if (d <= p.radius) this.damagePlayer(p.damage, 'boss:nova');
-      this.cameras.main.shake(120, 0.006);
+      shakeCamera(this, 120, 0.006);
     });
   }
 
@@ -3177,7 +3332,7 @@ export default class GameScene extends Phaser.Scene {
     const sourceRadius = p.radius / RUNE_PROWLER_SCALE;
     decoy.body.setCircle(sourceRadius);
     decoy.body.setOffset(128 - sourceRadius, 128 - sourceRadius);
-    decoy.type = 'decoy';
+    decoy.type = DECOY_TYPE;
     decoy.hp = 1;
     decoy.maxHp = 1;
     decoy.speed = 70;
@@ -3244,7 +3399,7 @@ export default class GameScene extends Phaser.Scene {
     this.enemies.add(missile);
     missile.body.setCircle(p.radius);
     missile.body.setOffset(missile.width / 2 - p.radius, missile.height / 2 - p.radius);
-    missile.type = 'missile';
+    missile.type = MISSILE_TYPE;
     missile.hp = 1;
     missile.maxHp = 1;
     missile.angle2 = angle;
@@ -3316,7 +3471,7 @@ export default class GameScene extends Phaser.Scene {
       this.player.sprite.y,
     );
     if (d <= r) this.damagePlayer(charge.slamDamage, 'boss:charge');
-    this.cameras.main.shake(150, 0.008);
+    shakeCamera(this, 150, 0.008);
   }
 
   bossShieldSlam(boss) {
@@ -3348,7 +3503,8 @@ export default class GameScene extends Phaser.Scene {
       duration: 300,
       onComplete: () => ring.destroy(),
     });
-    this.cameras.main.shake(120, 0.004);
+    shakeCamera(this, 120, 0.004);
+    requestHitStop(this, 'bossShield');
     playSfx(this, 'enemyDeath');
     this.updateBossBar(boss);
   }
@@ -3383,10 +3539,14 @@ export default class GameScene extends Phaser.Scene {
         onComplete: () => ring.destroy(),
       });
     }
-    this.cameras.main.shake(300, 0.01);
+    shakeCamera(this, 300, 0.01);
   }
 
   killBoss(boss) {
+    // Several hits in one frame (shotgun pellets, beam) can each see hp <= 0;
+    // the kill, its score bonus and runStats.bosses must happen once per boss.
+    if (boss.killed) return;
+    boss.killed = true;
     const ex = boss.x;
     const ey = boss.y;
     this.playBossDeathAnimation(boss);
@@ -3451,6 +3611,19 @@ export default class GameScene extends Phaser.Scene {
     this.bossShieldFill.setVisible(true);
     this.bossName.setVisible(true);
     this.bossPips.setVisible(true);
+    // AF-0252: emblem left of the name for the whole fight. The banner plate (a
+    // fading intro) never shares the screen with the bar, so it goes first.
+    this.destroyBannerArt();
+    this.destroyBossNameEmblem();
+    this.bossNameEmblem = addEmblem(
+      this,
+      boss.variant.id,
+      0,
+      0,
+      BAR_EMBLEM_SIZE,
+      this.bossName.depth,
+    );
+    this.layoutBossNameEmblem();
     // Drop the score/shield/gift column below the boss bar so it stays readable.
     this.layoutLeftHud();
     this.updateBossBar(boss);
@@ -3472,6 +3645,7 @@ export default class GameScene extends Phaser.Scene {
     this.bossShieldFill.setVisible(false);
     this.bossName.setVisible(false);
     this.bossPips.setVisible(false);
+    this.destroyBossNameEmblem();
     // Restore the score/shield/gift column to its normal top-left position.
     this.layoutLeftHud();
   }
@@ -3595,7 +3769,8 @@ export default class GameScene extends Phaser.Scene {
       enemy.body.setVelocity(0, 0);
       const flashOn =
         Math.floor((enemy.windupEndsAt - now) / CFG.firecaster.windupFlashMs) % 2 === 0;
-      enemy.setTint(flashOn ? 0xfff176 : 0xff7043);
+      if (flashOn) enemy.setTint(CFG.firecaster.windupTint);
+      else enemy.clearTint();
       if (now >= enemy.windupEndsAt) {
         enemy.windupEndsAt = 0;
         enemy.clearTint();
@@ -3641,9 +3816,11 @@ export default class GameScene extends Phaser.Scene {
     if (enemy.explodingAt) {
       enemy.body.setVelocity(0, 0);
       const flashOn = Math.floor((enemy.explodingAt - now) / CFG.bomber.flashMs) % 2 === 0;
-      enemy.setTint(flashOn ? 0xfff176 : 0xff5252);
+      if (flashOn) enemy.setTint(CFG.bomber.windupTint);
+      else this.applyDamageTint(enemy); // untinted, or the damage tint when hurt
       if (now >= enemy.explodingAt) {
         this.explodeEnemy(enemy.x, enemy.y, CFG.bomber.explosionRadius, true, enemy);
+        requestHitStop(this, 'bomber');
         enemy.destroy();
         if (this.demo) this.scheduleDemoRespawn();
         this.maybeStartNextWave();
@@ -3781,14 +3958,7 @@ export default class GameScene extends Phaser.Scene {
     if (enemy.aimEndsAt > 0) {
       enemy.body.setVelocity(0, 0);
       if (enemy.aimLine) {
-        enemy.aimLine.clear();
-        enemy.aimLine.lineStyle(2, 0xff1744, 0.65);
-        enemy.aimLine.lineBetween(
-          enemy.x,
-          enemy.y,
-          enemy.x + enemy.aimDir.x * 900,
-          enemy.y + enemy.aimDir.y * 900,
-        );
+        drawSniperAimLine(enemy.aimLine, enemy.x, enemy.y, enemy.aimDir);
       }
       if (now >= enemy.aimEndsAt) {
         this.fireEnemyShot(
@@ -3894,7 +4064,7 @@ export default class GameScene extends Phaser.Scene {
     fireball.expiresAt = time + lifetimeMs;
     fireball.damage = damage;
     fireball.sourceType = enemy.type;
-    this.tweens.add({
+    const pulse = this.tweens.add({
       targets: fireball,
       scale: { from: 0.9, to: 1.18 },
       alpha: { from: 0.95, to: 0.75 },
@@ -3902,6 +4072,10 @@ export default class GameScene extends Phaser.Scene {
       repeat: -1,
       duration: 180,
     });
+    // Phaser never removes an infinite tween whose target was destroyed (AF-0285).
+    // remove() on the kept handle (not killTweensOf) leaves other tweens of the
+    // object alone; destroys happen in update/physics, never inside TweenManager.step.
+    fireball.once('destroy', () => pulse.remove());
   }
 
   explodeEnemy(x, y, radius, damagesPlayer, source = null) {
@@ -3953,7 +4127,7 @@ export default class GameScene extends Phaser.Scene {
           this.damageEnemy(e, px, py, CFG.player.phoenixBlastDamage);
         }
       });
-    this.cameras.main.shake(160, 0.006);
+    shakeCamera(this, 160, 0.006);
   }
 
   createPoisonPuddle(x, y, time) {
@@ -4008,8 +4182,12 @@ export default class GameScene extends Phaser.Scene {
     if (n > 1) playSfx(this, 'waveStart');
   }
 
-  showWaveBanner(text, color = '#ffffff', fontSize = '32px') {
+  // AF-0252: a boss banner (emblemId given) is drawn on the boss plate with the
+  // boss's emblem in the socket; the plate and emblem ride the same alpha tween as
+  // the text. Missing art leaves the plain text banner.
+  showWaveBanner(text, color = '#ffffff', fontSize = '32px', emblemId = null) {
     if (this.waveBanner) this.waveBanner.destroy();
+    this.destroyBannerArt();
     this.waveBanner = this.add
       .text(this.arenaW / 2, 60, text, {
         fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
@@ -4021,8 +4199,9 @@ export default class GameScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(CFG.hud.depth);
+    if (emblemId) this.addBannerArt(emblemId);
     this.tweens.add({
-      targets: this.waveBanner,
+      targets: [this.waveBanner, ...this.bannerArt],
       alpha: 0,
       duration: 1200,
       delay: 600,
@@ -4031,8 +4210,95 @@ export default class GameScene extends Phaser.Scene {
           this.waveBanner.destroy();
           this.waveBanner = null;
         }
+        this.destroyBannerArt();
       },
     });
+  }
+
+  addBannerArt(emblemId) {
+    const depth = CFG.hud.depth - 0.5;
+    const top = this.waveBanner.y - PLATE_DISPLAY_H / 2;
+    const plate = addPlate(this, 0, top, PLATE_DISPLAY_W, depth);
+    if (!plate.length) return;
+    const emblem = addEmblem(this, emblemId, 0, this.waveBanner.y, BANNER_EMBLEM_SIZE, depth + 0.1);
+    this.bannerArt = emblem ? [...plate, emblem] : plate;
+    // Width of the text per font px, so a shrunken banner is laid out from it.
+    const px = Number.parseFloat(this.waveBanner.style.fontSize) || BANNER_FONT_PX;
+    this.bannerUnitW = this.waveBanner.width / px;
+    this.bannerBasePx = px;
+    this.layoutBannerArt();
+  }
+
+  // x range the plate may cover: right of "Score: 9999999" (and the touch MENU
+  // button and hearts, which sit left of the score) and left of the widest "Wave:"
+  // / "Combo:" lines and the wave bar. Measured from the live HUD text, so it
+  // follows the HUD scale and the arena width.
+  bannerSpan() {
+    const style = this.hudScore?.style;
+    const measure = (str) => {
+      if (!style) return str.length * 10;
+      const t = this.make.text({
+        x: 0,
+        y: 0,
+        text: str,
+        style: { fontFamily: style.fontFamily, fontSize: style.fontSize },
+        add: false,
+      });
+      const w = t.width;
+      t.destroy();
+      return w;
+    };
+    const margin = 6;
+    const left = (this.hudScore?.x ?? 10) + measure('Score: 9999999') + margin;
+    const rightW = Math.max(
+      measure('Wave: 100'),
+      measure(`Combo: x${Math.max(99, CFG.combo.maxMultiplier)}`),
+      CFG.hud.waveProgress.barWidth,
+    );
+    return { minLeft: left, maxRight: this.arenaW - 10 - rightW - margin };
+  }
+
+  // Sizes and places the plate, emblem and text from the live arena width (also
+  // the resize path). Long names shrink the banner font to fit inside the plate.
+  layoutBannerArt() {
+    if (!this.bannerArt.length || !this.waveBanner) return;
+    const cx = this.arenaW / 2;
+    const span = this.bannerSpan();
+    const lay = plateLayout(cx, this.bannerUnitW * this.bannerBasePx, span.minLeft, span.maxRight);
+    const px = Math.floor(this.bannerBasePx * lay.scale);
+    if (px !== Number.parseFloat(this.waveBanner.style.fontSize)) {
+      this.waveBanner.setFontSize(`${px}px`);
+    }
+    this.waveBanner.setPosition(lay.textX, this.waveBanner.y);
+    layoutPlate(
+      this.bannerArt.slice(0, 3),
+      lay.left,
+      this.waveBanner.y - PLATE_DISPLAY_H / 2,
+      lay.width,
+    );
+    // Emblem centred in the socket (display x ~ 36 of the plate's left edge).
+    this.bannerArt[3]?.setPosition(lay.left + 36, this.waveBanner.y);
+    this.bannerLayout = lay;
+  }
+
+  destroyBannerArt() {
+    for (const o of this.bannerArt) o.destroy();
+    this.bannerArt = [];
+  }
+
+  layoutBossNameEmblem() {
+    const e = this.bossNameEmblem;
+    if (!e) return;
+    const gap = 6;
+    e.setPosition(
+      this.arenaW / 2 - this.bossName.width / 2 - gap - BAR_EMBLEM_SIZE / 2,
+      CFG.boss.bar.nameY,
+    );
+  }
+
+  destroyBossNameEmblem() {
+    this.bossNameEmblem?.destroy();
+    this.bossNameEmblem = null;
   }
 
   isBossWave(n) {
@@ -4069,6 +4335,15 @@ export default class GameScene extends Phaser.Scene {
         return;
       }
       bullet.bossHitAt = this.time.now;
+    } else if (mods.piercing) {
+      // AF-0139: any other enemy is re-hit at most once per CFG.bullet.pierceRehitMs
+      // per projectile (game time, so pause and slow-mo behave). The map dies
+      // with the bullet.
+      const now = this.time.now;
+      if (!bullet.pierceHitAt) bullet.pierceHitAt = new Map();
+      const last = bullet.pierceHitAt.get(enemy);
+      if (last !== undefined && now - last < CFG.bullet.pierceRehitMs) return;
+      bullet.pierceHitAt.set(enemy, now);
     }
     if (!mods.piercing) {
       bullet.destroy();
@@ -4151,10 +4426,38 @@ export default class GameScene extends Phaser.Scene {
 
   // Brief hit flash, then settle to the enemy's persistent visual state.
   flashEnemyHit(enemy, frontBlocked = false) {
-    enemy.setTint(frontBlocked ? 0xb0bec5 : 0xffffff);
+    if (!frontBlocked) {
+      this.flashEnemyFill(enemy);
+      return;
+    }
+    enemy.setTint(0xb0bec5);
     if (enemy.hitSettleEvent) enemy.hitSettleEvent.remove(false);
-    enemy.hitSettleEvent = this.time.delayedCall(frontBlocked ? 90 : 80, () => {
+    enemy.hitSettleEvent = this.time.delayedCall(90, () => {
       enemy.hitSettleEvent = null;
+      this.applyDamageTint(enemy);
+    });
+  }
+
+  // AF-0339: light silhouette fill (CFG.hitFx.enemyFlash). Rate limited per enemy; a
+  // hit inside the flash or the interval does nothing, so it is never extended or
+  // restarted. Skipped in any windup (the windup tint is never overwritten), with
+  // reduce effects. No random numbers, no Quality check.
+  flashEnemyFill(enemy) {
+    const cfg = CFG.hitFx.enemyFlash;
+    const now = this.time.now;
+    if (reducedEffects()) return;
+    if (enemy.windupEndsAt > 0 || enemy.explodingAt > 0) return;
+    if (enemy.lastHitFlashAt !== undefined && now - enemy.lastHitFlashAt < cfg.minIntervalMs) {
+      return;
+    }
+    enemy.lastHitFlashAt = now;
+    enemy.setTintFill(cfg.color);
+    this.recordTestEvent('hitFlash', { enemy: enemy.type });
+    if (enemy.hitSettleEvent) enemy.hitSettleEvent.remove(false);
+    enemy.hitSettleEvent = this.time.delayedCall(cfg.durationMs, () => {
+      enemy.hitSettleEvent = null;
+      if (!enemy.active) return;
+      if (enemy.windupEndsAt > 0 || enemy.explodingAt > 0) return;
       this.applyDamageTint(enemy);
     });
   }
@@ -4209,6 +4512,8 @@ export default class GameScene extends Phaser.Scene {
     }
     if (this.tutorial) this.tutorialKills = (this.tutorialKills || 0) + 1;
     this.recordTestEvent('kill', { enemy: type, x: Math.round(x), y: Math.round(y) });
+    this.hitStop?.noteKill(this.time.now);
+    requestHitStop(this, type);
     if (type === 'boss') {
       this.runStats.bosses += 1;
       if (!this.bossHitTaken) this.runStats.bossNoHit = true;
@@ -4230,6 +4535,8 @@ export default class GameScene extends Phaser.Scene {
     } else if (type === 'boss') {
       playSfx(this, 'bossDefeat');
       this.payBossReward(x, y);
+      // Flat bonus on top of the per-kill score, never multiplied by combo.
+      this.score += CFG.boss.scorePerTier * Math.floor(this.wave / CFG.boss.everyNWaves);
       this.bossDeathBurst(x, y);
       if (CFG.boss.clearAddsOnBossDeath) this.clearBossAdds();
       this.clearBossProjectiles(CFG.boss.clearAddsOnBossDeath);
@@ -4249,6 +4556,7 @@ export default class GameScene extends Phaser.Scene {
       this.runStats.longestCombo = this.comboMultiplier;
     }
     this.lastKillAt = this.time.now;
+    this.hudCombo?.setAlpha(1);
     this.score += CFG.combo.scorePerKillBase * this.comboMultiplier;
     this.dropCoinsForKill(x, y);
   }
@@ -4868,7 +5176,7 @@ export default class GameScene extends Phaser.Scene {
     this.coins.add(coin);
     coin.body.setCircle(r);
     coin.value = value;
-    this.tweens.add({
+    const pulse = this.tweens.add({
       targets: coin,
       scale: { from: 0.8, to: 1.15 },
       yoyo: true,
@@ -4876,6 +5184,7 @@ export default class GameScene extends Phaser.Scene {
       duration: 500,
       ease: 'Sine.inOut',
     });
+    coin.once('destroy', () => pulse.remove()); // AF-0285, as fireEnemyShot
   }
 
   onPlayerCoin(_playerSprite, coin) {
@@ -4920,8 +5229,9 @@ export default class GameScene extends Phaser.Scene {
         enemy.destroy();
       }
       this.shieldHitsRemaining -= 1;
+      this.recordTestEvent('shieldBlock', { source: `contact:${enemy.type}` });
       playSfx(this, 'shieldBlock');
-      this.player.invulnerableUntil = this.time.now + 200;
+      this.player.invulnerableUntil = this.time.now + (isBoss ? CFG.boss.contactInvulnMs : 200);
       this.tweens.add({
         targets: this.shieldRing,
         alpha: { from: 0.3, to: 1 },
@@ -4952,7 +5262,8 @@ export default class GameScene extends Phaser.Scene {
     this.bossHitTaken = true;
     this.breakCombo();
     playSfx(this, 'playerHit');
-    this.player.invulnerableUntil = this.time.now + CFG.player.hitFlashMs * 2;
+    this.player.invulnerableUntil =
+      this.time.now + (isBoss ? CFG.boss.contactInvulnMs : CFG.player.hitFlashMs * 2);
     this.player.hitUntil = this.time.now + CFG.player.hitFlashMs;
 
     this.tweens.add({
@@ -4966,7 +5277,7 @@ export default class GameScene extends Phaser.Scene {
       },
     });
 
-    this.cameras.main.shake(120, 0.005);
+    shakeCamera(this, 120, 0.005);
     this.playerHitConfirm();
 
     if (this.player.hp <= 0) {
@@ -4974,6 +5285,7 @@ export default class GameScene extends Phaser.Scene {
         this.phoenixCharges -= 1;
         this.player.hp = 1;
         this.tempModHpDebt = 0; // HP lost before a revive is never refunded
+        this.tempModHpBonus = 0;
         this.phoenixBlast();
         this.activateShield();
         this.showFloatingText(
@@ -5058,7 +5370,7 @@ export default class GameScene extends Phaser.Scene {
       },
     });
 
-    this.cameras.main.shake(120, 0.005);
+    shakeCamera(this, 120, 0.005);
     this.playerHitConfirm();
 
     if (this.player.hp <= 0) {
@@ -5066,6 +5378,7 @@ export default class GameScene extends Phaser.Scene {
         this.phoenixCharges -= 1;
         this.player.hp = 1;
         this.tempModHpDebt = 0; // HP lost before a revive is never refunded
+        this.tempModHpBonus = 0;
         this.phoenixBlast();
         this.activateShield();
         this.showFloatingText(
@@ -5101,6 +5414,7 @@ export default class GameScene extends Phaser.Scene {
   endGame() {
     this.gameOver = true;
     this.tempModHpDebt = 0;
+    this.tempModHpBonus = 0;
     this.recordTestEvent('gameOver', {
       wave: this.wave,
       score: this.score,
@@ -5110,6 +5424,8 @@ export default class GameScene extends Phaser.Scene {
     // Player can die mid-boss; stop the boss track so it doesn't ride into the menu.
     exitBossMusic(this);
     this.exitBossBackground();
+    this.destroyBossNameEmblem();
+    this.destroyBannerArt();
     if (this.boss) this.cancelBossAction(this.boss);
     playSfx(this, 'lose');
     this.player.sprite.setTexture(this.playerFrameKey(this.player.facing, 'death'));
@@ -5220,6 +5536,44 @@ export default class GameScene extends Phaser.Scene {
       this.flashComboBreak();
     }
     this.comboMultiplier = 1;
+    this.hudCombo?.setAlpha(1);
+  }
+
+  // Time left before the combo resets. Measured from the freeze start while
+  // frozen (pause), so it is exact there; hit-stop and slow-mo stop the clock.
+  comboMsLeft() {
+    return Math.max(
+      0,
+      Math.round(
+        this.runtime.comboResetMs - ((this.freezeStartedAt ?? this.time.now) - this.lastKillAt),
+      ),
+    );
+  }
+
+  // ── Reduce effects and hit-stop (AF-0237) ───────────────────────────────
+  // Every shake and flash goes through src/fx.js so Save.settings.reduceEffects (or the
+  // ?reduceEffects= URL override) covers them. Hit-stop (src/hitStop.js) freezes the
+  // Clock and the Arcade step for CFG.hitStop.frames updates on tank, shielded, bomber
+  // and boss-shield kills; it is skipped for crowds, the demo, the tutorial and while
+  // paused, over, reduced or in slow-mo, and cancelSlowMo() always restores time.
+
+  initHitStop() {
+    this.hitStop = createHitStop({
+      cfg: CFG.hitStop,
+      host: {
+        getScales: () => ({
+          clock: this.time.timeScale,
+          world: this.physics.world.timeScale,
+        }),
+        setScales: ({ clock, world }) => {
+          this.time.timeScale = clock;
+          const w = this.physics.world;
+          w.timeScale = world;
+          // Drop the time the frozen step collected, so restoring does not catch up.
+          if (world === 1) w._elapsed = 0;
+        },
+      },
+    });
   }
 
   // Drop the whole arena into slow motion for CFG.bulletTime.durationMs (real time)
@@ -5232,12 +5586,19 @@ export default class GameScene extends Phaser.Scene {
     if (this.demo || this.tutorial || this.paused || this.gameOver || this.cheatPromptActive) {
       return;
     }
+    // Reduce effects: no time dilation, only the dimmed flash that marks the kill.
+    if (!slowMoAllowed(reducedEffects())) {
+      flashCamera(this, 160, [90, 140, 220], true);
+      return;
+    }
+    // A hit-stop in flight hands time over: restore it, then slow-mo takes its own scales.
+    this.hitStop?.cancel();
     const s = CFG.bulletTime.scale;
     if (this.slowMoTimer != null) globalThis.clearTimeout(this.slowMoTimer);
     this.slowMoActive = true;
     this.time.timeScale = s;
     this.physics.world.timeScale = 1 / s;
-    this.cameras.main.flash(160, 90, 140, 220, true);
+    flashCamera(this, 160, [90, 140, 220], true);
     this.slowMoTimer = globalThis.setTimeout(() => this.endSlowMo(), CFG.bulletTime.durationMs);
   }
 
@@ -5254,6 +5615,7 @@ export default class GameScene extends Phaser.Scene {
   // time state (pause, cheat, death, exit, wave jump, shutdown) so a slowed Clock or
   // physics step can never leak into a menu, transition, or the next run.
   cancelSlowMo() {
+    this.hitStop?.cancel();
     if (this.slowMoTimer != null) {
       globalThis.clearTimeout(this.slowMoTimer);
       this.slowMoTimer = null;
@@ -5286,6 +5648,9 @@ export default class GameScene extends Phaser.Scene {
       this.tweens.resumeAll();
       this.endFreeze();
       this.setPauseMenuVisible(false);
+      // AF-0280: the tracks kept playing while the music timers were frozen;
+      // restart a track that ended and reschedule from the real position.
+      syncMusic(this);
       // AF-0170: a Space that activated RESUME (or was held through a P/Esc
       // resume) is still a pending dash edge; consume it so it is not a dash.
       Phaser.Input.Keyboard.JustDown(this.keys.dash);
@@ -5328,6 +5693,10 @@ export default class GameScene extends Phaser.Scene {
     if (this.tempMod) this.tempModEndsAt += d;
     // Only maybeDecayCombo reads lastKillAt, so the combo window freezes too (AF-0080).
     this.lastKillAt += d;
+    // AF-0345: the game-over "Time" is active play, so the frozen span (pause menu,
+    // touch auto-pause, cheat prompt) is not part of the run. Demo and tutorial
+    // never set startTime and have no summary.
+    if (this.runStats && !this.demo && !this.tutorial) this.runStats.startTime += d;
   }
 
   // Restart the run from the pause menu. The physics world and time Clock are
@@ -5620,15 +5989,17 @@ export default class GameScene extends Phaser.Scene {
     this.refreshPauseMenu();
   }
 
+  // A quit has no summary: explicit data, because a bare scene.start keeps the
+  // menu's previous game-over data (AF-0277).
   exitToMainMenu() {
-    this.leaveRun('MainMenuScene');
+    this.leaveRun('MainMenuScene', { gameOver: false });
   }
 
   // Shared, once-only exit for RESTART RUN and QUIT TO MENU (pause buttons can
   // fire twice in a frame via pointer + keyboard). Records the run like death
   // does (stats + achievements); the coins are already in the wallet. A
   // tutorial or demo is not a real run and writes nothing.
-  leaveRun(nextSceneKey) {
+  leaveRun(nextSceneKey, data) {
     if (this.leaving || this.gameOver) return;
     this.leaving = true;
     this.cancelSlowMo();
@@ -5640,7 +6011,9 @@ export default class GameScene extends Phaser.Scene {
     this.time.paused = false;
     this.tweens.resumeAll();
     if (!this.tutorial && !this.demo) this.finalizeRun();
-    this.scene.start(nextSceneKey);
+    // No data at all (RESTART RUN) stays a bare start, which keeps the start wave.
+    if (data === undefined) this.scene.start(nextSceneKey);
+    else this.scene.start(nextSceneKey, data);
   }
 
   scheduleNextShieldBonus() {
@@ -5678,9 +6051,13 @@ export default class GameScene extends Phaser.Scene {
     const star = this.add.polygon(x, y, points, CFG.shieldBonus.color);
     star.setStrokeStyle(2, 0xffffff, 0.8);
     this.physics.add.existing(star);
-    // setCircle already centres the circular body on the star; an extra negative
-    // offset here would push the hitbox off the visible shape (uncollectable).
-    star.body.setCircle(CFG.shieldBonus.outerRadius);
+    // The points are centred on 0,0 and Phaser draws a polygon at points minus
+    // displayOrigin, so a zero origin keeps the art, the rotate/scale pivot and the
+    // body all on x,y. Body position is pos + scale * (offset - displayOrigin), so
+    // the circle needs offset -R to be centred on the star (AF-0249).
+    const R = CFG.shieldBonus.outerRadius;
+    star.setDisplayOrigin(0, 0);
+    star.body.setCircle(R, -R, -R);
     star.body.setImmovable(true);
 
     star.pulseTween = this.tweens.add({
@@ -5958,8 +6335,13 @@ export default class GameScene extends Phaser.Scene {
     this.tempMod = mod;
     this.tempModEndsAt = this.time.now + CFG.gift.durationMs;
     const hpBefore = this.player.hp;
+    const maxBefore = this.runtime.maxHp;
     this.computeRuntime(mod.id);
-    this.player.hp = Math.min(hpBefore, this.runtime.maxHp);
+    // A max-HP gift adds that many real HP; they soak hits first and expiry
+    // removes whatever is left, so the gift is never a permanent heal (AF-0163).
+    this.tempModHpBonus = Math.max(0, this.runtime.maxHp - maxBefore);
+    this.tempModHpBase = hpBefore;
+    this.player.hp = Math.min(hpBefore + this.tempModHpBonus, this.runtime.maxHp);
     this.tempModHpDebt = Math.max(0, hpBefore - this.player.hp);
     if (mod.id === 'phoenix') {
       this.phoenixCharges += 1;
@@ -5992,6 +6374,12 @@ export default class GameScene extends Phaser.Scene {
     // Give back only what the grant clamp removed, capped at the new max.
     this.player.hp = Math.min(this.player.hp + this.tempModHpDebt, this.runtime.maxHp);
     this.tempModHpDebt = 0;
+    if (this.tempModHpBonus > 0) {
+      // Hits taken ate the bonus first: only the unspent part is removed.
+      this.player.hp = Math.max(1, Math.min(this.player.hp, this.tempModHpBase));
+      this.tempModHpBonus = 0;
+    }
+    this.player.hp = Math.min(this.player.hp, this.runtime.maxHp);
     this.giftIcon.setVisible(false);
     this.giftHud.setVisible(false);
   }
@@ -6187,6 +6575,7 @@ export default class GameScene extends Phaser.Scene {
       this.waveBanner.destroy();
       this.waveBanner = null;
     }
+    this.destroyBannerArt();
 
     this.pendingSpawns = 0;
     this.beginAtWave(n);
@@ -6334,16 +6723,25 @@ export default class GameScene extends Phaser.Scene {
       hasTouchControls: !!this.touch,
       touchAim: this.touch ? this.touch.getAim() : null,
       touchFiring: this.touch ? this.touch.isFiring() : false,
+      touchDash: this.touch
+        ? {
+            cooling: this.touch.dashCooling,
+            x: Math.round(this.touch.dashBtn.x),
+            y: Math.round(this.touch.dashBtn.y),
+            w: this.scale.width,
+            h: this.scale.height,
+          }
+        : null,
       touchStickRadius: this.touch ? Math.round(this.touch.stickRadius * 10) / 10 : 0,
       bossWave: this.isBossWave(this.wave),
+      // AF-0291: read-only view of the base and boss-overlay backgrounds.
+      background: {
+        baseVisible: !!this.bgImage?.visible,
+        overlayAlpha: this.bossBgImage ? this.bossBgImage.alpha : null,
+      },
       combo: this.comboMultiplier,
       // Measured at the freeze start while frozen, so it is exact during a pause.
-      comboMsLeft: Math.max(
-        0,
-        Math.round(
-          this.runtime.comboResetMs - ((this.freezeStartedAt ?? this.time.now) - this.lastKillAt),
-        ),
-      ),
+      comboMsLeft: this.comboMsLeft(),
       bossHits: this.bossHitStats,
       coinsThisRun: this.coinsThisRun,
       arena: { w: this.arenaW, h: this.arenaH },
@@ -6363,8 +6761,11 @@ export default class GameScene extends Phaser.Scene {
         weapon: this.weaponDef?.id,
         tempMod: this.tempMod?.id || null,
         tempModHpDebt: this.tempModHpDebt,
+        tempModHpBonus: this.tempModHpBonus,
         aim: this.aimAngle,
       },
+      keyAim: !!this.keyAim,
+      shotsFired: this.runStats.shotsFired,
       enemies,
       enemyProjectiles,
       hazards,
@@ -6397,8 +6798,19 @@ export default class GameScene extends Phaser.Scene {
         fatal: this.fatalBeat ? 1 : 0,
         started: { ...(this.playerHitFxStats || {}) },
       },
+      hitStop: {
+        active: this.hitStop?.active ?? false,
+        clock: this.time.timeScale,
+        world: this.physics.world.timeScale,
+        started: this.hitStop?.stats.started ?? 0,
+        frozenFrames: this.hitStop?.stats.frozenFrames ?? 0,
+        crowdSkips: this.hitStop?.stats.crowdSkips ?? 0,
+        configFrames: CFG.hitStop.frames,
+        reduced: reducedEffects(),
+      },
       comboFx: {
         scale: this.hudCombo?.scaleX ?? 1,
+        alpha: this.hudCombo?.alpha ?? 1,
         color: this.hudCombo?.style?.color ?? null,
         pops: this.comboPops || 0,
         breaks: this.comboBreaks || 0,
@@ -6445,7 +6857,10 @@ export default class GameScene extends Phaser.Scene {
       this.hpPips = [];
       for (let i = 0; i < total; i++) {
         const px = this.hpPipsX + size / 2 + i * gap;
-        const heart = this.add.image(px, cfg.y, 'hp-heart').setDisplaySize(size, size).setDepth(20);
+        const heart = this.add
+          .image(px, cfg.y, ...heartTexture(this, true))
+          .setDisplaySize(size, size)
+          .setDepth(20);
         this.hpPips.push(heart);
       }
       // A rebuild (run start or maxHp change) must not flash existing pips.
@@ -6459,11 +6874,15 @@ export default class GameScene extends Phaser.Scene {
         this.flashLostPip(pip); // this heart was just emptied by damage
       } else if (i < current) {
         this.tweens.killTweensOf(pip);
-        pip.setTexture('hp-heart').setTint(cfg.fillColor).setAlpha(1).setDisplaySize(size, size);
+        pip
+          .setTexture(...heartTexture(this, true))
+          .setTint(cfg.fillColor)
+          .setAlpha(1)
+          .setDisplaySize(size, size);
       } else {
         this.tweens.killTweensOf(pip);
         pip
-          .setTexture('hp-heart-empty')
+          .setTexture(...heartTexture(this, false))
           .setTint(cfg.fillColor)
           .setAlpha(1)
           .setDisplaySize(size, size);
@@ -6479,7 +6898,7 @@ export default class GameScene extends Phaser.Scene {
     const size = cfg.size * (this.hudScale ?? 1);
     this.tweens.killTweensOf(pip);
     pip
-      .setTexture('hp-heart')
+      .setTexture(...heartTexture(this, true))
       .setTint(cfg.flashColor)
       .setAlpha(1)
       .setDisplaySize(size * 1.5, size * 1.5);
@@ -6490,8 +6909,25 @@ export default class GameScene extends Phaser.Scene {
       duration: cfg.flashMs,
       ease: 'Quad.out',
       onComplete: () =>
-        pip.setTexture('hp-heart-empty').setTint(cfg.fillColor).setDisplaySize(size, size),
+        pip
+          .setTexture(...heartTexture(this, false))
+          .setTint(cfg.fillColor)
+          .setDisplaySize(size, size),
     });
+  }
+
+  // Centres the coin icon plus number as one group at the top (icon only with art).
+  layoutCoinHud() {
+    if (!this.hudCoins) return;
+    const cx = this.arenaW;
+    const y = CFG.hud.coins.y;
+    if (!this.hudCoinIcon) {
+      this.hudCoins.setPosition(cx / 2, y);
+      return;
+    }
+    const { iconX, textX } = coinGroupLayout(cx / 2, this.hudCoins.width);
+    this.hudCoinIcon.setPosition(iconX, y + this.hudCoins.height / 2);
+    this.hudCoins.setPosition(textX, y);
   }
 
   updateHUD(time = 0) {
@@ -6499,7 +6935,11 @@ export default class GameScene extends Phaser.Scene {
     this.hudScore.setText(`Score: ${this.score}`);
     this.hudWave.setText(`Wave: ${this.wave}`);
     this.hudCombo.setText(`Combo: x${this.comboMultiplier}`);
-    this.hudCoins.setText(`¢ ${this.coinsThisRun}`);
+    // Fade (AF-0271). Only alpha: the milestone pop tween drives scale and the break
+    // flash drives colour, so the three never touch the same property.
+    this.hudCombo.setAlpha(comboHudAlpha(this.comboMsLeft(), this.comboMultiplier, CFG.combo));
+    this.hudCoins.setText(this.hudCoinIcon ? `${this.coinsThisRun}` : `¢ ${this.coinsThisRun}`);
+    this.layoutCoinHud();
     this.updateWaveProgress();
 
     const remaining = Math.max(0, this.player.dashReadyAt - time);

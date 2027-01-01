@@ -102,6 +102,7 @@ export async function runSession(browser, url, opts) {
     startWave,
     waveReached: 0,
     score: 0,
+    coins: 0,
     gameMs: 0,
     endReason: 'maxTime',
     deathCause: null,
@@ -130,7 +131,9 @@ export async function runSession(browser, url, opts) {
   };
 
   try {
-    const query = `seed=${seed}${renderer === 'headless' ? '&renderer=headless' : ''}`;
+    // AF_PLAY_QUERY appends extra URL parameters (e.g. `reduceEffects=1`, AF-0237).
+    const extra = process.env.AF_PLAY_QUERY ? `&${process.env.AF_PLAY_QUERY}` : '';
+    const query = `seed=${seed}${renderer === 'headless' ? '&renderer=headless' : ''}${extra}`;
     await bootPage(page, url, query);
     await page.evaluate((o) => window.__arena.control.startRun(o), {
       loadout: parseLoadout(loadout),
@@ -168,6 +171,7 @@ export async function runSession(browser, url, opts) {
       result.gameMs = last.t - t0;
       if (last.bossHits) result.bossHits = last.bossHits;
       result.score = Math.max(result.score, last.score || 0);
+      result.coins = Math.max(result.coins, last.coins || 0);
       result.fxPeak = Math.max(result.fxPeak, last.fxPeak || 0);
       if (last.comboSfx) result.comboSfx = last.comboSfx;
 

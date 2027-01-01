@@ -191,6 +191,11 @@ function makeControl(game) {
       Save.setTouchControls(value);
       return true;
     },
+    // AF-0250: makes `textures.exists(key)` answer false, as if the art were missing.
+    hideTexture(key) {
+      const exists = game.textures.exists.bind(game.textures);
+      game.textures.exists = (k) => k !== key && exists(k);
+    },
     startScene(key, data) {
       startScene(game, key, data);
       return true;
@@ -206,6 +211,14 @@ function makeControl(game) {
       const gs = activeGameScene(game);
       if (!gs) return false;
       gs.runStats.bosses += 1;
+      return true;
+    },
+    // Sets the run score and redraws the HUD (AF-0252 banner probe: long scores).
+    setScore(n) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.score = n;
+      gs.updateHUD(gs.time.now);
       return true;
     },
     addCoins(n) {
@@ -240,6 +253,15 @@ function makeControl(game) {
       gs.player.invulnerableUntil = 0;
       return true;
     },
+    // AF-0190: park the player on a spot WITHOUT clearing i-frames (placePlayer
+    // resets them), to hold it inside the boss overlap between contact hits.
+    holdPlayerAt(x, y) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.player.sprite.setPosition(x, y);
+      gs.player.sprite.body?.reset(x, y);
+      return true;
+    },
     hazardBodies() {
       const gs = activeGameScene(game);
       if (!gs?.hazards) return [];
@@ -264,12 +286,13 @@ function makeControl(game) {
       gs.damagePlayer(amount, 'test');
       return true;
     },
-    // AF-0236: raise the real shield, or set the Phoenix charges, so a spec can
-    // check the player-hit cues for an absorbed hit and for a revive.
-    grantShield() {
+    // AF-0236 / AF-0190: raise the real shield, or set the Phoenix charges, so a
+    // spec can check absorbed hits, boss contact and a revive. `fromPickup` marks
+    // it as a gold-star shield (unused hits pay a reward at expiry).
+    grantShield(fromPickup = false) {
       const gs = activeGameScene(game);
       if (!gs) return false;
-      gs.activateShield();
+      gs.activateShield(fromPickup);
       return true;
     },
     setPhoenixCharges(count) {
@@ -313,6 +336,45 @@ function makeControl(game) {
       );
       return true;
     },
+    // AF-0249: spawns the gold-star pickup, freezes its tweens, parks it at
+    // x,y with the given angle (deg) and scale. Reads the drawn centre (the
+    // rendered path centroid, polygon points minus displayOrigin, transformed
+    // like Phaser's renderer does) next to the real Arcade body centre.
+    probeShieldStar(x, y, angle = 0, scale = 1) {
+      const gs = activeGameScene(game);
+      if (!gs) return null;
+      gs.despawnShieldBonus();
+      gs.spawnShieldBonus();
+      const star = gs.shieldPickup;
+      if (!star) return null;
+      star.pulseTween?.stop();
+      star.rotateTween?.stop();
+      star.setPosition(x, y).setAngle(angle).setScale(scale);
+      star.body.reset(x, y);
+      star.body.updateFromGameObject();
+      const pts = star.geom.points;
+      let cx = 0;
+      let cy = 0;
+      for (const p of pts) {
+        cx += p.x;
+        cy += p.y;
+      }
+      cx = (cx / pts.length - star.displayOriginX) * star.scaleX;
+      cy = (cy / pts.length - star.displayOriginY) * star.scaleY;
+      const r = star.rotation;
+      const bounds = star.getBounds();
+      return {
+        posX: star.x,
+        posY: star.y,
+        bodyX: star.body.center.x,
+        bodyY: star.body.center.y,
+        bodyR: star.body.halfWidth,
+        drawnX: star.x + cx * Math.cos(r) - cy * Math.sin(r),
+        drawnY: star.y + cx * Math.sin(r) + cy * Math.cos(r),
+        boundsX: bounds.centerX,
+        boundsY: bounds.centerY,
+      };
+    },
     clearProbeShots() {
       const gs = activeGameScene(game);
       if (!gs) return false;
@@ -328,6 +390,68 @@ function makeControl(game) {
         gs.coins.getChildren().at(-1).body.setVelocity(0, 0);
       }
       return true;
+    },
+    // AF-0285 tween-leak staging: `n` parked enemy shots / big coins, either on
+    // the player (a hit / a collect) or far away, with a short life so they
+    // expire or time out through the real update paths.
+    spawnLeakShots(n, { lifetimeMs = 60000, atPlayer = false } = {}) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      const px = gs.player.sprite.x;
+      const py = gs.player.sprite.y;
+      for (let i = 0; i < n; i++) {
+        const x = atPlayer ? px : 60 + (i % 10) * 20;
+        const y = atPlayer ? py : 60 + Math.floor(i / 10) * 20;
+        const at = { x, y, type: 'probe' };
+        gs.fireEnemyShot(at, 0, 0, gs.time.now, 6, 0xff0000, 0xffffff, 0, lifetimeMs, 0);
+      }
+      return true;
+    },
+    spawnLeakCoins(n, { lifeMs = null, atPlayer = false } = {}) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      const px = gs.player.sprite.x;
+      const py = gs.player.sprite.y;
+      for (let i = 0; i < n; i++) {
+        gs.spawnBigCoin(atPlayer ? px : 700 - i * 20, atPlayer ? py : 80, 5);
+        if (lifeMs != null) gs.coins.getChildren().at(-1).lifeMs = lifeMs;
+      }
+      return true;
+    },
+    clearBossShots() {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.clearBossProjectiles(true);
+      return true;
+    },
+    // Read-only: the live tween count and how many tweens target a destroyed
+    // object (no scene or inactive).
+    tweenAudit() {
+      const gs = activeGameScene(game);
+      if (!gs) return null;
+      const all = gs.tweens.getTweens();
+      const dead = all.filter((t) => t.targets.some((o) => !o.scene || !o.active));
+      return {
+        total: all.length,
+        orphans: dead.length,
+        // Never-ending pulses on a destroyed target; a finite tween (a fading
+        // text) may still be draining when its text is destroyed, and ends itself.
+        infiniteOrphans: dead.filter((t) => t.isInfinite || t.data?.some((d) => d.repeat === -1))
+          .length,
+        kinds: dead.map((t) =>
+          t.targets
+            .map((o) =>
+              o.sourceType !== undefined
+                ? 'shot'
+                : o.value !== undefined
+                  ? 'coin'
+                  : o.constructor?.name,
+            )
+            .join('+'),
+        ),
+        shots: gs.enemyProjectiles.countActive(true),
+        coins: gs.coins.countActive(true),
+      };
     },
     fireProbeBullet() {
       const gs = activeGameScene(game);
@@ -389,7 +513,8 @@ function makeControl(game) {
     refillPlayerHp() {
       const gs = activeGameScene(game);
       if (!gs) return false;
-      gs.player.hp = gs.player.maxHp;
+      // The maximum lives in runtime, not on the player (AF-0228).
+      gs.player.hp = gs.runtime.maxHp;
       return true;
     },
     playerBodyCenter() {
@@ -404,6 +529,7 @@ function makeControl(game) {
       if (!gs) return null;
       return {
         paused: gs.paused,
+        pauseIndex: gs.pauseIndex,
         timePaused: gs.time.paused,
         tweensPaused: gs.tweens.paused,
         cheatPrompt: gs.cheatPromptActive,
@@ -439,9 +565,9 @@ function makeControl(game) {
       gs.activeSpawnEvent = null;
       return true;
     },
-    // `type` names a GameScene creator (e.g. 'Firecaster'). `windup` holds its
-    // warning flash; `hurt` halves its hp so the damage tint shows.
-    spawnFoe(type, x, y, { windup = false, hurt = false } = {}) {
+    // `type` names a GameScene creator (e.g. 'Firecaster', 'Bomber'). `windup` holds its
+    // warning flash; `hurt` halves its hp so the damage tint shows; `hp` sets its hp.
+    spawnFoe(type, x, y, { windup = false, hurt = false, hp = 0 } = {}) {
       const gs = activeGameScene(game);
       if (!gs) return false;
       const before = new Set(gs.enemies.getChildren());
@@ -449,7 +575,11 @@ function makeControl(game) {
       const enemy = gs.enemies.getChildren().find((e) => !before.has(e));
       if (!enemy) return false;
       enemy.isProbe = true;
-      if (windup) enemy.windupEndsAt = gs.time.now + 600_000;
+      if (windup) {
+        enemy.windupEndsAt = gs.time.now + 600_000; // firecaster
+        if (type === 'Bomber') enemy.explodingAt = gs.time.now + 600_000;
+      }
+      if (hp > 0) enemy.hp = enemy.maxHp = hp;
       if (hurt) {
         enemy.hp = enemy.maxHp / 2;
         gs.applyDamageTint(enemy);
@@ -470,7 +600,7 @@ function makeControl(game) {
           if (clear) e.clearTint();
           const b = e.getBounds();
           const body = e.body && { w: e.body.width, h: e.body.height, r: e.body.halfWidth };
-          return { tint, x: b.x, y: b.y, w: b.width, h: b.height, body };
+          return { tint, fill: e.tintFill === true, x: b.x, y: b.y, w: b.width, h: b.height, body };
         });
     },
     // AF-0226: kills the staged enemies through the real damage path and returns
@@ -522,6 +652,63 @@ function makeControl(game) {
         after: pick(),
         phase: boss.phaseIndex,
         bossFx: gs.snapshotForTests().bossFx,
+      };
+    },
+    // AF-0139: stages one throw of the equipped weapon at `count` enemies of
+    // `type` in a line east of the player (`gap` px apart, the first `dist` px
+    // away), logging each damage call. Read the result with throwReport().
+    stageThrow({ type = 'Tank', count = 1, dist = 250, gap = 40 } = {}) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.activeSpawnEvent?.remove(false);
+      gs.activeSpawnEvent = null;
+      gs.enemies.getChildren().forEach((e) => {
+        e.destroy();
+      });
+      const y = gs.player.sprite.y;
+      const x0 = gs.player.sprite.x + dist;
+      const foes = [];
+      for (let i = 0; i < count; i++) {
+        const before = new Set(gs.enemies.getChildren());
+        gs[`create${type}`](x0 + i * gap, y);
+        const e = gs.enemies.getChildren().find((o) => !before.has(o));
+        if (e) {
+          e.isProbe = true;
+          foes.push(e);
+        }
+      }
+      const log = {
+        t0: gs.time.now,
+        foes,
+        hits: foes.map(() => []),
+        killedAt: foes.map(() => null),
+      };
+      const real = gs.damageEnemy;
+      gs.damageEnemy = function (enemy, sx, sy, amount) {
+        const i = foes.indexOf(enemy);
+        const dealt = real.call(this, enemy, sx, sy, amount);
+        if (i >= 0 && dealt > 0) {
+          log.hits[i].push(Math.round(this.time.now - log.t0));
+          if (!enemy.active && log.killedAt[i] === null) {
+            log.killedAt[i] = Math.round(this.time.now - log.t0);
+          }
+        }
+        return dealt;
+      };
+      gs.throwLog = log;
+      gs.aimAngle = 0;
+      gs.fireBullet(gs.time.now);
+      return true;
+    },
+    throwReport() {
+      const gs = activeGameScene(game);
+      const log = gs?.throwLog;
+      if (!log) return null;
+      return {
+        hits: log.hits.map((h) => h.length),
+        hitTimes: log.hits,
+        killedAt: log.killedAt,
+        hp: log.foes.map((e) => (e.active ? e.hp : 0)),
       };
     },
     // A paused scene is still drawn but never updated.
@@ -672,6 +859,53 @@ function readButtonFrames(game) {
   return { built: framesBuilt(), textures, shown };
 }
 
+// AF-0250: the logo images on screen (bounds, tint flag).
+function readLogos(game) {
+  const logos = [];
+  forEachVisible(game, (obj, scene) => {
+    if (obj.texture?.key !== 'logo') return;
+    const b = obj.getBounds();
+    logos.push({
+      scene: scene.scene.key,
+      x: b.x,
+      y: b.y,
+      w: b.width,
+      h: b.height,
+      tinted: Boolean(obj.isTinted),
+    });
+  });
+  return logos;
+}
+
+// AF-0251: the HUD icons on screen: heart pips, shield icon, coin icon and the
+// coin number (texture, frame, tint, bounds).
+function readHudIcons(game) {
+  // Also while the scene is paused (frozen specs read the flash).
+  const gs = game.scene.getScene('GameScene');
+  if (!gs?.hpPips) return null;
+  const info = (obj) => {
+    if (!obj) return null;
+    const b = obj.getBounds();
+    return {
+      texture: obj.texture?.key ?? null,
+      frame: obj.frame?.name ?? null,
+      tint: obj.tintTopLeft ?? null,
+      tinted: Boolean(obj.isTinted),
+      visible: Boolean(obj.visible),
+      x: b.x,
+      y: b.y,
+      w: b.width,
+      h: b.height,
+    };
+  };
+  return {
+    hearts: (gs.hpPips ?? []).map(info),
+    shield: info(gs.shieldIcon),
+    coinIcon: info(gs.hudCoinIcon),
+    coinText: { ...info(gs.hudCoins), text: gs.hudCoins?.text ?? null },
+  };
+}
+
 // Installs `window.__arena` when the e2e flag is set. Observation is read-only;
 // `control` only exists in e2e mode and is used by the play harness.
 export function installTestHooks(game) {
@@ -738,6 +972,60 @@ export function installTestHooks(game) {
     },
     buttonFrames() {
       return readButtonFrames(game);
+    },
+    logos() {
+      return readLogos(game);
+    },
+    hudIcons() {
+      return readHudIcons(game);
+    },
+    // AF-0252: read-only bounds of the boss banner plate and text next to the HUD
+    // lines it must clear (null while no plated banner is up).
+    bannerInfo() {
+      const gs = activeGameScene(game);
+      if (!gs?.bannerArt?.length || !gs.waveBanner) return null;
+      const box = (o) => {
+        if (!o) return null;
+        const b = o.getBounds();
+        return { l: b.x, r: b.right, t: b.y, b: b.bottom };
+      };
+      const plate = gs.bannerArt.slice(0, 3).map(box);
+      return {
+        plate: {
+          l: Math.min(...plate.map((p) => p.l)),
+          r: Math.max(...plate.map((p) => p.r)),
+          t: plate[0].t,
+          b: plate[0].b,
+        },
+        text: box(gs.waveBanner),
+        fontSize: gs.waveBanner.style.fontSize,
+        score: box(gs.hudScore),
+        wave: box(gs.hudWave),
+        combo: box(gs.hudCombo),
+        coins: box(gs.hudCoins),
+        menu: box(gs.menuButton?.zone ?? gs.menuButton),
+      };
+    },
+    // AF-0267: read-only boss physics body in world space (null without a boss).
+    bossBodyInfo() {
+      const gs = activeGameScene(game);
+      const b = gs?.boss;
+      if (!b?.active || !b.body) return null;
+      return {
+        radius: b.body.width / 2,
+        cx: b.body.center.x,
+        cy: b.body.center.y,
+        x: b.x,
+        y: b.y,
+        scale: b.scaleX,
+        alpha: b.alpha,
+        hasSpriteArt: b.hasSpriteArt,
+        step: window.__arena.steps,
+      };
+    },
+    // AF-0267: whether a texture is loaded (read-only).
+    textureLoaded(key) {
+      return game.textures.exists(key);
     },
     // AF-0173: read-only boss bar geometry (null while the bar is hidden).
     bossBarInfo() {

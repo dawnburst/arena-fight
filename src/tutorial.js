@@ -14,7 +14,7 @@
 //   dash   — perform one dash
 //   combo  — reach combo x`amount`
 //   coin   — collect `amount` coins
-//   gift   — collect the green gift
+//   gift   — collect the pink gift
 //   shield — collect the gold shield
 //   ack    — informational only; acknowledging the panel completes the step
 export const TUTORIAL_SCRIPT = [
@@ -60,9 +60,9 @@ export const TUTORIAL_SCRIPT = [
   },
   {
     id: 'gift',
-    title: 'GREEN GIFT',
-    body: 'The green gift grants a temporary bonus mod\nthat boosts your fighter for a short time.',
-    task: 'Grab the green gift',
+    title: 'PINK GIFT',
+    body: 'The pink gift grants a temporary bonus mod\nthat boosts your fighter for a short time.',
+    task: 'Grab the pink gift',
     success: 'Powered up!',
     goal: { type: 'gift', amount: 1 },
   },
@@ -77,7 +77,7 @@ export const TUTORIAL_SCRIPT = [
   {
     id: 'boss',
     title: 'BOSSES',
-    body: 'Every 10th wave is a boss with a shield and glowing\nweak points. Hit the weak points to break the shield,\nthen damage the core.',
+    body: 'Every 10th wave is a boss with a shield and glowing\nweak points. Weak-point hits hurt the boss directly and\nget past the shield. Body hits wear the shield down.',
     task: 'Got it!',
     success: "You're ready — good luck in the arena!",
     goal: { type: 'ack' },
@@ -125,4 +125,17 @@ export class TutorialController {
   isFinished() {
     return this.phase === 'done';
   }
+}
+
+// Step text for the player's control mode. Mouse mode (and touch) keeps the
+// scripted text; Keys mode (AF-0238) moves on WASD only and aims with the arrows.
+export function tutorialBody(step, keyAim) {
+  if (!keyAim) return step.body;
+  if (step.id === 'move') {
+    return 'Use WASD (ZQSD) to move.\nOn touch, drag anywhere on the left half to move.';
+  }
+  if (step.id === 'aim-fire') {
+    return 'Aim and fire with the arrow keys: one for a direction,\ntwo at once for a diagonal. The mouse still aims when no arrow is held.\nOn touch, drag anywhere on the right half to aim;\nyou fire while your thumb is down.';
+  }
+  return step.body;
 }

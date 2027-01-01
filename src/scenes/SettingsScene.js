@@ -97,7 +97,7 @@ export default class SettingsScene extends Phaser.Scene {
       container
         .setSize(cardWidth, cardHeight)
         .setInteractive(
-          new Phaser.Geom.Rectangle(0, 0, cardWidth, cardHeight),
+          new Phaser.Geom.Rectangle(cardWidth / 2, cardHeight / 2, cardWidth, cardHeight),
           Phaser.Geom.Rectangle.Contains,
         )
         .on('pointerover', () => {
@@ -114,6 +114,9 @@ export default class SettingsScene extends Phaser.Scene {
     this.createTouchControlsRow(style);
     if (fullscreenSupported()) this.createFullscreenRow(style);
     this.createQualityRow(style);
+    this.createEffectsRow(style);
+    // Touch has no arrow keys: the row is for keyboard play only (AF-0238).
+    if (!isTouchMode()) this.createControlsRow(style);
 
     this.hintText = this.add
       .text(
@@ -209,6 +212,18 @@ export default class SettingsScene extends Phaser.Scene {
       event.preventDefault?.();
       if (repeat) return;
       if (fullscreenSupported()) this.toggleFullscreenSetting();
+      return;
+    }
+    if (event.key === 'e' || event.key === 'E') {
+      event.preventDefault?.();
+      if (repeat) return;
+      this.toggleReduceEffects();
+      return;
+    }
+    if (event.key === 'k' || event.key === 'K') {
+      event.preventDefault?.();
+      if (repeat) return;
+      if (!isTouchMode()) this.toggleKeyAim();
       return;
     }
     if (event.key === 'q' || event.key === 'Q') {
@@ -408,6 +423,49 @@ export default class SettingsScene extends Phaser.Scene {
       .on('pointerdown', () => this.cycleQuality());
   }
 
+  // Header, left of the QUALITY row's column (x = 520 and up is the right-hand column:
+  // BACK on touch, CONTROLS, QUALITY). It sits under the subtitle's line, clear of both.
+  createEffectsRow(style) {
+    const x = 250;
+    // Touch scales the canvas down, so lift the row to leave clear space above the cards.
+    const y = isTouchMode() ? 62 : 76;
+    this.add.text(x, y, 'EFFECTS', { ...style, fontSize: '20px', color: '#ffd54f' });
+    this.effectsValueText = this.add.text(x + 104, y + 3, '', { ...style, fontSize: '16px' });
+    if (!isTouchMode()) {
+      this.add.text(x + 220, y + 4, 'E', { ...style, fontSize: '14px', color: '#9ccc9c' });
+    }
+    this.add
+      .zone(x - 4, y - 6, 244, 34)
+      .setOrigin(0)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => this.toggleReduceEffects());
+  }
+
+  toggleReduceEffects() {
+    Save.setReduceEffects(Save.get().settings?.reduceEffects !== true);
+    playSfx(this, 'uiConfirm');
+    this.refresh();
+  }
+
+  // Header, above QUALITY: Mouse (arrows move, mouse aims) or Keys (WASD moves, arrows aim).
+  createControlsRow(style) {
+    const x = 520;
+    const y = 38;
+    this.add.text(x, y, 'CONTROLS', { ...style, fontSize: '20px', color: '#ffd54f' });
+    this.controlsValueText = this.add.text(x + 128, y + 3, '', { ...style, fontSize: '16px' });
+    this.add.text(x + 240, y + 4, 'K', { ...style, fontSize: '14px', color: '#9ccc9c' });
+    this.add
+      .zone(x - 4, y - 6, 264, 34)
+      .setOrigin(0)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => this.toggleKeyAim());
+  }
+
+  toggleKeyAim() {
+    Save.setKeyAim(Save.get().settings?.keyAim !== true);
+    this.refresh();
+  }
+
   cycleQuality() {
     // A `?quality=` URL wins: leave the saved choice alone while it shows.
     if (getQualityOverride()) return;
@@ -491,6 +549,10 @@ export default class SettingsScene extends Phaser.Scene {
     }
 
     this.qualityValueText?.setText(this.qualityLabel());
+    this.effectsValueText?.setText(
+      Save.get().settings?.reduceEffects === true ? 'REDUCED' : 'FULL',
+    );
+    this.controlsValueText?.setText(Save.get().settings?.keyAim === true ? 'KEYS' : 'MOUSE');
 
     if (this.fullscreenValueText) {
       const on = isFullscreenPreferred();

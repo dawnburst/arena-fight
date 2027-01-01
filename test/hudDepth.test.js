@@ -152,6 +152,8 @@ describe('showWaveBanner styling', () => {
     const scene = {
       arenaW: 800,
       waveBanner: null,
+      bannerArt: [],
+      destroyBannerArt() {},
       add: {
         text: (_x, _y, _t, s) => {
           style = s;
