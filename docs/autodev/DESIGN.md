@@ -373,8 +373,9 @@ Bots act on **game time** reported by the hook, so `--speed` doesn't change deci
 `play-reports/<timestamp>/` (git-ignored):
 
 - `report.json` — per session: seed, bot, loadout, viewport, waveReached,
-  score, durationMs, death `{cause, enemyType|power, wave}`, damageTakenBySource,
-  timePerWave[], coinsPerWave[], pickups, bossPhaseTimes, fps `{p5, p50}`,
+  score, coins (run total, `coinsThisRun`; includes the bot's coin-seeking routing),
+  durationMs, death `{cause, enemyType|power, wave}`, damageTakenBySource,
+  timePerWave[], pickups, bossPhaseTimes, fps `{p5, p50}`,
   errors[], stuckWave (no progress > 60 s game time; progress = a kill, a wave change, or
   boss hp down / phase change / weak-point count down / shieldUp change, never
   hits, damage, pickups or coins), stuckBoss `{hp, phase, shieldUp}` when stuck,
@@ -416,7 +417,9 @@ Art checks (crawler + rendered sessions), also without vision tokens:
   requests, or an image answered with HTML (`vite preview`'s fallback).
 
 The desktop crawl also renders `shots/sprites.png`: every skin walking in the 8
-directions plus a dash, for the ideator to inspect (wrong facing, clipped art).
+directions plus a "north idle" cell and a "dash north (end)" cell (taken once the
+dash is over, opaque, with no floating text in any cell), for the ideator to
+inspect (wrong facing, clipped art).
 
 ### 5.6 Baselines and smoke gate
 
@@ -741,8 +744,12 @@ One art job at a time.
 4. **Check.** `npm run art:check -- art-work/<ID>/<job>`: every listed file
    exists at the exact size, RGBA, with a transparent background and hard
    pixel edges (all four corners alpha 0; partly transparent pixels, alpha
-   1-249, at most 5 % of the image, `--max-partial <percent>` to change; the
-   Codex test image had ~2 %). One `FAIL` line per problem, exit 1 on any.
+   1-249, at most 12 % of the image, `--max-partial <percent>` to change; the
+   Codex test image had ~2 %, accepted skin frames 6-11 %, blurry rejects
+   15-39 %). The 12 % limit is for new art jobs (owner decision 2026-12-30,
+   AF-0119); shipped frames are not re-checked against it (79 of 384 are
+   over), and `art:check` on them is information only. No standing
+   `--max-partial` flag is passed. One `FAIL` line per problem, exit 1 on any.
    Look at each image yourself. A failed check is a new sample job with the
    reason added to `job.md`.
 5. **Samples first.** The first job asks for 1-3 images that represent the

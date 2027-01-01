@@ -8,7 +8,7 @@ Copy to `art-work/<ID>/<job>/job.md` in the MAIN checkout (git-ignored). Both
 
 - Retro pixel art, hard pixel edges, no anti-aliased glow or soft shadow.
 - PNG, RGBA, fully transparent background (all four corners alpha 0).
-- Keep partly transparent pixels (alpha 1-249) under 5 % of the image.
+- Keep partly transparent pixels (alpha 1-249) under 12 % of the image.
 
 ## References (open these first)
 

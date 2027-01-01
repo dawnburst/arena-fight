@@ -1,7 +1,11 @@
-// Player sprite sheet for visual review: every skin, rendered in-game while
-// walking in each of the 8 directions (plus a dash north), composed into one
-// image the ideator can look at. Each frame is also checked for Phaser's
-// missing-texture placeholder.
+// Player sprite sheet for visual review: every skin, rendered in-game, composed
+// into one image the ideator can look at. Columns: the 8 walking directions,
+// "north idle" (standing still after walking north) and "dash north (end)"
+// (taken 400 ms after the dash input, when the 150 ms dash and its fade tween
+// are over, so the player is opaque again; it shows the post-dash frame, not
+// mid-dash). Before every cell the harness waits until no floating text (coin
+// popups, combo or damage numbers) overlaps the cell. Each frame is also
+// checked for Phaser's missing-texture placeholder.
 
 import { join } from 'node:path';
 import { SKINS } from '../../../src/skins.js';
@@ -20,6 +24,7 @@ const DIRECTIONS = [
   ['northeast', 1, -1],
 ];
 
+const NORTH = -Math.PI / 2; // aim kept north while standing still
 const LOADOUT = { weapons: ['pistol', null], mods: [null, null] };
 
 // Runs on a booted harness page (fake clock installed). Returns
@@ -38,7 +43,29 @@ export async function captureSpriteSheet(page, shotsDir, { skins = SKINS.map((s)
         }),
       [x, y, extra],
     );
+  // Waits (game time) until no visible Text object overlaps the cell, so a
+  // coin popup never lands in it. HUD text is far from the player's cell.
+  const clearPopups = async () => {
+    for (let i = 0; i < 30; i++) {
+      const busy = await page.evaluate((cell) => {
+        const p = window.__arena.state.player;
+        const { texts } = window.__arena.textLayout();
+        const half = cell / 2;
+        return texts.some(
+          (t) =>
+            t.scene === 'GameScene' &&
+            t.x < p.x + half &&
+            t.x + t.w > p.x - half &&
+            t.y < p.y + half &&
+            t.y + t.h > p.y - half,
+        );
+      }, CELL);
+      if (!busy) return;
+      await settle(100);
+    }
+  };
   const grab = async () => {
+    await clearPopups();
     const p = await page.evaluate(() => window.__arena.state.player);
     const box = await page.locator('canvas').boundingBox();
     const scale = box.width / (await page.evaluate(() => window.__arena.textLayout().width));
@@ -78,11 +105,22 @@ export async function captureSpriteSheet(page, shotsDir, { skins = SKINS.map((s)
       await input(-x, -y); // walk back so the player stays mid-arena
       await settle(STEP_MS);
     }
+    // North idle: walk north, then stand still.
+    await input(0, -1);
+    await settle(STEP_MS);
+    await input(0, 0, { aim: NORTH });
+    await settle(200);
+    cells.push({ label: 'north idle', img: await grab() });
+    issues.push(...(await missingAt(`sprites-${skin}-north-idle`)));
+    await input(0, 1); // back to mid-arena before the dash
+    await settle(STEP_MS);
+    // Dash north, then capture after it has ended (dash 150 ms plus its fade).
     await input(0, -1, { dash: true });
     await settle(60);
-    cells.push({ label: 'dash north', img: await grab() });
+    await input(0, 0, { aim: NORTH });
+    await settle(340);
+    cells.push({ label: 'dash north (end)', img: await grab() });
     issues.push(...(await missingAt(`sprites-${skin}-dash`)));
-    await input(0, 0);
     rows.push({ skin, cells });
   }
   await page.evaluate(() => window.__arena.control.input(null));

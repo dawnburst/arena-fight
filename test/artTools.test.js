@@ -1,9 +1,15 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { checkImage, checkJob, formatTable } from '../scripts/art/check.mjs';
+import {
+  checkImage,
+  checkJob,
+  DEFAULT_MAX_PARTIAL_PCT,
+  formatTable,
+} from '../scripts/art/check.mjs';
 import { defaultExec, parseArgs, runJob } from '../scripts/art/job.mjs';
 import { mainCheckoutRoot, parseOutputs, resolveJobDir } from '../scripts/art/jobFile.mjs';
 import { decodePng } from '../scripts/art/png.mjs';
@@ -142,6 +148,40 @@ describe('art:check', () => {
     expect(r.failures.join('\n')).toMatch(/partly transparent pixels/);
     // a generous limit lets it through
     expect(checkImage(join(dir, 'soft.png'), spec, 90).failures).toEqual([]);
+  });
+
+  // 64x64 frame: opaque square plus `n` alpha-128 pixels in a row-major run (corners stay clear).
+  const withPartial = (n) => (x, y) => {
+    const i = y * 64 + x;
+    return i >= 1000 && i < 1000 + n ? [0, 0, 0, 128] : square(x, y);
+  };
+
+  it('defaults to a 12 % limit', () => {
+    expect(DEFAULT_MAX_PARTIAL_PCT).toBe(12);
+  });
+
+  it('passes new art with 5-12 % partial alpha and fails above the limit', () => {
+    const mid = checkImage(write('mid.png', png(64, 64, withPartial(410))), spec); // ~10 %
+    expect(mid.failures).toEqual([]);
+    const over = checkImage(write('over.png', png(64, 64, withPartial(570))), spec); // ~14 %
+    expect(over.failures.join('\n')).toMatch(/limit 12%/);
+    // --max-partial style override
+    expect(checkImage(join(dir, 'mid.png'), spec, 5).failures.join('\n')).toMatch(/limit 5%/);
+    expect(checkImage(join(dir, 'over.png'), spec, 15).failures).toEqual([]);
+  });
+
+  it('exits 1 on a blurry reject at 24.1 % and 0 on a 10 % frame (CLI, no flag)', () => {
+    const script = join(__dirname, '..', 'scripts', 'art', 'check.mjs');
+    const run = (name, n) => {
+      const jobDir = join(dir, name);
+      mkdirSync(jobDir);
+      const f = join(jobDir, 'out.png');
+      writeFileSync(f, png(64, 64, withPartial(n)));
+      writeFileSync(join(jobDir, 'job.md'), `# job\n- out: ${f} 64x64\n`);
+      return spawnSync(process.execPath, [script, jobDir], { encoding: 'utf8' });
+    };
+    expect(run('blurry', 987).status).toBe(1); // 987 / 4096 = 24.1 %
+    expect(run('fine', 410).status).toBe(0);
   });
 
   it('reports a file that is not a PNG', () => {
