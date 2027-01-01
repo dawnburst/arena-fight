@@ -125,7 +125,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0241 | feel | Weapon-fire camera shake and recoil | rejected | 13 | — | — | — |
 | AF-0240 | design | In-run gun upgrades (design first; the supply crate is one offer path) | in-review | 15 | owner | P2 | #557 |
 | AF-0239 | balance | Rare healing pickup | in-review | 16 | owner | P3 | #554 |
-| AF-0238 | ux | Arrow-key fire in 8 directions as an optional control mode | in-review | 15 | owner | P3 | #556 |
+| AF-0238 | ux | Arrow-key fire in 8 directions as an optional control mode | done | 15 | owner | P3 | #696 |
 | AF-0237 | feel | Hit-stop on big kills behind a Reduce effects setting | done | 16 | owner | P3 | #594 |
 | AF-0236 | feel | Player-hit edge tick and a fatal-hit beat inside the existing death pause | done | 21 | auto | P3 | #553 |
 | AF-0235 | feel | Boss hit confirmation: local pain flash and an x2.5 weak-point marker | done | 20 | auto | P3 | #552 |
