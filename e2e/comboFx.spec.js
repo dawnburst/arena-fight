@@ -63,3 +63,22 @@ test('low quality skips the pop but keeps the sound and the red break', async ({
   await page.waitForFunction(() => window.__arena.state.comboFx.color === '#ffffff');
   expect(await page.evaluate(() => window.__arena.state.comboFx.pops)).toBe(0);
 });
+
+// AF-0271: the combo text fades over the last fadeMs before the reset.
+for (const renderer of ['canvas', 'webgl']) {
+  test(`the combo text fades before the combo resets on ${renderer}`, async ({ page }) => {
+    await start(page, renderer, 'high');
+    const fresh = await killSwarmers(page, 2);
+    expect(fresh.alpha).toBe(1);
+    // Past resetMs - fadeMs without a kill, still before the reset.
+    await page.waitForFunction(() => {
+      const s = window.__arena.state;
+      return s.combo >= 2 && s.comboMsLeft < 600 && s.comboMsLeft > 0;
+    });
+    const fading = await page.evaluate(() => window.__arena.state.comboFx.alpha);
+    expect(fading).toBeLessThan(1);
+    expect(fading).toBeGreaterThanOrEqual(0.35);
+    // A new kill restores it on the same frame.
+    expect((await killSwarmers(page, 1)).alpha).toBe(1);
+  });
+}
