@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.js';
+import { expect, test, waitSteps } from './fixtures.js';
 
 // AF-0249: the gold-star pickup's drawn centre must sit on its Arcade body
 // (polygon points are drawn minus displayOrigin, so a centred point list used
@@ -51,19 +51,30 @@ test.describe('shield star hitbox', () => {
       }) => {
         await startRun(game);
         await game.page.evaluate(() => window.__arena.control.holdSpawns());
+        // AF-0362: the run starts with the player at the arena centre, which is
+        // where the star is parked. If a game step ran between the probe and the
+        // move away (any slow runner), the player collected the star there, the
+        // drain below threw the event away and the real check saw no star. So the
+        // player goes first, and the star is only parked once it is clear of it.
+        await game.page.evaluate(() => window.__arena.control.placePlayer(100, 500));
+        await waitSteps(game.page, 3);
         const m = await probe(game, 400, 300, 0, 1);
         const d = R + (ux ? HALF.x : HALF.y) + gap;
         const tx = m.drawnX + ux * d;
         const ty = m.drawnY + uy * d;
-        await game.page.evaluate(() => window.__arena.control.placePlayer(100, 500));
-        await game.page.evaluate(() => window.__arena.control.drainEvents());
-        await game.page.waitForTimeout(150);
+        await waitSteps(game.page, 3);
         const c = await game.page.evaluate(() => window.__arena.control.playerBodyCenter());
+        const starLive = await game.page.evaluate(() => window.__arena.control.drainEvents());
+        expect(
+          starLive.some((e) => e.type === 'pickup'),
+          'the star was collected before the check began',
+        ).toBe(false);
         await game.page.evaluate(
           ([x, y]) => window.__arena.control.placePlayer(x, y),
           [tx - (c.x - 100), ty - (c.y - 500)],
         );
-        await game.page.waitForTimeout(250);
+        // Steps, not milliseconds: the overlap is read once per physics step.
+        await waitSteps(game.page, 5);
         const after = await game.page.evaluate(() => window.__arena.control.playerBodyCenter());
         expect(Math.abs(after.x - tx)).toBeLessThanOrEqual(1);
         expect(Math.abs(after.y - ty)).toBeLessThanOrEqual(1);
