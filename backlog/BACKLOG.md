@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0363 | tech | Daily e2e WebGL job fails: reduceEffects hit-stop tests boot without the forced renderer | in-review | — | auto | P1 | — |
 | AF-0362 | tech | shieldStarHitbox pickup spec fails intermittently | approved | — | auto | P2 | — |
 | AF-0361 | tech | Shared memory for the loop (PARTIALLY COMPLETE: stage 1 of 2, more work needed) | in-progress | — | owner | P2 | #698 |
 | AF-0360 | feature | Gun upgrades slice 7: supply crate as another card trigger | approved | — | owner | P2 | — |
