@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.js';
+import { E2E_QUERY, expect, test } from './fixtures.js';
 
 // AF-0196: touch aim assist. An enemy ~8 deg off the stick direction bends the
 // aim toward it (and the crosshair follows); desktop and testInput aim are
@@ -11,7 +11,7 @@ const DEG8 = (8 * Math.PI) / 180;
 async function bootRun(browser, baseURL) {
   const context = await browser.newContext(MOBILE);
   const page = await context.newPage();
-  await page.goto(`${baseURL}?e2e=1&seed=7`);
+  await page.goto(`${baseURL}${E2E_QUERY}&seed=7`);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForFunction(() => window.__arena?.ready === true, null, { timeout: 30_000 });
