@@ -30,7 +30,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0354 | feature | Gun upgrades slice 1: Skewer card after wave 5 and after each boss | approved | — | owner | P2 | — |
 | AF-0353 | tech | One game clock that stops during a pause (replaces the per-deadline pause shifts) | approved | — | owner | P2 | — |
 | AF-0352 | feel | Walk animation shows no visible steps (walk1 and walk2 put the same leg forward) | approved | — | owner | P2 | — |
-| AF-0351 | bug | Six skins face right when walking left (west frames copy east) | approved | — | auto | P2 | — |
+| AF-0351 | bug | Six skins face right when walking left (west frames copy east) | done | — | auto | P2 | #702 |
 | AF-0350 | bug | Fire stays on after a mouse button is released while the window is unfocused | rejected | 16 | — | — | — |
 | AF-0349 | ux | Blank page until the JS bundle arrives; a 404 on the main JS is blank forever | rejected | 18 | — | — | — |
 | AF-0348 | bug | A thrown exception in a game step stops the loop for good | rejected | 13 | — | — | — |
