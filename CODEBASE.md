@@ -87,7 +87,7 @@ Recent implementation has moved beyond the original Phase 1 notes below:
 | E2E tests | Playwright (Chromium) | `^1.50.0` |
 | Lint/format | Biome (`biome.json`), run by lefthook git hooks | `2.5.0` |
 
-`package.json` scripts: `dev`, `build`, `preview`, `test`, `test:run`, `test:e2e`, `test:e2e:ui`, `format`, `lint`, `check`. CI: `pr-build.yml` (Biome check, `npm audit`, build, unit tests), `deploy.yml` (GitHub Pages on push to `main`), `e2e-daily.yml`. A `Dockerfile` + `docker/nginx.conf` serve the static build.
+Main `package.json` scripts: `dev`, `build`, `preview`, `test`, `test:run`, `test:e2e`, `test:e2e:ui`, `format`, `lint`, `check`, `play`, `play:smoke`, `perf:nogpu` (see `package.json` for the full list). CI: `pr-build.yml` (Biome check, `npm audit`, build, unit tests), `deploy.yml` (manual `workflow_dispatch` GitHub Pages deploy with a version-increment input; it does not run on push), `e2e-daily.yml`. A `Dockerfile` + `docker/nginx.conf` serve the static build.
 
 ---
 
@@ -154,7 +154,7 @@ Phaser after the canvas has been focused by that first click.
 
 | Action | Key |
 |---|---|
-| Move | `W` `A` `S` `D` (or arrow keys) |
+| Move | `W` `A` `S` `D`, `Z` `Q` `S` `D` (AZERTY) or arrow keys |
 | Aim / Fire (hold) | Mouse / left mouse button |
 | Recall boomerang | Click again while one is out |
 | Dash | `Space` (brief invulnerability, cooldown-gated) |
@@ -190,6 +190,8 @@ See `src/input/touchMode.js`, `src/input/touchControls.js`, and
 ---
 
 ## 4. File layout
+
+Main files only; not exhaustive (list `src/` for every module).
 
 ```
 arena-fight/
@@ -236,7 +238,7 @@ arena-fight/
     └── scenes/
         ├── IntroScene.js     # splash; tap/Enter → MainMenuScene
         ├── MainMenuScene.js  # main menu + game-over details, CONTINUE/NEW GAME
-        ├── GameScene.js      # ~5,300 lines: gameplay, bosses, tutorial, demo sandbox, HUD, pause
+        ├── GameScene.js      # very large: gameplay, bosses, tutorial, demo sandbox, HUD, pause
         ├── StoreScene.js     # buy weapons / equipment / skins
         ├── LoadoutScene.js   # 2 weapons + 2 mods + skin
         ├── SettingsScene.js  # background, audio, touch mode, fullscreen, quality, effects
@@ -585,7 +587,7 @@ Mods on the same field stack multiplicatively; the loadout disallows the same mo
 
 ## 8. Config reference (CFG)
 
-`src/config.js` exports a single `CFG` object (~600 lines). It is the truth source; this is a summary of its top-level blocks and key defaults.
+`src/config.js` exports a single `CFG` object (several hundred lines). It is the truth source; this is a summary of its top-level blocks and key defaults.
 
 | Block | Key values |
 |---|---|
@@ -683,7 +685,7 @@ Coins are added to the wallet live during play, and `finalizeRun()` records the 
 - **`magnetRangeMult` is always 1** (no mod changes it since Magnet Boots became Rocket Boots) but is still multiplied into the magnet radius; `CFG.player.fireRateMs` and `CFG.firecaster.preferredRange` are legacy values nothing reads (firecaster AI uses only `minRange`/`maxRange`).
 - **Glass Cannon + Steel Plate** net to `maxHp 3`; deltas are additive so order doesn't matter. Max HP is clamped to ≥ 1.
 - **Menu scenes restart on resize** (only `GameScene` reflows live). Store and Loadout carry their tab/selection and slot cursor through the restart via a one-shot `resumeUi` key (`src/scenes/resizeState.js`); a fresh entry opens at the defaults and confirm prompts are dropped.
-- **`GameScene.js` is ~5,300 lines** and hosts gameplay, bosses, tutorial, demo, HUD and pause; read it with grep + line ranges.
+- **`GameScene.js` is very large** (thousands of lines) and hosts gameplay, bosses, tutorial, demo, HUD and pause; read it with grep + line ranges.
 
 ---
 
