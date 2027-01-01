@@ -11,7 +11,7 @@ const control = (page, name, ...args) =>
 const icons = (page) => page.evaluate(() => window.__arena.hudIcons());
 
 async function start(page, { renderer = 'canvas', quality = 'high', hide = false } = {}) {
-  await page.goto(`${BASE_QUERY}&renderer=${renderer}&quality=${quality}&seed=7`);
+  await page.goto(`${BASE_QUERY}&renderer=${renderer}&quality=${quality}&seed=8`);
   await waitForHook(page);
   if (hide) await control(page, 'hideTexture', 'hud-icons');
   await control(page, 'startRun', { startWave: 1 });
