@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coinChain, comboSfxPlan, milestoneIndex } from '../src/comboFx.js';
+import { coinChain, comboHudAlpha, comboSfxPlan, milestoneIndex } from '../src/comboFx.js';
 import { CFG } from '../src/config.js';
 
 // AF-0234: pure helpers behind the combo sound plan and the coin pitch chain.
@@ -78,5 +78,30 @@ describe('coinChain', () => {
   it('a pickup exactly at the window edge still chains', () => {
     const a = coinChain(idle, 0, C);
     expect(coinChain(a, C.windowMs, C).step).toBe(1);
+  });
+});
+
+describe('comboHudAlpha (AF-0271)', () => {
+  const cfg = { fadeMs: 800, fadeMinAlpha: 0.4 };
+  it('is 1 at x1 whatever the time left', () => {
+    expect(comboHudAlpha(0, 1, cfg)).toBe(1);
+    expect(comboHudAlpha(300, 1, cfg)).toBe(1);
+  });
+  it('is 1 above and at the edge of the window', () => {
+    expect(comboHudAlpha(2500, 5, cfg)).toBe(1);
+    expect(comboHudAlpha(801, 2, cfg)).toBe(1);
+    expect(comboHudAlpha(800, 2, cfg)).toBe(1);
+  });
+  it('falls linearly mid-fade', () => {
+    expect(comboHudAlpha(400, 2, cfg)).toBeCloseTo(0.7, 10);
+    expect(comboHudAlpha(200, 2, cfg)).toBeCloseTo(0.55, 10);
+  });
+  it('reaches the minimum at 0 ms and stays there below', () => {
+    expect(comboHudAlpha(0, 2, cfg)).toBeCloseTo(0.4, 10);
+    expect(comboHudAlpha(-50, 2, cfg)).toBeCloseTo(0.4, 10);
+  });
+  it('the configured minimum is at least 0.35 and the window is 800 ms', () => {
+    expect(CFG.combo.fadeMs).toBe(800);
+    expect(CFG.combo.fadeMinAlpha).toBeGreaterThanOrEqual(0.35);
   });
 });

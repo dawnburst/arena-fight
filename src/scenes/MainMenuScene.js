@@ -28,6 +28,7 @@ import { deathCauseLabel } from '../deathCause.js';
 import { ENEMY_BESTIARY } from '../enemies.js';
 import { touchActive } from '../input/touchMode.js';
 import { addLogo, preloadLogo } from '../logo.js';
+import { addPanelFrame, preloadPanelFrame } from '../panelFrames.js';
 import { Save } from '../save.js';
 import {
   addBadge,
@@ -102,6 +103,7 @@ export default class MainMenuScene extends Phaser.Scene {
       }
     }
     preloadButtonFrames(this);
+    preloadPanelFrame(this);
     preloadLogo(this);
     preloadMusic(this);
     preloadSfx(this);
@@ -269,6 +271,8 @@ export default class MainMenuScene extends Phaser.Scene {
       const y = Math.floor(top);
       const h = Math.ceil(bottom) - y;
       addPlate(this, { x, y, w, h }, COLUMN.alpha, COLUMN.color);
+      // Pixel border on the same rectangle; nothing when the art is missing.
+      addPanelFrame(this, { x, y, w, h });
     }
   }
 
