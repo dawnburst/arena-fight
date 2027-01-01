@@ -29,6 +29,7 @@ Recent implementation has moved beyond the original Phase 1 notes below:
 - Achievements are tiered (`src/achievements.js`): tiered entries declare ascending `tiers` targets + a `progress(ctx)` evaluator (one unlockable id per tier, `<id>-N`), boolean entries declare `check(ctx)` + `points`. Tier metals carry points (Bronze 10 / Silver 25 / Gold 50 / Diamond 100). `evaluateAchievements(ctx, unlockedIds)` returns newly-passing ids; helpers `tierProgress`, `unlockedPoints`, `bestUnlock`, `playerLevel` drive the UI. `AchievementsScene` (reached via the menu **ACHIEVEMENTS** button / `A`) is a category-tabbed grid of badge tiles — full colour when unlocked, grey-tinted while locked — with a tap-to-open detail popup showing a `current/target` progress bar. Badges are PNGs at `public/assets/achievements/<tierId>.png`; `sceneUtils.addBadge`/`applyBadgeState` render them (with a drawn-medallion fallback when a PNG is missing). `MainMenuScene` adds a "Best" showcase (Best Wave / Best Score / Bosses Defeated, rarest badge, achievement level/points) and a grey→colour badge reveal for new unlocks at game over. `Save.achievements` is still an array of ids; the `v3 → v4` migration (`CURRENT_VERSION = 6`) remaps the old flat ids to tiers (recomputed from lifetime stats). `CFG.achievements.pointsPerLevel` tunes the points→level curve.
 - Static generated assets live under `public/assets/...`; Phaser code resolves them through `src/assetPath.js` so builds work at `/arena-fight/` on GitHub Pages. Windows `*:Zone.Identifier` sidecars are ignored.
 - **Button frames (AF-0214):** `public/assets/ui/button.png` and `button-selected.png` (48x48 nine-slices, 16 px slices, light-grey rim on a dark centre) frame the main-menu and pause buttons. `src/buttonFrames.js` composes each button at its size plus 2 px per side onto a cached canvas texture, rim multiplied by the action colour (no `setTint`, so WebGL and Canvas match), with nearest filtering. Both menu and `GameScene` preload them; if a file is missing the buttons are drawn with Graphics as before. `addTouchButton` does not use them.
+- **Panel frame (AF-0253):** `public/assets/ui/panel.png` (48x48 nine-slice, 16 px slices, light-grey rim, fully transparent centre) is drawn as a border on the `MainMenuScene` summary plates (BEST, game-over result, bottom info) by `src/panelFrames.js`, over the unchanged plate rectangle (fill, text and padding untouched). It reuses `sliceRects`/`colorRim` from `buttonFrames.js`, composes one cached NEAREST canvas texture per size (LRU, no `setTint`), and uses a smaller slice when a plate is under 32 px high. If the file is missing the plates are drawn as before. Loadout and Store plates are not framed. `scripts/probe/panel-parity-shot.mjs` takes menu and game-over shots under Canvas and WebGL.
 - **Logo (AF-0250):** `public/assets/ui/logo.png` (720x120 RGBA pixel "ARENA FIGHT") replaces the text title. `src/logo.js` preloads it (`preloadLogo`) and `addLogo` draws it at 360x60 logical with nearest filtering and no tint, so WebGL, Canvas and Low quality match. `MainMenuScene` (menu and game over) puts it at x 58, y 62, 6 px above the game-over plate (top 128); `IntroScene` centres it at (width/2, 94), narrower than the old 66 px text. If the `logo` texture is missing both scenes draw the old text title, with no errors. Tests: `test/logo.test.js`, `e2e/logo.spec.js` (hooks `__arena.logos()`, `control.hideTexture`).
 - **HUD icons (AF-0251):** `public/assets/ui/hud-icons.png` (112x28 RGBA, four 28x28 frames: 0 heart full, 1 heart empty, 2 shield, 3 coin) is a spritesheet loaded by `src/hudIcons.js` (`preloadHudIcons`). Hearts and the shield are white/grey art, so the unchanged `setTint(fillColor / flashColor / CFG.shieldBonus.color)` calls colour them; the Canvas tint cache copies a frame by `cutX/cutY`, so spritesheet frames tint the same on Canvas and WebGL. `GameScene.renderHpPips`/`flashLostPip` pick frames 0/1 via `heartTexture`, the shield timer icon uses frame 2 (`shieldTexture`, drawn 16x16), and the coin icon (frame 3, 22 px, never tinted) sits left of the live coin number, the pair centred by `layoutCoinHud` (`coinGroupLayout`). Without the sheet the generated `hp-heart`/`hp-heart-empty`/`shield-icon` textures and the "¢ N" text are used. Low quality changes nothing. Tests: `test/hudIcons.test.js`, `e2e/hudIcons.spec.js` (hook `__arena.hudIcons()`).
 - The player-held weapon overlay now swaps per equipped weapon. `GameScene.preload()` loads the two equipped held sprites from `public/assets/player/weapons/<weaponId>.png` with texture keys `weapon-held-<weaponId>`; `setBarrelTexture()` falls back to `player-rifle` (`public/assets/player/rifle.png`) if a dedicated texture is missing.
@@ -87,7 +88,7 @@ Recent implementation has moved beyond the original Phase 1 notes below:
 | E2E tests | Playwright (Chromium) | `^1.50.0` |
 | Lint/format | Biome (`biome.json`), run by lefthook git hooks | `2.5.0` |
 
-`package.json` scripts: `dev`, `build`, `preview`, `test`, `test:run`, `test:e2e`, `test:e2e:ui`, `format`, `lint`, `check`. CI: `pr-build.yml` (Biome check, `npm audit`, build, unit tests), `deploy.yml` (GitHub Pages on push to `main`), `e2e-daily.yml`. A `Dockerfile` + `docker/nginx.conf` serve the static build.
+Main `package.json` scripts: `dev`, `build`, `preview`, `test`, `test:run`, `test:e2e`, `test:e2e:ui`, `format`, `lint`, `check`, `play`, `play:smoke`, `perf:nogpu` (see `package.json` for the full list). CI: `pr-build.yml` (Biome check, `npm audit`, build, unit tests), `deploy.yml` (manual `workflow_dispatch` GitHub Pages deploy with a version-increment input; it does not run on push), `e2e-daily.yml`. A `Dockerfile` + `docker/nginx.conf` serve the static build.
 
 ---
 
@@ -154,7 +155,7 @@ Phaser after the canvas has been focused by that first click.
 
 | Action | Key |
 |---|---|
-| Move | `W` `A` `S` `D` (or arrow keys) |
+| Move | `W` `A` `S` `D`, `Z` `Q` `S` `D` (AZERTY) or arrow keys |
 | Aim / Fire (hold) | Mouse / left mouse button |
 | Recall boomerang | Click again while one is out |
 | Dash | `Space` (brief invulnerability, cooldown-gated) |
@@ -193,6 +194,8 @@ See `src/input/touchMode.js`, `src/input/touchControls.js`, and
 
 ## 4. File layout
 
+Main files only; not exhaustive (list `src/` for every module).
+
 ```
 arena-fight/
 ├── package.json / package-lock.json
@@ -229,6 +232,7 @@ arena-fight/
     ├── testHooks.js          # window.__arena (only with ?e2e=1)
     ├── canvasTint.js         # tint support for the Canvas renderer (cached pre-tinted frames)
     ├── buttonFrames.js       # pixel-art frames for the menu and pause buttons (cached textures)
+    ├── panelFrames.js        # pixel-art border for the main menu summary plates (AF-0253)
     ├── rendererChoice.js     # Canvas without a real GPU, else Phaser.AUTO
     ├── quality.js            # low-quality mode: Auto/High/Low, ?quality=, slow-frame detection
     ├── input/
@@ -238,7 +242,7 @@ arena-fight/
     └── scenes/
         ├── IntroScene.js     # splash; tap/Enter → MainMenuScene
         ├── MainMenuScene.js  # main menu + game-over details, CONTINUE/NEW GAME
-        ├── GameScene.js      # ~5,300 lines: gameplay, bosses, tutorial, demo sandbox, HUD, pause
+        ├── GameScene.js      # very large: gameplay, bosses, tutorial, demo sandbox, HUD, pause
         ├── StoreScene.js     # buy weapons / equipment / skins
         ├── LoadoutScene.js   # 2 weapons + 2 mods + skin
         ├── SettingsScene.js  # background, audio, touch mode, fullscreen, quality, effects
@@ -587,7 +591,7 @@ Mods on the same field stack multiplicatively; the loadout disallows the same mo
 
 ## 8. Config reference (CFG)
 
-`src/config.js` exports a single `CFG` object (~600 lines). It is the truth source; this is a summary of its top-level blocks and key defaults.
+`src/config.js` exports a single `CFG` object (several hundred lines). It is the truth source; this is a summary of its top-level blocks and key defaults.
 
 | Block | Key values |
 |---|---|
@@ -685,7 +689,7 @@ Coins are added to the wallet live during play, and `finalizeRun()` records the 
 - **`magnetRangeMult` is always 1** (no mod changes it since Magnet Boots became Rocket Boots) but is still multiplied into the magnet radius; `CFG.player.fireRateMs` and `CFG.firecaster.preferredRange` are legacy values nothing reads (firecaster AI uses only `minRange`/`maxRange`).
 - **Glass Cannon + Steel Plate** net to `maxHp 3`; deltas are additive so order doesn't matter. Max HP is clamped to ≥ 1.
 - **Menu scenes restart on resize** (only `GameScene` reflows live). Store and Loadout carry their tab/selection and slot cursor through the restart via a one-shot `resumeUi` key (`src/scenes/resizeState.js`); a fresh entry opens at the defaults and confirm prompts are dropped.
-- **`GameScene.js` is ~5,300 lines** and hosts gameplay, bosses, tutorial, demo, HUD and pause; read it with grep + line ranges.
+- **`GameScene.js` is very large** (thousands of lines) and hosts gameplay, bosses, tutorial, demo, HUD and pause; read it with grep + line ranges.
 
 ---
 
