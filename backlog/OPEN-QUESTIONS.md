@@ -32,6 +32,9 @@ sets `asked` and records answers.
 | OQ-011 | 2026-12-19 | AF-0165 | Should coin mods also raise the boss coin? | parked | — |
 | OQ-012 | 2026-12-04 | AF-0024 | Are poison puddles fair at waves 50 and up? | parked | Needs a measurement first |
 | OQ-013 | 2026-12-15 | AF-0099 | Scale the desktop game to the window size? | parked | — |
+| OQ-014 | 2027-01-01 | AF-0369 | Explosive barrels defaults: they hurt enemies only (never the player), bosses take limited damage, count and blast from the demo. Keep or change? | waiting | Ask with the needs-owner PR and its test copy |
+| OQ-015 | 2027-01-01 | AF-0370 | Super power defaults: about 25 kills to fill, bar empties at the end of the run, limited damage to bosses. Keep or change? | waiting | Ask with the needs-owner PR and its test copy |
+| OQ-016 | 2027-01-01 | AF-0371 | Practice room: its look and place in the Store; weapons only, or mods too? | waiting | Ask with the needs-owner PR and its test copy |
 
 ## Answered
 
