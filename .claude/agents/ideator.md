@@ -13,6 +13,8 @@ gaps, balance issues, performance problems, and tech debt that blocks them.
 
 - `docs/autodev/VISION.md`: pillars, always-reject list, rubric. Argue in its terms.
 - `backlog/BACKLOG.md`: every existing item in **every** status, rejected included.
+- `backlog/DECISIONS.md`: what the owner already decided. Drop a candidate that
+  a decision settles.
 - The harness report: `play-reports/<ts>/summary.md`, `report.json`, `shots/`.
 - **Images to look at** (open them with Read; the numbers can't see art):
   the sprite sheet `…/crawl/shots/sprites.png` (every skin walking in 8

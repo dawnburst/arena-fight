@@ -29,12 +29,17 @@ below in order and ends by scheduling the next wake.
   <noreply@anthropic.com>` then the sign-off line.
 - Owner-gated areas (save schema/migrations in `src/save.js`, `package.json`
   dependencies, lockfile) → `needs-owner`; you never ship them.
+- **Owner decisions are binding**: `backlog/DECISIONS.md` holds them verbatim
+  and `backlog/OPEN-QUESTIONS.md` holds what is still unanswered; each file's
+  header has its rules. Search both by topic, with synonyms, before you ask the
+  owner anything. Commit a new decision row with the item's next backlog change.
 - Notify with the `PushNotification` tool (load it via ToolSearch) on: merge,
   owner review requested, pause, needs-owner items created.
 
 ## 1. Orient
 
 Read `backlog/STATE.md`. Then `git fetch` and `git switch main && git pull --ff-only`.
+Read `backlog/DECISIONS.md` and the Open table of `backlog/OPEN-QUESTIONS.md`.
 If `backlog/PAUSE` exists: notify "Autodev paused by owner", stop the loop
 (`ScheduleWakeup` with `stop: true`), end the turn.
 Done when you know `current`, `openOwnerPRs`, `lastIdeation`, `lastHealth`.
@@ -107,14 +112,16 @@ owner-PR sync); it only bypasses the "when due" rule above. Gate first.
 2. Dispatch **ideator** with the report paths (including the sprite sheet
    and the `…/shots` screenshots, which it must look at) and `STATE.md` `flakyTests`
    (each is bug evidence: a spec that failed once then passed 3/3). Keep its
-   candidates. Once a flaky spec has a recorded item, drop it from `flakyTests`.
+   candidates, minus any that a row in `DECISIONS.md` already settles; cite the
+   OD number in the digest. Once a flaky spec has a recorded item, drop it from `flakyTests`.
 3. For each `bug` candidate: write a failing test or confirm the seeded repro
    on a scratch branch; unreproducible → rejected ("could not reproduce: …").
 4. Dispatch **adversary** with all surviving candidates (one call).
 5. Dispatch **judge** once per candidate with: the candidate text, its
    evidence, the adversary's case for it. Leave out the ideator's reasoning.
 6. Record everything: `items/AF-NNNN.md` per candidate (all verdicts),
-   index rows in `BACKLOG.md`, `nextId`, `lastIdeation` in `STATE.md`.
+   index rows in `BACKLOG.md`, `nextId`, `lastIdeation` in `STATE.md`, and one
+   `OPEN-QUESTIONS.md` row per `needs-owner` verdict.
    Branch `chore/backlog-<yyyy>-w<ww>`, commit
    `chore(backlog): add week <ww> triage results`, PR, wait for green, merge.
    Notify if any `needs-owner`.

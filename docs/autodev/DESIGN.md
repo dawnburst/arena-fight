@@ -598,6 +598,11 @@ written under `~/.claude`.
   | AF-0007 | bug | Boss bullets invisible on hell floor | done | 21 | auto | P1 | #142 |
   ```
 - `backlog/items/AF-NNNN.md` — full item (template: Appendix A).
+- `backlog/DECISIONS.md` — owner decisions, verbatim and append-only (`OD-NNN`).
+  Binding for triage and implementation. Added 2027-01-01 (AF-0361).
+- `backlog/OPEN-QUESTIONS.md` — questions for the owner (`OQ-NNN`), each asked
+  once. Item Histories and digests cite these IDs instead of repeating the
+  question.
 - IDs: `AF-` + zero-padded sequence; next ID stored in `STATE.md`.
 
 ### 7.2 Item types
