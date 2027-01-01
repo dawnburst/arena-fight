@@ -60,6 +60,15 @@ import { DECOY_TYPE, MISSILE_TYPE } from '../deathCause.js';
 import { BOSS_SPRITES, ENEMY_SPRITES, RUNE_PROWLER_SPRITES } from '../enemies.js';
 import { ENEMY_BODY_CENTER, enemyBodyOffsetX } from '../enemyBodyCenter.js';
 import { cameraFlash, cameraShake, reducedEffects, slowMoAllowed } from '../fx.js';
+import {
+  applyHeal,
+  endHealWave,
+  healMissed,
+  healStep,
+  healTaken,
+  heartPoints,
+  rollWaveHeart,
+} from '../healPickup.js';
 import { acquire, isHeavyKill, liveCount, ringFrame, sparkAngles, sparkCount } from '../hitFx.js';
 import { createHitStop, requestHitStop } from '../hitStop.js';
 import {
@@ -412,6 +421,12 @@ export default class GameScene extends Phaser.Scene {
     this.giftDespawnEvent = null;
     this.giftWarnEvent = null;
     this.giftPickupOverlap = null;
+    this.healPickup = null; // AF-0239 rare heart
+    this.healDespawnEvent = null;
+    this.healWarnEvent = null;
+    this.healPickupOverlap = null;
+    this.healPlan = null; // this wave's heart plan (src/healPickup.js)
+    this.healStats = { spawned: 0, picked: 0 };
 
     this.cheatPromptActive = false;
     this.cheatBuffer = '';
@@ -1077,30 +1092,8 @@ export default class GameScene extends Phaser.Scene {
   // outline matches the filled shape exactly. Drawn white so renderHpPips can tint.
   createHeartTextures() {
     if (this.textures.exists('hp-heart')) return;
-    // Sample a parametric heart curve into a closed polygon.
-    const steps = 48;
-    const raw = [];
-    for (let i = 0; i <= steps; i++) {
-      const t = (i / steps) * Math.PI * 2;
-      raw.push({
-        x: 16 * Math.sin(t) ** 3,
-        y: -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)),
-      });
-    }
-    // Normalize into a padded, centered 28x28 box.
     const size = 28;
-    const pad = 3;
-    const xs = raw.map((p) => p.x);
-    const ys = raw.map((p) => p.y);
-    const minX = Math.min(...xs);
-    const minY = Math.min(...ys);
-    const scale = (size - pad * 2) / Math.max(Math.max(...xs) - minX, Math.max(...ys) - minY);
-    const offX = (size - (Math.max(...xs) - minX) * scale) / 2;
-    const offY = (size - (Math.max(...ys) - minY) * scale) / 2;
-    const points = raw.map((p) => ({
-      x: offX + (p.x - minX) * scale,
-      y: offY + (p.y - minY) * scale,
-    }));
+    const points = heartPoints(size, 3);
 
     const g = this.add.graphics();
     g.fillStyle(0xffffff, 1);
@@ -1674,6 +1667,7 @@ export default class GameScene extends Phaser.Scene {
     this.maybeDecayCombo(time);
     this.updateShield(time);
     this.updateTempMod(time);
+    this.updateHeal(time);
     this.maybeStartNextWave();
     if (this.tutorial) this.updateTutorial();
     this.updateHUD(time);
@@ -4257,6 +4251,7 @@ export default class GameScene extends Phaser.Scene {
     this.wave += 1;
     const n = this.wave;
     this.recordTestEvent('waveStart', { wave: n, boss: this.isBossWave(n) });
+    this.startHealWave();
     // Enemy speed scales with the wave but stops growing past speedCapWave.
     const speedWave = Math.min(n, CFG.waves.speedCapWave);
     this.enemySpeedThisWave = CFG.enemy.speed + CFG.waves.enemySpeedGrowth * (speedWave - 1);
@@ -4413,6 +4408,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.nextWaveScheduled) return;
 
     this.recordTestEvent('waveClear', { wave: this.wave });
+    endHealWave(this.healPlan);
     this.payWaveClearBonus();
     // Boss waves get their own defeat fanfare, so skip the generic clear jingle.
     if (this.wave > 0 && !this.isBossWave(this.wave)) playSfx(this, 'waveClear');
@@ -5538,6 +5534,7 @@ export default class GameScene extends Phaser.Scene {
     this.physics.pause();
     if (this.shieldPickup) this.despawnShieldBonus();
     if (this.giftPickup) this.despawnGift();
+    this.despawnHeal();
     if (this.shieldActive) this.endShield();
     const { saved, summary, newAchievements: finalNew } = this.finalizeRun();
     // Flushed badges first (unlock order), then the final ones, de-duplicated.
@@ -5797,6 +5794,9 @@ export default class GameScene extends Phaser.Scene {
     this.freezeStartedAt = null;
     if (this.shieldActive) this.shieldEndsAt += d;
     if (this.tempMod) this.tempModEndsAt += d;
+    // AF-0239: the heart's 20-25 s appear delay is a time.now deadline too; it must
+    // not drain while paused (updateHeal does not run then).
+    if (this.healPlan?.dueAt != null) this.healPlan.dueAt += d;
     // Only maybeDecayCombo reads lastKillAt, so the combo window freezes too (AF-0080).
     this.lastKillAt += d;
     // AF-0345: the game-over "Time" is active play, so the frozen span (pause menu,
@@ -6421,6 +6421,147 @@ export default class GameScene extends Phaser.Scene {
     }
   }
 
+  // ── Rare healing heart (AF-0239, owner rules OD-033) ─────────────────────
+  // Each wave rolls once (seeded, fixed order: has-heart, then the 20-25 s delay)
+  // whether it has a heart. The heart appears when the delay ends, only below max
+  // HP and with more than CFG.heal.maxEnemiesNoHeart enemies left (alive plus still
+  // to spawn); otherwise a new delay is rolled. At most one is taken per wave; a
+  // missed one may come again after a new delay. Rules: src/healPickup.js.
+  // It reuses the pickup placement (touch-safe), lives CFG.heal.lifetimeMs and
+  // blinks at the end. Drawn as a polygon, so it needs no texture or tint and reads
+  // the same on Canvas and WebGL. Only the halo ring is decoration (shed on Low
+  // quality) and it draws no random numbers.
+  startHealWave() {
+    endHealWave(this.healPlan);
+    this.healPlan =
+      this.demo || this.tutorial || this.gameOver
+        ? null
+        : rollWaveHeart(CFG.heal, Phaser.Math.Between, this.time.now);
+  }
+
+  enemiesLeftInWave() {
+    return this.pendingSpawns + this.enemies.countActive(true);
+  }
+
+  updateHeal(time) {
+    if (!this.healPlan || this.healPickup) return;
+    const ctx = {
+      hp: this.player.hp,
+      maxHp: this.runtime.maxHp,
+      active: false,
+      demo: this.demo,
+      tutorial: this.tutorial,
+      gameOver: this.gameOver,
+      enemiesLeft: this.enemiesLeftInWave(),
+    };
+    if (healStep(this.healPlan, time, ctx, CFG.heal, Phaser.Math.Between)) this.spawnHeal();
+  }
+
+  healState() {
+    const plan = this.healPlan;
+    return {
+      ...(this.healStats || {}),
+      out: !!this.healPickup,
+      plan: plan
+        ? {
+            enabled: plan.enabled,
+            taken: plan.taken,
+            ended: plan.ended,
+            dueInMs: plan.dueAt === null ? null : Math.round(plan.dueAt - this.time.now),
+          }
+        : null,
+    };
+  }
+
+  spawnHeal() {
+    if (this.gameOver || this.healPickup) return;
+    const cfg = CFG.heal;
+    const { x, y } = this.rollPickupSpot(cfg.edgePadding, cfg.radius);
+    const size = cfg.radius * 2;
+    // Phaser draws polygon points from the shape's own top-left (origin 0.5 of
+    // its bounds), so the outline must start at 0,0 to sit on the pickup circle.
+    const outline = heartPoints(size, 0);
+    const minX = Math.min(...outline.map((p) => p.x));
+    const minY = Math.min(...outline.map((p) => p.y));
+    const points = outline.map((p) => ({ x: p.x - minX, y: p.y - minY }));
+    const heart = this.add.polygon(x, y, points, cfg.color);
+    heart.setStrokeStyle(2, cfg.strokeColor, 0.95);
+    this.physics.add.existing(heart);
+    heart.body.setCircle(cfg.radius);
+    heart.body.setImmovable(true);
+    const parts = [heart];
+    if (!isLowQuality()) {
+      const halo = this.add.circle(x, y, cfg.radius + 5);
+      halo.setStrokeStyle(2, cfg.haloColor, 0.45);
+      parts.push(halo);
+      heart.halo = halo;
+    }
+    heart.pulseTween = this.tweens.add({
+      targets: parts,
+      scale: { from: 0.9, to: 1.1 },
+      duration: 500,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.inOut',
+    });
+    heart.plan = this.healPlan; // the heart belongs to the wave it spawned in
+    this.healPickup = heart;
+    this.healStats.spawned += 1;
+    this.recordTestEvent('healSpawn', { x: Math.round(x), y: Math.round(y) });
+    this.healPickupOverlap = this.physics.add.overlap(
+      this.player.sprite,
+      heart,
+      this.pickupHeal,
+      null,
+      this,
+    );
+    this.healWarnEvent = this.time.delayedCall(cfg.lifetimeMs - cfg.warnLastMs, () => {
+      if (!this.healPickup) return;
+      heart.blinkTween = this.tweens.add({
+        targets: parts,
+        alpha: { from: 1, to: 0.2 },
+        duration: 150,
+        yoyo: true,
+        repeat: -1,
+      });
+    });
+    this.healDespawnEvent = this.time.delayedCall(cfg.lifetimeMs, () => {
+      this.despawnHeal();
+      healMissed(heart.plan, this.time.now, CFG.heal, Phaser.Math.Between);
+    });
+  }
+
+  pickupHeal(_playerSprite, pickup) {
+    if (!this.healPickup || pickup !== this.healPickup) return;
+    // At max HP (e.g. a gift's Steel Plate ran out) the heart stays for later.
+    const { hp, healed } = applyHeal(this.player.hp, this.runtime.maxHp, CFG.heal.amount);
+    if (healed <= 0) return;
+    const plan = pickup.plan;
+    this.despawnHeal();
+    healTaken(plan);
+    this.player.hp = hp;
+    this.healStats.picked += 1;
+    playSfx(this, 'modGrant');
+    this.recordTestEvent('pickup', { kind: 'heal', hp });
+    this.showFloatingText(this.player.sprite.x, this.player.sprite.y - 30, '+1 HP', '#ff5c7a');
+  }
+
+  despawnHeal() {
+    const heart = this.healPickup;
+    this.healDespawnEvent?.remove(false);
+    this.healDespawnEvent = null;
+    this.healWarnEvent?.remove(false);
+    this.healWarnEvent = null;
+    this.healPickupOverlap?.destroy();
+    this.healPickupOverlap = null;
+    if (!heart) return;
+    heart.pulseTween?.stop();
+    heart.blinkTween?.stop();
+    heart.halo?.destroy();
+    heart.destroy();
+    this.healPickup = null;
+  }
+
   // Grant a random mod the player is NOT already using (loadout or active gift).
   grantRandomMod() {
     const used = new Set((Save.get().loadout?.mods || []).filter(Boolean));
@@ -6795,6 +6936,9 @@ export default class GameScene extends Phaser.Scene {
     if (this.giftPickup?.active) {
       pickups.push({ kind: 'gift', x: r(this.giftPickup.x), y: r(this.giftPickup.y) });
     }
+    if (this.healPickup?.active) {
+      pickups.push({ kind: 'heal', x: r(this.healPickup.x), y: r(this.healPickup.y) });
+    }
     if (this.shieldPickup?.active) {
       pickups.push({ kind: 'shield', x: r(this.shieldPickup.x), y: r(this.shieldPickup.y) });
     }
@@ -6924,6 +7068,7 @@ export default class GameScene extends Phaser.Scene {
         configFrames: CFG.hitStop.frames,
         reduced: reducedEffects(),
       },
+      heal: this.healState(),
       comboFx: {
         scale: this.hudCombo?.scaleX ?? 1,
         alpha: this.hudCombo?.alpha ?? 1,

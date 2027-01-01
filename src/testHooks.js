@@ -310,6 +310,31 @@ function makeControl(game) {
       gs.enemyProjectiles.clear(true, true);
       return true;
     },
+    // AF-0239: put the rare heart on the field now (the real spawn path, so the
+    // placement and timers are the real ones) instead of waiting 90-150 s.
+    spawnHeal() {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.spawnHeal();
+      return !!gs.healPickup;
+    },
+    // AF-0239: stage the wave's heart plan. `enabled` false = the wave rolled "no";
+    // `delayMs` makes the heart due that long from now. `pending` sets the enemies
+    // still to spawn (with holdSpawns, so the count is exact).
+    setHealPlan({ enabled = true, delayMs = 500, pending } = {}) {
+      const gs = activeGameScene(game);
+      if (!gs?.healPlan) return false;
+      gs.healPlan.enabled = enabled;
+      gs.healPlan.dueAt = enabled ? gs.time.now + delayMs : null;
+      if (pending !== undefined) gs.pendingSpawns = pending;
+      return true;
+    },
+    setPendingSpawns(n) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.pendingSpawns = n;
+      return true;
+    },
     setPlayerHp(hp) {
       const gs = activeGameScene(game);
       if (!gs) return false;
