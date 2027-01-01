@@ -10,7 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
-| AF-0361 | tech | Shared memory for the loop (PARTIALLY COMPLETE: stage 1 of 2, more work needed) | in-progress | — | owner | P2 | — |
+| AF-0361 | tech | Shared memory for the loop (PARTIALLY COMPLETE: stage 1 of 2, more work needed) | in-progress | — | owner | P2 | #698 |
 | AF-0360 | feature | Gun upgrades slice 7: supply crate as another card trigger | approved | — | owner | P2 | — |
 | AF-0359 | feature | Gun upgrades slice 6: barrel marker on the held weapon | approved | — | owner | P2 | — |
 | AF-0358 | feature | Gun upgrades slice 5: Cinder | approved | — | owner | P2 | — |
