@@ -348,6 +348,7 @@ export const Save = {
       return {
         ...s,
         loadout: {
+          ...(isPlainObject(s.loadout) ? s.loadout : {}),
           weapon: primary,
           weapons: [primary, secondary],
           mods: [...mods],

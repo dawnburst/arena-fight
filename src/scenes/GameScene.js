@@ -42,8 +42,9 @@ import {
   showButtonFrame,
 } from '../buttonFrames.js';
 import { buildRuntimeStats, getWeapon, MODS, WEAPONS } from '../catalog.js';
-import { coinChain, comboSfxPlan } from '../comboFx.js';
+import { coinChain, comboHudAlpha, comboSfxPlan } from '../comboFx.js';
 import { CFG } from '../config.js';
+import { DECOY_TYPE, MISSILE_TYPE } from '../deathCause.js';
 import { BOSS_SPRITES, ENEMY_SPRITES, RUNE_PROWLER_SPRITES } from '../enemies.js';
 import { ENEMY_BODY_CENTER, enemyBodyOffsetX } from '../enemyBodyCenter.js';
 import { cameraFlash, cameraShake, reducedEffects, slowMoAllowed } from '../fx.js';
@@ -993,6 +994,9 @@ export default class GameScene extends Phaser.Scene {
   createEnemyAnimations() {
     for (const [id, sprite] of Object.entries(ENEMY_SPRITES)) {
       if (isBossSpriteId(id)) continue; // boss idle_s is a static frame, loaded late
+      // AF-0321: a sheet that failed to download has no texture; an animation made
+      // from it would be frameless and make play() throw.
+      if (!this.textures.exists(sprite.key)) continue;
       if (!this.anims.exists(sprite.key)) {
         this.anims.create({
           key: sprite.key,
@@ -1556,6 +1560,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.gameOver) return;
     if (this.cheatPromptActive) return;
 
+    this.touch?.setDashCooling(time < this.player.dashReadyAt);
     this.touch?.update();
 
     if (
@@ -2187,7 +2192,8 @@ export default class GameScene extends Phaser.Scene {
     enemy.setScale(scale);
     enemy.setDepth(4);
     if (tint) enemy.setTint(tint);
-    enemy.play(spriteDef.key);
+    // AF-0321: with a missing sheet the sprite keeps Phaser's placeholder texture.
+    if (this.anims.get(spriteDef.key)?.frames.length > 0) enemy.play(spriteDef.key);
     return enemy;
   }
 
@@ -2377,7 +2383,7 @@ export default class GameScene extends Phaser.Scene {
 
   // Cross-fades the dark "hell arena" overlay in over the player's selected
   // background when a boss wave begins. The base background (this.bgImage) stays
-  // underneath, so reverting is just fading this overlay back out. Idempotent and
+  // underneath (hidden once the overlay is opaque, AF-0291), so reverting is just fading this overlay back out. Idempotent and
   // re-entrant: entering while already active simply keeps the overlay shown.
   enterBossBackground() {
     this.bossBackgroundActive = true;
@@ -2391,13 +2397,26 @@ export default class GameScene extends Phaser.Scene {
     this.tweens.killTweensOf(this.bossBgImage);
     if (isLowQuality()) {
       this.bossBgImage.setAlpha(1); // no full-screen cross-fade
+      this.bgImage?.setVisible(false); // fully covered: skip the wasted draw (AF-0291)
       return;
     }
+    if (this.bossBgImage.alpha >= 1) {
+      this.bgImage?.setVisible(false);
+      return;
+    }
+    // The base stays drawn until the overlay is opaque, never before.
+    this.bgImage?.setVisible(true);
+    const overlay = this.bossBgImage;
     this.tweens.add({
-      targets: this.bossBgImage,
+      targets: overlay,
       alpha: 1,
       duration: CFG.boss.transitionMs,
       ease: 'Sine.easeInOut',
+      onComplete: () => {
+        if (this.bossBgImage === overlay && this.bossBackgroundActive) {
+          this.bgImage?.setVisible(false);
+        }
+      },
     });
   }
 
@@ -2420,6 +2439,8 @@ export default class GameScene extends Phaser.Scene {
   exitBossBackground(immediate = false) {
     this.bossBackgroundActive = false;
     this.hidePlayerRim();
+    // Show the base before the overlay fades or goes, so no frame shows neither.
+    this.bgImage?.setVisible(true);
     if (!this.bossBgImage) return;
     this.tweens.killTweensOf(this.bossBgImage);
     if (immediate || isLowQuality()) {
@@ -3247,7 +3268,7 @@ export default class GameScene extends Phaser.Scene {
     const sourceRadius = p.radius / RUNE_PROWLER_SCALE;
     decoy.body.setCircle(sourceRadius);
     decoy.body.setOffset(128 - sourceRadius, 128 - sourceRadius);
-    decoy.type = 'decoy';
+    decoy.type = DECOY_TYPE;
     decoy.hp = 1;
     decoy.maxHp = 1;
     decoy.speed = 70;
@@ -3314,7 +3335,7 @@ export default class GameScene extends Phaser.Scene {
     this.enemies.add(missile);
     missile.body.setCircle(p.radius);
     missile.body.setOffset(missile.width / 2 - p.radius, missile.height / 2 - p.radius);
-    missile.type = 'missile';
+    missile.type = MISSILE_TYPE;
     missile.hp = 1;
     missile.maxHp = 1;
     missile.angle2 = angle;
@@ -4331,6 +4352,7 @@ export default class GameScene extends Phaser.Scene {
       this.runStats.longestCombo = this.comboMultiplier;
     }
     this.lastKillAt = this.time.now;
+    this.hudCombo?.setAlpha(1);
     this.score += CFG.combo.scorePerKillBase * this.comboMultiplier;
     this.dropCoinsForKill(x, y);
   }
@@ -5307,6 +5329,18 @@ export default class GameScene extends Phaser.Scene {
       this.flashComboBreak();
     }
     this.comboMultiplier = 1;
+    this.hudCombo?.setAlpha(1);
+  }
+
+  // Time left before the combo resets. Measured from the freeze start while
+  // frozen (pause), so it is exact there; hit-stop and slow-mo stop the clock.
+  comboMsLeft() {
+    return Math.max(
+      0,
+      Math.round(
+        this.runtime.comboResetMs - ((this.freezeStartedAt ?? this.time.now) - this.lastKillAt),
+      ),
+    );
   }
 
   // ── Reduce effects and hit-stop (AF-0237) ───────────────────────────────
@@ -5407,6 +5441,9 @@ export default class GameScene extends Phaser.Scene {
       this.tweens.resumeAll();
       this.endFreeze();
       this.setPauseMenuVisible(false);
+      // AF-0280: the tracks kept playing while the music timers were frozen;
+      // restart a track that ended and reschedule from the real position.
+      syncMusic(this);
       // AF-0170: a Space that activated RESUME (or was held through a P/Esc
       // resume) is still a pending dash edge; consume it so it is not a dash.
       Phaser.Input.Keyboard.JustDown(this.keys.dash);
@@ -5741,15 +5778,17 @@ export default class GameScene extends Phaser.Scene {
     this.refreshPauseMenu();
   }
 
+  // A quit has no summary: explicit data, because a bare scene.start keeps the
+  // menu's previous game-over data (AF-0277).
   exitToMainMenu() {
-    this.leaveRun('MainMenuScene');
+    this.leaveRun('MainMenuScene', { gameOver: false });
   }
 
   // Shared, once-only exit for RESTART RUN and QUIT TO MENU (pause buttons can
   // fire twice in a frame via pointer + keyboard). Records the run like death
   // does (stats + achievements); the coins are already in the wallet. A
   // tutorial or demo is not a real run and writes nothing.
-  leaveRun(nextSceneKey) {
+  leaveRun(nextSceneKey, data) {
     if (this.leaving || this.gameOver) return;
     this.leaving = true;
     this.cancelSlowMo();
@@ -5761,7 +5800,9 @@ export default class GameScene extends Phaser.Scene {
     this.time.paused = false;
     this.tweens.resumeAll();
     if (!this.tutorial && !this.demo) this.finalizeRun();
-    this.scene.start(nextSceneKey);
+    // No data at all (RESTART RUN) stays a bare start, which keeps the start wave.
+    if (data === undefined) this.scene.start(nextSceneKey);
+    else this.scene.start(nextSceneKey, data);
   }
 
   scheduleNextShieldBonus() {
@@ -6466,16 +6507,25 @@ export default class GameScene extends Phaser.Scene {
       hasTouchControls: !!this.touch,
       touchAim: this.touch ? this.touch.getAim() : null,
       touchFiring: this.touch ? this.touch.isFiring() : false,
+      touchDash: this.touch
+        ? {
+            cooling: this.touch.dashCooling,
+            x: Math.round(this.touch.dashBtn.x),
+            y: Math.round(this.touch.dashBtn.y),
+            w: this.scale.width,
+            h: this.scale.height,
+          }
+        : null,
       touchStickRadius: this.touch ? Math.round(this.touch.stickRadius * 10) / 10 : 0,
       bossWave: this.isBossWave(this.wave),
+      // AF-0291: read-only view of the base and boss-overlay backgrounds.
+      background: {
+        baseVisible: !!this.bgImage?.visible,
+        overlayAlpha: this.bossBgImage ? this.bossBgImage.alpha : null,
+      },
       combo: this.comboMultiplier,
       // Measured at the freeze start while frozen, so it is exact during a pause.
-      comboMsLeft: Math.max(
-        0,
-        Math.round(
-          this.runtime.comboResetMs - ((this.freezeStartedAt ?? this.time.now) - this.lastKillAt),
-        ),
-      ),
+      comboMsLeft: this.comboMsLeft(),
       bossHits: this.bossHitStats,
       coinsThisRun: this.coinsThisRun,
       arena: { w: this.arenaW, h: this.arenaH },
@@ -6542,6 +6592,7 @@ export default class GameScene extends Phaser.Scene {
       },
       comboFx: {
         scale: this.hudCombo?.scaleX ?? 1,
+        alpha: this.hudCombo?.alpha ?? 1,
         color: this.hudCombo?.style?.color ?? null,
         pops: this.comboPops || 0,
         breaks: this.comboBreaks || 0,
@@ -6666,6 +6717,9 @@ export default class GameScene extends Phaser.Scene {
     this.hudScore.setText(`Score: ${this.score}`);
     this.hudWave.setText(`Wave: ${this.wave}`);
     this.hudCombo.setText(`Combo: x${this.comboMultiplier}`);
+    // Fade (AF-0271). Only alpha: the milestone pop tween drives scale and the break
+    // flash drives colour, so the three never touch the same property.
+    this.hudCombo.setAlpha(comboHudAlpha(this.comboMsLeft(), this.comboMultiplier, CFG.combo));
     this.hudCoins.setText(this.hudCoinIcon ? `${this.coinsThisRun}` : `¢ ${this.coinsThisRun}`);
     this.layoutCoinHud();
     this.updateWaveProgress();

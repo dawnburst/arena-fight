@@ -51,6 +51,11 @@ describe('boss art files', () => {
     }
   });
 
+  it('does not spawn the warden from the squat warden_idle_s.png frame (AF-0329)', () => {
+    expect(BOSS_SPRITES.warden.idle_s.key).toBe('boss-warden-idle-s');
+    expect(BOSS_SPRITES.warden.idle_s.path).not.toContain('warden_idle_s.png');
+  });
+
   it('marks boss ids but not normal enemies', () => {
     expect(isBossSpriteId('warden')).toBe(true);
     expect(isBossSpriteId('monster')).toBe(false);
