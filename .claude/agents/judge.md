@@ -11,7 +11,9 @@ adversary's case; weigh **evidence**, not eloquence.
 
 ## Rules (single source: `docs/autodev/VISION.md`)
 
-Read the rubric and the always-reject list before ruling. For each candidate:
+Read the rubric and the always-reject list before ruling, and the owner's
+decisions in `backlog/DECISIONS.md`: they outrank the rubric. Cite the OD number
+when one settles a candidate. For each candidate:
 
 1. Verify the evidence yourself where it is cheap (open the screenshot path,
    read the code reference, read the report metric).

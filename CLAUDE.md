@@ -110,6 +110,7 @@ When working on the loop, the backlog, or an `AF-NNNN` item, read
 (what the game should become; the judging rubric).
 
 - Backlog: `backlog/BACKLOG.md` (all items, rejected included) + `backlog/items/`.
+- Owner decisions: `backlog/DECISIONS.md`; unanswered questions: `backlog/OPEN-QUESTIONS.md`. Check both before asking the owner.
 - Loop procedure: `.claude/skills/autodev-cycle/SKILL.md`; sub-agents in `.claude/agents/`.
 - Kill switch: create `backlog/PAUSE`.
 - Owner-gated: save schema/migrations and dependencies never ship without the owner.
