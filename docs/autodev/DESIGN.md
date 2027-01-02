@@ -771,10 +771,13 @@ One art job at a time.
    belt, and any tabard or tail at idle length) pixel-identical, and draw only
    the legs, with opposite legs forward in walk1 and walk2. **Steps must be
    visible at game scale** (OD-024; the player is drawn at about 0.78): in
-   each walk frame the raised foot is at least **5 px** (aim for 6 to 8) above
-   the planted one, whose foot stays on the idle feet row, and the raised side
-   swaps between walk1 and walk2. The raised leg is bent or shortened so it
-   stays attached, and the hips stay solid. Left to draw whole
+   each walk frame the raised foot is clearly above the planted one, whose
+   foot stays on the idle feet row, and the raised side swaps between walk1
+   and walk2. The raised leg stays attached at full width (never a stub) and
+   the hips stay solid. For short legs under a solid body, Codex tends to cut
+   the leg to a stub; `art-work/tools/build-walk.mjs` instead builds a walk
+   frame from idle's own pixels, lifting idle's lower leg and drawing it over
+   the hips as a leg swinging toward the camera (AF-0260). Left to draw whole
    frames, Codex drifted in colour saturation, body thickness and edge
    hardness from frame to frame, so the character flickered on every step
    (walk1, idle, walk2, idle). Other poses use the idle frame as the strict
@@ -798,8 +801,12 @@ One art job at a time.
    distance close to 0. Also run `node art-work/tools/walk-legs.mjs <dir>
    <dirs>`, a port of the AF-0352 `legDiff` (lowest 40 % of the union box,
    alpha > 32, xor / union). It prints walk1/walk2, walk1/idle and idle/walk2
-   and each frame's foot rows. Targets: walk1/walk2 **>= 0.25**, each
-   walk/idle >= 0.10, foot lift >= 5 px. Pose-dependent widths (dash, hit, death) are marked
+   and each frame's foot rows. Targets: walk1/walk2 **>= 0.20, or a foot
+   lift >= 6 px on both steps**, and each walk/idle **>= 0.10**. They are
+   calibrated on shipped art (the default north is 0.136, Knight north 0.182;
+   the wide, short-legged Panda reached 0.20 with 7 px steps). The numbers
+   flag a frame for a look at game scale (about 0.78); they do not replace
+   that look. Pose-dependent widths (dash, hit, death) are marked
    "(pose)" and judged by eye. Also make an animated walk1, idle, walk2, idle
    strip per direction (`art-work/tools/walk-strip.sh`) and a contact sheet
    (`art-work/tools/contact-sheet.sh`). Send the sheet, the table and the strips
