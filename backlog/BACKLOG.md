@@ -12,7 +12,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 |----|------|-------|--------|-------|-------|-----|----|
 | AF-0373 | tech | Move the art frame-consistency tools into scripts/art | approved | — | auto | P3 | — |
 | AF-0372 | tech | Touch aim specs boot without the forced renderer (daily WebGL job) | done | — | auto | P1 | #703 |
-| AF-0371 | feature | Practice room: try any weapon before buying it (from the Store) | approved | — | owner | P2 | — |
+| AF-0371 | feature | Practice room: try any weapon before buying it (from the Store) | in-review | — | owner | P2 | — |
 | AF-0370 | feature | Super power: kill-charged lightning storm (key Q and a touch button) | approved | — | owner | P2 | — |
 | AF-0369 | feature | Explosive barrels with chain reactions | approved | — | owner | P2 | — |
 | AF-0368 | feel | Kill messages for fast kills (DOUBLE to LEGENDARY) | done | — | auto | P2 | #716 |
