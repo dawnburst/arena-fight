@@ -34,6 +34,7 @@ function setup() {
     wave: 10,
     runStats: { bosses: 0, killsByType: {} },
     recordTestEvent: () => {},
+    noteKillMessage: () => {},
     killEnemyScoring: () => {},
     spawnKillBurst: () => {},
     payBossReward: () => {},

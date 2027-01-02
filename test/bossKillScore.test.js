@@ -34,6 +34,7 @@ function setup(over = {}) {
     bossHitTaken: false,
     boss: { bossTier: 1 },
     recordTestEvent: () => {},
+    noteKillMessage: () => {},
     killEnemyScoring: P.killEnemyScoring,
     comboStepFeedback: () => {},
     dropCoinsForKill: () => {},
