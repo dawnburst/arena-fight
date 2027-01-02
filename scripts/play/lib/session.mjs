@@ -109,6 +109,7 @@ export async function runSession(browser, url, opts) {
     deathCause: null,
     damageBySource: {},
     killsByType: {},
+    barrelKills: 0, // enemies killed by barrel blasts (AF-0369)
     comboSfx: { steps: 0, played: 0 }, // comboUp: every step (the old rule) vs plays (AF-0234)
     fxPeak: 0, // most hit/kill FX objects (AF-0233) live at once
     waveStartMs: {},
@@ -188,6 +189,9 @@ export async function runSession(browser, url, opts) {
             bump(result.killsByType, ev.enemy);
             if (ev.enemy === 'boss') result.bossKills.push({ wave: last.wave, atMs: ev.t - t0 });
             lastProgressT = ev.t;
+            break;
+          case 'barrelBlast':
+            result.barrelKills += ev.kills || 0;
             break;
           case 'damage':
             bump(result.damageBySource, ev.source, ev.amount);
