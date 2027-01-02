@@ -95,6 +95,7 @@ import {
   segmentCircleT,
   sweptNodeHit,
 } from '../weakPointSweep.js';
+import { gapElapsed, weaponSfxParams } from '../weaponSfx.js';
 import {
   addTouchButton,
   attachLoadingIndicator,
@@ -382,6 +383,7 @@ export default class GameScene extends Phaser.Scene {
     this.burstShotsRemaining = 0;
     this.burstNextAt = 0;
     this.lastLaserSfxAt = -Infinity;
+    this.lastWeaponSfxAt = -Infinity;
 
     // Per-run breakdown surfaced on the game-over summary screen.
     this.runStats = {
@@ -2137,8 +2139,26 @@ export default class GameScene extends Phaser.Scene {
     this.updateHUD(time);
   }
 
+  // Called once per trigger pull (all pellets/angles share one sound) and once per
+  // burst shot. Beam and plasma keep the 120 ms gate below; AF-0318 weapons use their
+  // own CFG.weaponSfx entry and gap state, so lastLaserSfxAt is untouched by them.
   playWeaponSfx(time) {
-    if (!['beam', 'plasma'].includes(this.weaponDef.id)) return;
+    const weaponId = this.weaponDef.id;
+    const params = weaponSfxParams(weaponId);
+    if (params) {
+      if (!gapElapsed(this.lastWeaponSfxAt, time, params.minGapMs)) return;
+      this.lastWeaponSfxAt = time;
+      playSfx(this, params.key, params.volumeMult, params.rate);
+      this.recordTestEvent('weaponSfx', {
+        weapon: weaponId,
+        key: params.key,
+        rate: params.rate,
+        volume: params.volumeMult * CFG.weaponSfx.reference,
+        bullets: this.weaponDef.fire.angles.length,
+      });
+      return;
+    }
+    if (!['beam', 'plasma'].includes(weaponId)) return;
     if (time - this.lastLaserSfxAt < 120) return;
     this.lastLaserSfxAt = time;
     playSfx(this, 'laser', this.weaponDef.id === 'beam' ? 0.45 : 0.8);
