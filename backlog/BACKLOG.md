@@ -103,7 +103,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0282 | bug | Gravity well pulls from anywhere, but its ring shows 150 px | rejected | 16 | — | — | — |
 | AF-0281 | bug | Late audio unlock binds the music scheduler to the shut-down IntroScene | done | 19 | auto | P3 | #692 |
 | AF-0280 | bug | Music falls silent after a focused pause longer than the time left in the track | done | 17 | — | — | #620 |
-| AF-0279 | bug | Hidden desktop tab drains shield, gift-buff and combo deadlines | approved | 17 | owner | P2 | — |
+| AF-0279 | bug | Hidden desktop tab drains shield, gift-buff and combo deadlines | in-review | 17 | owner | P2 | — |
 | AF-0278 | bug | Monsters cards: wrong first-appearance wave for five enemies; "four weak points" for two bosses | done | 19 | auto | P3 | #617 |
 | AF-0277 | bug | Quitting to the menu after a death shows the previous death plate | done | 20 | auto | P3 | #615 |
 | AF-0276 | ux | Main menu cursor resets to the first item after a resize or a submenu return | rejected | 16 | — | — | — |

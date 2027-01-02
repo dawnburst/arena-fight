@@ -9,6 +9,7 @@ import {
   preloadSfx,
   syncMusic,
 } from '../audio.js';
+import { shouldAutoPause } from '../autoPause.js';
 import {
   ARENA_BACKGROUNDS,
   BOSS_BACKGROUND,
@@ -492,7 +493,7 @@ export default class GameScene extends Phaser.Scene {
     // Reflow live (no restart) when the canvas resizes — mobile rotate or a
     // fullscreen toggle. Cleaned up on shutdown so it never fires on a dead scene.
     this.scale.on(Phaser.Scale.Events.RESIZE, this.handleResize, this);
-    this.watchTouchInterrupts();
+    this.watchInterrupts();
     // AF-0073: persist the run's progress when the page is hidden, so a reload,
     // tab close or mobile discard no longer loses it.
     this.runId = Save.newRunId();
@@ -516,7 +517,7 @@ export default class GameScene extends Phaser.Scene {
       this.touch?.destroy();
       this.aimReticle?.destroy();
       this.scale.off(Phaser.Scale.Events.RESIZE, this.handleResize, this);
-      this.unwatchTouchInterrupts();
+      this.unwatchInterrupts();
       this.input.setDefaultCursor('default');
       this.destroyKillShards();
       this.destroyHitFx();
@@ -5763,24 +5764,27 @@ export default class GameScene extends Phaser.Scene {
     }
   }
 
-  // Touch only: turning to portrait or hiding the game stops the loop while
-  // `time.now` keeps counting, so pause the run to freeze its timers (AF-0213).
-  watchTouchInterrupts() {
-    if (!this.touchMode) return;
-    this.game.events.on(ORIENTATION_PORTRAIT_EVENT, this.onTouchInterrupt, this);
-    this.game.events.on(Phaser.Core.Events.HIDDEN, this.onTouchInterrupt, this);
+  // Hiding the page stops Phaser's loop (the browser stops animation frames) while
+  // `time.now` keeps counting and then jumps on return, so open the pause menu to
+  // freeze the timers first (AF-0213 touch, AF-0279 desktop). The HIDDEN handler runs
+  // synchronously in the `visibilitychange` event, before any frame with the big
+  // time delta, and `beginFreeze` takes the last frame's `time.now`, so `endFreeze`
+  // later shifts every deadline by the whole hidden span as well. Portrait is a
+  // touch-only turn. A window blur that leaves the page visible is not watched
+  // (AF-0049).
+  watchInterrupts() {
+    if (this.touchMode) this.game.events.on(ORIENTATION_PORTRAIT_EVENT, this.onInterrupt, this);
+    this.game.events.on(Phaser.Core.Events.HIDDEN, this.onInterrupt, this);
   }
 
-  unwatchTouchInterrupts() {
-    this.game.events.off(ORIENTATION_PORTRAIT_EVENT, this.onTouchInterrupt, this);
-    this.game.events.off(Phaser.Core.Events.HIDDEN, this.onTouchInterrupt, this);
+  unwatchInterrupts() {
+    this.game.events.off(ORIENTATION_PORTRAIT_EVENT, this.onInterrupt, this);
+    this.game.events.off(Phaser.Core.Events.HIDDEN, this.onInterrupt, this);
   }
 
   // Only ever pauses; the player resumes from the pause menu.
-  onTouchInterrupt() {
-    if (this.paused || this.gameOver || this.leaving) return;
-    if (this.tutorial || this.demo || this.cheatPromptActive) return;
-    this.togglePause();
+  onInterrupt() {
+    if (shouldAutoPause(this)) this.togglePause();
   }
 
   // Phaser's Clock keeps advancing `time.now` while paused, so the absolute
@@ -6875,6 +6879,7 @@ export default class GameScene extends Phaser.Scene {
         },
         weapon: this.weaponDef?.id,
         tempMod: this.tempMod?.id || null,
+        tempModMsLeft: this.tempMod ? Math.max(0, r(this.tempModEndsAt - now)) : 0,
         tempModHpDebt: this.tempModHpDebt,
         tempModHpBonus: this.tempModHpBonus,
         aim: this.aimAngle,

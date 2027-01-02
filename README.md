@@ -65,7 +65,7 @@ To serve on a different host port, change the left side of the `-p` mapping (e.g
 | Fire (hold) | Left mouse button |
 | Dash | `Space` |
 | Swap weapon | `C` (when a second weapon is equipped) |
-| Pause / Resume | `P` or `Esc` |
+| Pause / Resume | `P` or `Esc` (also opens by itself when the tab is hidden) |
 | Fullscreen | `F` |
 | Menu navigation | Mouse or arrow keys + `Enter` |
 
