@@ -61,7 +61,9 @@ export function silhouetteKey(scene, texKey, frameName, color) {
 }
 
 // Returns a rim controller for `sprite`, or null when the config disables it.
-export function createPlayerRim(scene, sprite, cfg) {
+// `liftY` (optional) returns the screen px the sprite is drawn above its position (the
+// walk bob, AF-0352); the copies are lifted with it.
+export function createPlayerRim(scene, sprite, cfg, liftY = null) {
   if (!playerRimEnabled(cfg)) return null;
   const t = Math.max(1, Math.round(cfg.thickness));
   const copies = OFFSETS.map(([dx, dy]) => {
@@ -74,9 +76,10 @@ export function createPlayerRim(scene, sprite, cfg) {
     // Mirrors frame, flip, scale, alpha, visibility and position of the player.
     sync: () => {
       const key = silhouetteKey(scene, sprite.texture.key, sprite.frame?.name, cfg.color);
+      const lift = liftY ? liftY() : 0;
       for (const { copy, dx, dy } of copies) {
         if (copy.texture?.key !== key) copy.setTexture(key);
-        copy.setPosition(sprite.x + dx, sprite.y + dy);
+        copy.setPosition(sprite.x + dx, sprite.y + dy - lift);
         copy.setScale(sprite.scaleX, sprite.scaleY);
         copy.setFlip(sprite.flipX, sprite.flipY);
         copy.setAlpha(sprite.alpha);

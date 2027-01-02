@@ -1121,6 +1121,25 @@ export function installTestHooks(game) {
         height: gs.scale.height,
       };
     },
+    // AF-0352: what the walk cycle is drawing, and proof the bob leaves the body alone.
+    playerWalkProbe() {
+      const gs = activeGameScene(game);
+      const sprite = gs?.player?.sprite;
+      if (!sprite?.body) return null;
+      return {
+        frame: sprite.texture.key,
+        flipX: sprite.flipX,
+        x: sprite.x,
+        y: sprite.y,
+        bodyX: sprite.body.position.x,
+        bodyY: sprite.body.position.y,
+        bodyW: sprite.body.width,
+        bodyH: sprite.body.height,
+        bobPx: gs.player.bobPx || 0,
+        drawnTop: sprite.y - sprite.displayOriginY * sprite.scaleY,
+        barrelY: gs.player.barrel.y,
+      };
+    },
     // AF-0112: player body centre vs the opaque-pixel centroid of the drawn frame.
     // Real Arcade geometry plus the texture's pixels; all values are world px.
     playerBodyProbe(facing = 'south', pose = 'idle') {

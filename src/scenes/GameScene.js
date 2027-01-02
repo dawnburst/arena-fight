@@ -88,6 +88,7 @@ import { drawSniperAimLine } from '../sniperAim.js';
 import { isE2EEnabled } from '../testHooks.js';
 import { TUTORIAL_SCRIPT, TutorialController, tutorialBody } from '../tutorial.js';
 import { fullscreenSupported, hudScaleFor, toggleFullscreen } from '../viewport.js';
+import { advanceWalkPhase, usesMirrorStep, walkBob, walkDistance, walkPose } from '../walkCycle.js';
 import {
   beamFirstNode,
   nearestOnSegment,
@@ -343,6 +344,7 @@ export default class GameScene extends Phaser.Scene {
     this.bossBgImage = null;
     this.bossBackgroundActive = false;
     this.playerRim = null;
+    this.walkPhase = 0;
     const weaponIds = save.loadout?.weapons || [save.loadout?.weapon || 'pistol', null];
     this.weapons = [
       getWeapon(weaponIds[0] || 'pistol'),
@@ -1658,7 +1660,7 @@ export default class GameScene extends Phaser.Scene {
     this.updateAim();
     this.handleMovementAndDash(time);
     this.handleFire(time, delta);
-    this.updatePlayerVisuals(time);
+    this.updatePlayerVisuals(time, delta);
     this.updateEnemies();
     this.updateBossEffects(time);
     this.updateBullets(time, delta);
@@ -1844,7 +1846,9 @@ export default class GameScene extends Phaser.Scene {
     );
   }
 
-  updatePlayerVisuals(time) {
+  // AF-0352: the walk cycle is visual only. The phase advances by the distance the
+  // body moved (scaled by the clock, so pause, hit-stop and slow-mo freeze it).
+  updatePlayerVisuals(time, delta = 0) {
     const body = this.player.sprite.body;
     const moving = Math.abs(body.velocity.x) > 1 || Math.abs(body.velocity.y) > 1;
     if (moving) {
@@ -1852,15 +1856,49 @@ export default class GameScene extends Phaser.Scene {
     }
 
     let pose = 'idle';
+    let flipX = false;
+    let bob = 0;
+    let walking = false;
     if (this.gameOver) pose = 'death';
     else if (time < this.player.hitUntil) pose = 'hit';
     else if (time < this.player.dashEndsAt) pose = 'dash';
-    else if (moving) pose = Math.floor(time / 140) % 2 === 0 ? 'walk1' : 'walk2';
+    else if (moving) {
+      walking = true;
+      this.walkPhase = advanceWalkPhase(
+        this.walkPhase,
+        walkDistance(body.velocity.x, body.velocity.y, delta, this.time.timeScale),
+      );
+      const key = this.playerFrameKey(this.player.facing, 'walk1');
+      const skinId = key.startsWith('player-skin-') ? this.equippedSkin.id : DEFAULT_SKIN_ID;
+      const step = walkPose(this.walkPhase, usesMirrorStep(skinId, this.player.facing));
+      pose = step.pose;
+      flipX = step.flipX;
+      if (!isLowQuality()) bob = walkBob(this.walkPhase);
+    }
+    if (!walking) this.walkPhase = 0;
 
     this.player.sprite.setTexture(this.playerFrameKey(this.player.facing, pose));
+    this.player.sprite.setFlipX(flipX);
+    this.applyPlayerBob(bob);
 
     const shooting = time < this.player.shootUntil;
     this.player.barrel.setScale(PLAYER_WEAPON_SCALE * (shooting ? 1.08 : 1));
+  }
+
+  // Lifts the drawn player (and the held weapon and boss rim with it) by `px` screen px
+  // without moving the Arcade body. The sprite is the physics body, and its scale and
+  // position drive the body, so the lift is a display-origin shift with the body offset
+  // moved by the same amount: body.position = y + scaleY * (offset.y - displayOriginY)
+  // stays exactly the same. sprite.x/y never change, so aim, pickups and hits read the
+  // same position as before.
+  applyPlayerBob(px) {
+    const sprite = this.player.sprite;
+    const frameDy = px / sprite.scaleY;
+    this.player.bobPx = px;
+    this.player.barrel.y -= px; // updateAim re-anchors the barrel every update
+    if (sprite.displayOriginY === sprite.height / 2 + frameDy) return;
+    sprite.displayOriginY = sprite.height / 2 + frameDy;
+    sprite.body.offset.y = PLAYER_HITBOX.offsetY + frameDy;
   }
 
   directionFromVector(x, y) {
@@ -2557,7 +2595,12 @@ export default class GameScene extends Phaser.Scene {
   // floor (AF-0052). Tied to bossBackgroundActive; config-driven via CFG.boss.playerRim.
   showPlayerRim() {
     if (this.playerRim || !this.player?.sprite) return;
-    this.playerRim = createPlayerRim(this, this.player.sprite, CFG.boss.playerRim);
+    this.playerRim = createPlayerRim(
+      this,
+      this.player.sprite,
+      CFG.boss.playerRim,
+      () => this.player.bobPx || 0,
+    );
   }
 
   hidePlayerRim() {
@@ -5534,6 +5577,8 @@ export default class GameScene extends Phaser.Scene {
     if (this.boss) this.cancelBossAction(this.boss);
     playSfx(this, 'lose');
     this.player.sprite.setTexture(this.playerFrameKey(this.player.facing, 'death'));
+    this.player.sprite.setFlipX(false);
+    this.applyPlayerBob(0);
     this.player.barrel.setVisible(false);
     this.physics.pause();
     if (this.shieldPickup) this.despawnShieldBonus();
