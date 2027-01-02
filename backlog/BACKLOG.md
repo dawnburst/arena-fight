@@ -15,7 +15,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0370 | feature | Super power: kill-charged lightning storm (key Q and a touch button) | approved | — | owner | P2 | — |
 | AF-0369 | feature | Explosive barrels with chain reactions | approved | — | owner | P2 | — |
 | AF-0368 | feel | Kill messages for fast kills (DOUBLE to LEGENDARY) | approved | — | auto | P2 | — |
-| AF-0367 | feel | Shells and step dust | approved | — | auto | P2 | — |
+| AF-0367 | feel | Shells and step dust | approved | — | auto | P2 | #715 (shells) |
 | AF-0366 | feel | Colour splats on the floor per enemy type | done | — | auto | P2 | #714 |
 | AF-0365 | feel | Light flashes: soft additive glow on shots and explosions | done | — | auto | P2 | #713 |
 | AF-0364 | feel | Pixel explosions (bomber, Plasma, boss death, later barrels) | done | — | auto | P2 | #712 |
