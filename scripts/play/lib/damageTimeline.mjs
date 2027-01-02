@@ -1,5 +1,7 @@
 // Pure aggregation of the harness per-hit damage timeline (backlog AF-0021).
 // Each entry: { atMs, source, amount, hp, wave, px, py, bossX, bossY, bossState }.
+// bossState is charge, windup, intro (boss entrance), phaseChange (a real phase
+// transition) or drift; contactByState counts boss contact hits per state.
 
 export const TIMELINE_CAP = 50;
 export const CLOSE_GAP_MS = 800;
