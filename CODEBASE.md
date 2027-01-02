@@ -185,9 +185,19 @@ overlay shows and the game loop sleeps while held in portrait. Desktop/web is
 unchanged. Touch mode is auto-detected (`pointer: coarse`) and overridable in
 `SettingsScene` (Auto / On / Off, persisted as `Save.settings.touchControls`);
 the value is latched at boot (`lockTouchModeAtBoot()`), so a change applies on reload.
-In touch mode a live run (not tutorial or demo) auto-pauses when the device turns to
-portrait (`orientation-portrait` on `game.events`) or the game is hidden (Phaser
-`HIDDEN`), so combo, shield and temp-mod timers freeze; the player taps RESUME.
+A live run (not tutorial or demo) also auto-pauses on **every device** when the page
+becomes hidden (another tab, minimised; Phaser `HIDDEN` on `game.events`, AF-0279), so
+combo, shield, gift-mod and run-time timers freeze; the player presses RESUME. Touch mode
+adds the portrait turn (`orientation-portrait`). Losing focus while the page stays visible
+(`BLUR`) never pauses (AF-0049). `GameScene.watchInterrupts`/`onInterrupt` decide through
+`shouldAutoPause` (`src/autoPause.js`): nothing happens in the tutorial (its P/Esc leaves to
+the menu), the demo, at game over or while leaving, with the cheat prompt open, or when
+already paused (its freeze started earlier, so `endFreeze` still covers the hidden span).
+Hit-stop and slow-mo are cancelled by `togglePause` as for a manual pause, and a boss
+entrance pauses like any moment of a run. The handler runs inside the `visibilitychange`
+event, before any frame with the big `time.now` jump, and `beginFreeze` keeps the last
+frame's time, so no buff time is lost; no extra `endFreeze` shift exists for it. Music is
+re-synced by `togglePause` on RESUME (AF-0280). e2e: `e2e/autoPause.spec.js`.
 
 **Aim crosshair (AF-0195):** touch mode only. `GameScene.updateAim()` feeds `AimReticle` (`src/input/aimReticle.js`), which draws a hard-edged, semi-transparent reticle (soft grey-blue `color`, per-fill `coreAlpha`/`outlineAlpha`, 2 CSS px faint dark outline) (about 32 CSS px across, scaled by `touchScaleFor`) at `reticlePosition(player, aimAngle, CFG.touch.crosshair.distance)` clamped inside the arena, plus an optional dotted aim line (`aimLine`). Alpha is `activeAlpha` (0.6) while the aim thumb is down; on release it fades to 0 over `fadeOutMs` and is hidden (never idle-visible); it is also hidden while paused and in `endGame`. Not gated by Low quality (aiming information). Depth 4.8: above enemies/pickups, below the player and HUD. `state.aimReticle` exposes `{visible, x, y, alpha, size}` (null on desktop) for e2e.
 
