@@ -380,7 +380,7 @@ Bots act on **game time** reported by the hook, so `--speed` doesn't change deci
   boss hp down / phase change / weak-point count down / shieldUp change, never
   hits, damage, pickups or coins), stuckBoss `{hp, phase, shieldUp}` when stuck,
   anomalies[], damageTimeline[] (the 50 most recent hits `{atMs, source, amount, hp,
-  wave, px, py, bossX, bossY, bossState}`; `bossState` is charge/windup/phaseChange/drift;
+  wave, px, py, bossX, bossY, bossState}`; `bossState` is charge/windup/intro/phaseChange/drift (`intro` = the boss entrance, AF-0294);
   summary.md derives boss-hit gap stats from it, per boss wave: gaps never span sessions or waves).
   Boss phase numbers (`bossPhases`, `stuckBoss.phase`, `boss-phase<N>` shot names) are
   0-indexed: the HUD shows N + 1, so `boss-phase1` is "PHASE 2/3" (AF-0029).
