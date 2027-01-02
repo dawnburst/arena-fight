@@ -79,6 +79,17 @@ export async function crawl(browser, url, { viewport = 'desktop', shotsDir, seed
     });
     await settle(800);
     await capture('monsters-demo');
+    // AF-0371: the Store's practice room, and its longest caption (the sniper).
+    await goScene('GameScene', {
+      practice: true,
+      practiceWeapon: 'shotgun',
+      returnScene: 'StoreScene',
+      returnData: {},
+    });
+    await settle(800);
+    await capture('store-practice');
+    await press('6');
+    await capture('store-practice-sniper');
     await goScene('AchievementsScene');
     await capture('achievements');
     await press('Tab');
