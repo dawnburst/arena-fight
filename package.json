@@ -20,6 +20,8 @@
     "autodev:codex-gate": "node scripts/autodev/codex-gate.mjs",
     "art:job": "node scripts/art/job.mjs",
     "art:check": "node scripts/art/check.mjs",
+    "art:frames": "node scripts/art/frame-consistency.mjs",
+    "art:walk": "node scripts/art/walk-legs.mjs",
     "play": "node scripts/play/run.mjs",
     "play:smoke": "node scripts/play/smoke.mjs",
     "perf:nogpu": "node scripts/play/noGpuCheck.mjs"
