@@ -33,6 +33,7 @@ function makeScene(weaponId, fireRateMult = 1) {
     fireLaser: (t) => shots.push(t),
     playWeaponSfx: () => {},
     spawnMuzzleFlash: () => {},
+    ejectShell: () => {},
     handleFire: GameScene.prototype.handleFire,
   };
   return { scene, shots };
