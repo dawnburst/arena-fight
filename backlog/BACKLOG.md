@@ -70,7 +70,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0315 | bug | Shot-down boss missiles and clones count as enemy kills | rejected | 16 | — | — | — |
 | AF-0314 | bug | Death by a boss missile or clone shows "run ended" instead of "Killed by" | done | 22 | auto | P3 | #650 |
 | AF-0313 | ux | Eagle Eye "lifetime +25%" never applies to Boomerang | rejected | 17 | — | — | — |
-| AF-0312 | ux | Texts say weak-point hits break the boss shield; they bypass it | approved | 22 | auto | P3 | — |
+| AF-0312 | ux | Texts say weak-point hits break the boss shield; they bypass it | done | 22 | auto | P3 | #648, #710 |
 | AF-0311 | ux | Tutorial calls the gift "green"; the pickup is pink | done | 22 | auto | P3 | #648 |
 | AF-0310 | bug | Intro auto-advance skips fullscreen and the landscape lock on touch | rejected | 14 | — | — | — |
 | AF-0309 | bug | Settings crashes on a non-string `settings.touchControls` | rejected | 15 | — | — | — |
