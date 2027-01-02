@@ -38,6 +38,7 @@ function setup(over = {}) {
     comboStepFeedback: () => {},
     dropCoinsForKill: () => {},
     spawnKillBurst: () => {},
+    spawnSplat: () => {},
     payBossReward: () => {},
     bossDeathBurst: () => {},
     spawnBossExplosion: () => {},
