@@ -769,7 +769,12 @@ One art job at a time.
    body** (AF-0262): `job.md` tells Codex to start each walk frame from a copy
    of the approved idle frame of that direction, keep the upper body (head to
    belt, and any tabard or tail at idle length) pixel-identical, and draw only
-   the legs, with opposite legs forward in walk1 and walk2. Left to draw whole
+   the legs, with opposite legs forward in walk1 and walk2. **Steps must be
+   visible at game scale** (OD-024; the player is drawn at about 0.78): in
+   each walk frame the raised foot is at least **5 px** (aim for 6 to 8) above
+   the planted one, whose foot stays on the idle feet row, and the raised side
+   swaps between walk1 and walk2. The raised leg is bent or shortened so it
+   stays attached, and the hips stay solid. Left to draw whole
    frames, Codex drifted in colour saturation, body thickness and edge
    hardness from frame to frame, so the character flickered on every step
    (walk1, idle, walk2, idle). Other poses use the idle frame as the strict
@@ -790,7 +795,11 @@ One art job at a time.
    accent colour (plume, tabard and so on) with its saturation and distance
    from idle, head width, torso and leg thickness, body area and edge contrast.
    Walk frames should be within about 2 px of idle, with the accent colour
-   distance close to 0. Pose-dependent widths (dash, hit, death) are marked
+   distance close to 0. Also run `node art-work/tools/walk-legs.mjs <dir>
+   <dirs>`, a port of the AF-0352 `legDiff` (lowest 40 % of the union box,
+   alpha > 32, xor / union). It prints walk1/walk2, walk1/idle and idle/walk2
+   and each frame's foot rows. Targets: walk1/walk2 **>= 0.25**, each
+   walk/idle >= 0.10, foot lift >= 5 px. Pose-dependent widths (dash, hit, death) are marked
    "(pose)" and judged by eye. Also make an animated walk1, idle, walk2, idle
    strip per direction (`art-work/tools/walk-strip.sh`) and a contact sheet
    (`art-work/tools/contact-sheet.sh`). Send the sheet, the table and the strips
