@@ -5,6 +5,7 @@ import { MODS, MODS_BY_ID, TIER_COLORS, WEAPONS, WEAPONS_BY_ID } from '../catalo
 import { CFG } from '../config.js';
 import { Save } from '../save.js';
 import { getSkin, skinsByPrice, skinThumb } from '../skins.js';
+import { arrowHitZones, TOUCH_VALUE_X } from './loadoutTouchZones.js';
 import { loadoutHint, loadoutKeyAction, loadoutNoSecondaryText } from './menuHints.js';
 import { takeLoadoutResume } from './resizeState.js';
 import {
@@ -25,13 +26,16 @@ const SLOT_PITCH = 78;
 const slotY = (i) => SLOT_TOP + i * SLOT_PITCH;
 const tierColorNumber = (tier) =>
   Phaser.Display.Color.HexStringToColor(TIER_COLORS[tier] || TIER_COLORS.common).color;
-// Desktop draws the value at x=255; touch shifts it right to make room for the ◀.
+// Desktop draws the value at x=255; touch shifts it right (TOUCH_VALUE_X, 296) to make
+// room for the ◀.
 const DESKTOP_VALUE_X = 255;
-const TOUCH_VALUE_X = 296;
 // On touch the description drops below the value so the tall ◀/▶ tap targets
 // (aligned to the value line) never cover it (desktop keeps the default +32).
 const TOUCH_DESC_DY = 46;
 const DESC_WRAP = 510;
+// Touch arrow hit zones (AF-0306) sit just under the drawn boxes' own zones
+// (addTouchButton uses depth 1500 + 2) and above the row zones (depth 0).
+const ARROW_ZONE_DEPTH = 1501;
 // Desktop `<` / `>` click targets (AF-0304), px square, centred on the glyph.
 const GLYPH_HIT = 32;
 // Shares the StoreScene icon key scheme so textures are reused once loaded.
@@ -230,7 +234,14 @@ export default class LoadoutScene extends Phaser.Scene {
         fontSize: '16px',
         onClick: () => this.cycleSlot(i, 1),
       });
-      this.slotArrows.push({ left, right });
+      const reach = (dir) =>
+        this.add
+          .zone(0, 0, 1, 1)
+          .setOrigin(0)
+          .setDepth(ARROW_ZONE_DEPTH)
+          .setInteractive({ useHandCursor: true })
+          .on('pointerdown', () => this.cycleSlot(i, dir));
+      this.slotArrows.push({ left, right, leftReach: reach(-1), rightReach: reach(1) });
     }
   }
 
@@ -270,14 +281,41 @@ export default class LoadoutScene extends Phaser.Scene {
     }
   }
 
-  // Keeps each ▶ arrow tucked right after its value text (called from refresh()).
+  // Keeps each ▶ arrow tucked right after its value text (called from refresh()),
+  // and sizes the larger invisible ◀/▶ hit zones behind them (AF-0306). The drawn
+  // boxes are unchanged. The zones never cover the row above's description: its
+  // wrapped lines are passed in as blockers (a monospace last line is as wide as
+  // the widest line scaled by its character count).
   layoutSlotArrows() {
     if (!this.slotArrows) return;
     for (let i = 0; i < this.slotArrows.length; i++) {
       const y = slotY(i);
       const value = this.slotValues[i];
-      this.slotArrows[i].right.setPosition(value.x + value.width + 12, y - 4);
+      const arrows = this.slotArrows[i];
+      arrows.right.setPosition(value.x + value.width + 12, y - 4);
+      const zones = arrowHitZones(y, value.x + value.width, this.descLineRects(i - 1));
+      for (const [zone, r] of [
+        [arrows.leftReach, zones.left],
+        [arrows.rightReach, zones.right],
+      ]) {
+        zone.setPosition(r.x, r.y).setSize(r.w, r.h);
+      }
     }
+  }
+
+  // One rect per wrapped line of slot `i`'s description (none for i < 0).
+  descLineRects(i) {
+    const desc = this.slotDescs[i];
+    if (!desc) return [];
+    const lines = desc.getWrappedText();
+    const widest = Math.max(1, ...lines.map((l) => l.length));
+    const lineH = desc.height / lines.length;
+    return lines.map((line, n) => ({
+      x: desc.x,
+      y: desc.y + n * lineH,
+      w: (desc.width * line.length) / widest,
+      h: lineH,
+    }));
   }
 
   selectSlot(i) {
