@@ -756,6 +756,37 @@ export const CFG = {
       textColor: '#ffffff',
     },
   },
+  // Kill messages for fast kills (AF-0368, src/killMessage.js, OD-038). A streak counts
+  // kills; every kill re-arms a window of windowMs, a longer gap starts a new streak. The
+  // highest tier whose `kills` the streak has reached shows once per streak, a higher tier
+  // replaces the lower one, and at most one message exists. Different from the AF-0234
+  // milestones (combo count, pops the HUD "Combo" line top-right): this is the speed of
+  // kills and a separate, large, coloured text in a band of its own. The window and the
+  // life of the text add frame delta (game time, no scene-clock deadline). Low quality
+  // keeps the words and outline and drops the shadow and pop; Reduce effects drops the pop.
+  killMessage: {
+    windowMs: 1100, // max gap between kills that keeps the streak alive
+    maxStepMs: 100, // a long frame adds at most this much game time
+    holdMs: 1000, // fully visible
+    fadeMs: 350, // then a linear fade, then gone
+    tiers: [
+      { kills: 2, text: 'DOUBLE!', color: '#ffffff', fontPx: 24 },
+      { kills: 3, text: 'TRIPLE!', color: '#ffe066', fontPx: 26 },
+      { kills: 5, text: 'AWESOME!', color: '#ffb347', fontPx: 28 },
+      { kills: 8, text: 'UNSTOPPABLE!', color: '#ff8a65', fontPx: 30 },
+      { kills: 12, text: 'LEGENDARY!', color: '#ff9ff3', fontPx: 32 },
+    ],
+    pop: { scale: 1.3, ms: 160 }, // High quality, not reduced: starts at scale and eases to 1
+    stroke: { color: '#000000', thickness: 5 },
+    shadow: { offsetX: 2, offsetY: 3, color: '#000000', blur: 4, fill: true, stroke: true },
+    // Slot centres: upper sits below the boss bar and name (to y ~82) and the wave banner
+    // (to y ~92); lower sits above the dash text and the bottom HUD. The lower one is used
+    // only when the player or a touch control is in the way of the upper one.
+    upperY: 128,
+    lowerInset: 130, // lower slot centre = arena height - this
+    margin: 8, // clearance kept around the text and the player / touch controls
+    depth: 16.2, // HUD depth 16; under the pause menu (1400) and the touch controls (1500+)
+  },
   // "Bullet time" — a dominant slow-motion of the whole arena on the climactic boss
   // kill. scale is the playback speed (0.3 = 30% speed); durationMs is real wall-clock.
   // See GameScene.triggerSlowMo().

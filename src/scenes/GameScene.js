@@ -80,6 +80,16 @@ import { ORIENTATION_PORTRAIT_EVENT } from '../input/orientationLock.js';
 import TouchControls, { PICKUP_CLEARANCE } from '../input/touchControls.js';
 import { touchActive } from '../input/touchMode.js';
 import { arrowAimAngle } from '../keyAim.js';
+import {
+  advanceStreak,
+  messageAlpha,
+  messageStyle,
+  newStreak,
+  noteKill,
+  pickSlot,
+  popScale,
+  rectsOverlap,
+} from '../killMessage.js';
 import { createFlashLimiter, flashFrame, glowAlpha, planFlash } from '../lightFlash.js';
 import { fatalFrame, playerHitCue, tickFrame, tickRects } from '../playerHitFx.js';
 import { createPlayerRim } from '../playerRim.js';
@@ -532,6 +542,7 @@ export default class GameScene extends Phaser.Scene {
       this.destroyShells();
       this.destroyBossHitFx();
       this.destroyComboFx();
+      this.destroyKillMessage();
       this.destroyPlayerHitFx();
       this.cancelSlowMo();
     });
@@ -567,6 +578,7 @@ export default class GameScene extends Phaser.Scene {
     this.initHitStop();
     this.createHUD();
     this.initComboFx();
+    this.initKillMessage();
 
     this.input.keyboard.on('keydown', this.onKeyDown, this);
     // AF-0288: macOS sends no keyup for a key pressed while Cmd is held, so Cmd+D
@@ -1576,6 +1588,7 @@ export default class GameScene extends Phaser.Scene {
     else this.waveBanner?.setPosition(w / 2, 60);
     this.layoutBossNameEmblem();
     this.demoCaption?.setPosition(w / 2, 44);
+    this.layoutKillMessage();
   }
 
   // Resizes the player-only bounds rectangle to the current arena (AF-0191).
@@ -1692,6 +1705,7 @@ export default class GameScene extends Phaser.Scene {
     this.updateLightFlashes(delta);
     this.updateSplats(delta);
     this.updateShells(delta);
+    this.updateKillMessage(delta);
     this.updateBossHitFx(delta);
     this.updatePlayerHitFx(delta);
     this.updateCoinGlints(delta);
@@ -4637,6 +4651,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.tutorial) this.tutorialKills = (this.tutorialKills || 0) + 1;
     this.recordTestEvent('kill', { enemy: type, x: Math.round(x), y: Math.round(y) });
     this.hitStop?.noteKill(this.time.now);
+    this.noteKillMessage();
     requestHitStop(this, type);
     if (type === 'boss') {
       this.runStats.bosses += 1;
@@ -4797,6 +4812,177 @@ export default class GameScene extends Phaser.Scene {
         .setRadius(g.startRadius + (g.endRadius - g.startRadius) * t)
         .setAlpha(g.alpha * (1 - t));
     }
+  }
+
+  // ── Kill messages (AF-0368, src/killMessage.js) ─────────────────────────
+  // One Text, created on first use, shown at a slot that keeps clear of the HUD, the
+  // player and the touch controls (pickSlot; the upper slot is below the boss bar and
+  // the wave banner, the lower above the dash text). The streak window and the life of
+  // the text add the frame delta scaled by the clock (game time), never time.now + X
+  // and never a delayedCall, so pause, hit-stop (update skips) and slow-mo hold them.
+  // Not shown in the demo (onEnemyKilled returns first) or the tutorial. Text colour and
+  // stroke only, no setTint (Canvas). Nothing here is random.
+
+  initKillMessage() {
+    this.killStreak = newStreak();
+    this.killMsg = null; // { index, age } while a message is up
+    this.killMsgText = null;
+    this.killMsgSlot = null;
+    this.killMsgShown = 0;
+  }
+
+  noteKillMessage() {
+    if (this.tutorial || this.gameOver || !this.killStreak) return;
+    const index = noteKill(this.killStreak);
+    if (index < 0) return;
+    this.showKillMessage(index);
+  }
+
+  showKillMessage(index) {
+    if (!this.game.renderer) return;
+    const low = isLowQuality();
+    const st = messageStyle(index, { low });
+    if (!this.killMsgText) {
+      this.killMsgText = this.add
+        .text(0, 0, '', {
+          fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
+          fontStyle: 'bold',
+        })
+        .setOrigin(0.5)
+        .setDepth(CFG.killMessage.depth);
+    }
+    const t = this.killMsgText;
+    t.setText(st.text).setColor(st.color).setFontSize(st.fontSize);
+    t.setStroke(st.stroke, st.strokeThickness);
+    if (st.shadow) {
+      t.setShadow(
+        st.shadow.offsetX,
+        st.shadow.offsetY,
+        st.shadow.color,
+        st.shadow.blur,
+        true,
+        true,
+      );
+    } else {
+      t.setShadow(0, 0, '#000000', 0, false, false);
+    }
+    this.killMsg = { index, age: 0, low };
+    this.killMsgShown++;
+    this.killMsgSlot = null;
+    this.placeKillMessage(true);
+    t.setAlpha(1).setVisible(true);
+    this.applyKillMessageLook();
+  }
+
+  // Player and touch controls the message must keep clear of.
+  killMessageBlockers() {
+    const rects = [];
+    const circles = [];
+    const sprite = this.player?.sprite;
+    if (sprite) {
+      const b = sprite.getBounds();
+      rects.push({ x: b.x, y: b.y, w: b.width, h: b.height });
+    }
+    const touch = this.touch;
+    if (touch) {
+      for (const hint of [touch.leftHint, touch.rightHint]) {
+        circles.push({ x: hint.x, y: hint.y, r: touch.stickRadius });
+      }
+      for (const btn of touch.buttons) circles.push({ x: btn.x, y: btn.y, r: btn.r });
+    }
+    return { rects, circles };
+  }
+
+  // Puts the text on the first free slot. Re-checked each step while it is up, but it
+  // only moves when its current slot is blocked (the player walked into it).
+  placeKillMessage(force = false) {
+    const t = this.killMsgText;
+    if (!t) return;
+    const tw = t.width * CFG.killMessage.pop.scale;
+    const th = t.height * CFG.killMessage.pop.scale;
+    const blockers = this.killMessageBlockers();
+    if (!force && this.killMsgSlot) {
+      const r = {
+        x: this.killMsgSlot.x - tw / 2 - CFG.killMessage.margin,
+        y: this.killMsgSlot.y - th / 2 - CFG.killMessage.margin,
+        w: tw + 2 * CFG.killMessage.margin,
+        h: th + 2 * CFG.killMessage.margin,
+      };
+      if (!blockers.rects.some((b) => rectsOverlap(r, b))) return;
+    }
+    this.killMsgSlot = pickSlot(this.arenaW, this.arenaH, tw, th, blockers);
+    t.setPosition(Math.round(this.killMsgSlot.x), Math.round(this.killMsgSlot.y));
+  }
+
+  // Test introspection: bounds of the HUD pieces, the player and the touch controls.
+  killMessageAvoidBounds() {
+    const out = {};
+    const add = (name, o) => {
+      if (!o || o.visible === false) return;
+      const b = o.getBounds();
+      out[name] = { x: b.x, y: b.y, w: b.width, h: b.height };
+    };
+    add('combo', this.hudCombo);
+    add('wave', this.hudWave);
+    add('score', this.hudScore);
+    add('coins', this.hudCoins);
+    add('left', this.hudWaveLeft);
+    add('waveBar', this.waveBarBg);
+    add('banner', this.waveBanner);
+    for (const [i, o] of (this.bannerArt || []).entries()) add(`bannerArt${i}`, o);
+    add('bossBar', this.bossBarBg);
+    add('bossName', this.bossName);
+    add('demoCaption', this.demoCaption);
+    add('player', this.player?.sprite);
+    const touch = this.touch;
+    if (touch) {
+      const circle = (name, c, r) => {
+        out[name] = { x: c.x - r, y: c.y - r, w: 2 * r, h: 2 * r };
+      };
+      circle('touchLeft', touch.leftHint, touch.stickRadius);
+      circle('touchRight', touch.rightHint, touch.stickRadius);
+      for (const btn of touch.buttons) circle(`touch${btn.key}`, btn, btn.r);
+    }
+    return out;
+  }
+
+  layoutKillMessage() {
+    if (this.killMsg) this.placeKillMessage(true);
+  }
+
+  applyKillMessageLook() {
+    const m = this.killMsg;
+    if (!m || !this.killMsgText) return;
+    const alpha = messageAlpha(m.age);
+    if (alpha === null) {
+      this.clearKillMessage();
+      return;
+    }
+    this.killMsgText
+      .setAlpha(alpha)
+      .setScale(popScale(m.age, { low: m.low, reduced: reducedEffects() }));
+  }
+
+  updateKillMessage(delta) {
+    if (!this.killStreak) return;
+    const dt = delta * (this.time.timeScale ?? 1);
+    advanceStreak(this.killStreak, dt);
+    if (!this.killMsg) return;
+    this.killMsg.age += Math.min(dt, CFG.killMessage.maxStepMs);
+    this.placeKillMessage();
+    this.applyKillMessageLook();
+  }
+
+  clearKillMessage() {
+    this.killMsg = null;
+    this.killMsgSlot = null;
+    this.killMsgText?.setVisible(false);
+  }
+
+  destroyKillMessage() {
+    this.killMsgText?.destroy();
+    this.killMsgText = null;
+    this.killMsg = null;
   }
 
   destroyComboFx() {
@@ -5897,6 +6083,7 @@ export default class GameScene extends Phaser.Scene {
       cause: this.lastDamageSource || 'unknown',
     });
     this.cancelSlowMo();
+    this.clearKillMessage?.();
     this.aimReticle?.hide();
     // Player can die mid-boss; stop the boss track so it doesn't ride into the menu.
     exitBossMusic(this);
@@ -6113,6 +6300,7 @@ export default class GameScene extends Phaser.Scene {
     this.cancelSlowMo();
     this.paused = !this.paused;
     this.touch?.setPaused(this.paused);
+    this.killMsgText?.setVisible(!this.paused && !!this.killMsg); // not under the pause menu
     if (this.paused) this.aimReticle?.hide();
     if (this.paused) {
       this.beginFreeze();
@@ -7344,6 +7532,29 @@ export default class GameScene extends Phaser.Scene {
         configFrames: CFG.hitStop.frames,
         reduced: reducedEffects(),
       },
+      killMessage: (() => {
+        const t = this.killMsgText;
+        const on = !!this.killMsg && !!t?.visible;
+        const b = on ? t.getBounds() : null;
+        return {
+          visible: on,
+          text: on ? t.text : '',
+          color: on ? t.style.color : null,
+          alpha: on ? t.alpha : 0,
+          scale: t?.scaleX ?? 1,
+          shadow: on ? !!t.style.shadowFill : false,
+          slot: this.killMsgSlot?.name ?? null,
+          shown: this.killMsgShown || 0,
+          // Kills in the live streak (0 once the window has run out).
+          streak:
+            this.killStreak && this.killStreak.sinceMs <= CFG.killMessage.windowMs
+              ? this.killStreak.count
+              : 0,
+          bounds: b ? { x: b.x, y: b.y, w: b.width, h: b.height } : null,
+          // Live bounds of what it must not cover (only the ones showing now).
+          avoid: this.killMessageAvoidBounds(),
+        };
+      })(),
       comboFx: {
         scale: this.hudCombo?.scaleX ?? 1,
         alpha: this.hudCombo?.alpha ?? 1,
