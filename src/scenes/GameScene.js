@@ -85,6 +85,7 @@ import { fatalFrame, playerHitCue, tickFrame, tickRects } from '../playerHitFx.j
 import { createPlayerRim } from '../playerRim.js';
 import { isLowQuality } from '../quality.js';
 import { Save } from '../save.js';
+import { ejectsShell, planShell, shellAlpha, shellCap, shellState, stepShell } from '../shell.js';
 import { DEFAULT_SKIN_ID, getSkin } from '../skins.js';
 import { drawSniperAimLine } from '../sniperAim.js';
 import { planSplat, splatAlpha, splatCap } from '../splat.js';
@@ -210,6 +211,8 @@ function nextFireDue(due, time, delta, interval) {
   if (delta > 0 && late >= 0 && late < delta && due + interval > time) return due + interval;
   return time + interval;
 }
+
+let shellSceneCounter = 0; // AF-0367: lets a test tell a restarted scene from the old one
 
 export default class GameScene extends Phaser.Scene {
   constructor() {
@@ -526,6 +529,7 @@ export default class GameScene extends Phaser.Scene {
       this.destroyExplosions();
       this.destroyLightFlashes();
       this.destroySplats();
+      this.destroyShells();
       this.destroyBossHitFx();
       this.destroyComboFx();
       this.destroyPlayerHitFx();
@@ -556,6 +560,8 @@ export default class GameScene extends Phaser.Scene {
     this.initExplosions();
     this.initLightFlashes();
     this.initSplats();
+    this.initShells();
+    this.shellSceneId = ++shellSceneCounter;
     this.initBossHitFx();
     this.initPlayerHitFx();
     this.initHitStop();
@@ -1685,6 +1691,7 @@ export default class GameScene extends Phaser.Scene {
     this.updateExplosions(delta);
     this.updateLightFlashes(delta);
     this.updateSplats(delta);
+    this.updateShells(delta);
     this.updateBossHitFx(delta);
     this.updatePlayerHitFx(delta);
     this.updateCoinGlints(delta);
@@ -2014,6 +2021,7 @@ export default class GameScene extends Phaser.Scene {
         this.fireBullet(time, offsetDeg);
       }
       this.spawnMuzzleFlash();
+      this.ejectShell();
       this.playWeaponSfx(time);
     }
     this.player.nextFireAt = nextFireDue(due, time, delta, weapon.fire.rateMs * rateMult);
@@ -2139,6 +2147,7 @@ export default class GameScene extends Phaser.Scene {
       this.fireBullet(time, offsetDeg);
     }
     this.spawnMuzzleFlash();
+    this.ejectShell();
     this.playWeaponSfx(time);
   }
 
@@ -5262,6 +5271,85 @@ export default class GameScene extends Phaser.Scene {
     if (live > this.splatPeak) this.splatPeak = live;
   }
 
+  // ── Shell casings (AF-0367, src/shell.js) ───────────────────────────────
+  // One casing per trigger pull (called next to the muzzle flash, so a multi-pellet pull
+  // or a twin-pulse pull is one and a burst salvo one per shot). Pooled flat rectangles
+  // (no tint, so Canvas draws them) at depth CFG.shell.depth, under the coins, telegraphs,
+  // enemies and shots. Motion and fade advance by frame delta; the throw is a local hash.
+  // At the cap a new casing is skipped (the oldest settled ones are still fading).
+  // Low keeps a few brief ones; reduce effects keeps fewer that drop and lie still.
+
+  initShells() {
+    this.shells = [];
+    this.shellSerial = 0;
+    this.shellPeak = 0;
+  }
+
+  ejectShell() {
+    if (!this.shells || !this.game.renderer || !ejectsShell(this.weaponDef.id)) return;
+    const low = isLowQuality();
+    const reduced = reducedEffects();
+    const serial = this.shellSerial++;
+    if (liveCount(this.shells) >= shellCap({ low, reduced })) return;
+    const plan = planShell({
+      weaponId: this.weaponDef.id,
+      x: this.player.sprite.x,
+      y: this.player.sprite.y,
+      aim: this.aimAngle,
+      serial,
+      low,
+      reduced,
+    });
+    const rect = acquire(this.shells, CFG.shell.maxShells, () =>
+      this.add
+        .rectangle(0, 0, 1, 1, 0xffffff)
+        .setDepth(CFG.shell.depth)
+        .setActive(false)
+        .setVisible(false),
+    );
+    if (!rect) return;
+    rect.plan = plan;
+    rect.st = shellState(plan);
+    rect.weaponId = this.weaponDef.id;
+    rect
+      .setFillStyle(plan.color, 1)
+      .setStrokeStyle(1, plan.edgeColor, 1)
+      .setSize(plan.w, plan.h)
+      .setActive(true);
+    this.placeShell(rect);
+  }
+
+  placeShell(rect) {
+    const st = rect.st;
+    rect
+      .setPosition(Math.round(st.x), Math.round(st.y - st.z))
+      .setRotation(st.rot)
+      .setAlpha(shellAlpha(rect.plan, st.age) ?? 0)
+      .setVisible(true);
+  }
+
+  updateShells(delta) {
+    if (!this.shells) return;
+    const i = CFG.shell.inset;
+    const bounds = { minX: i, maxX: this.arenaW - i, minY: i, maxY: this.arenaH - i };
+    for (const rect of this.shells) {
+      if (!rect.active) continue;
+      stepShell(rect.st, delta, bounds);
+      if (shellAlpha(rect.plan, rect.st.age) === null) {
+        rect.setActive(false).setVisible(false);
+        continue;
+      }
+      this.placeShell(rect);
+    }
+    const live = liveCount(this.shells);
+    if (live > this.shellPeak) this.shellPeak = live;
+  }
+
+  destroyShells() {
+    if (this.shells) for (const r of this.shells) r.destroy();
+    this.shells = [];
+  }
+
   destroySplats() {
     if (this.splats) for (const g of this.splats) g.destroy();
     this.splats = [];
@@ -7178,6 +7266,30 @@ export default class GameScene extends Phaser.Scene {
         denied: this.lightStats?.denied || 0,
         maxRadius: this.lightStats?.maxRadius || 0,
         inWindow: this.lightLimiter?.count(this.lightClock) || 0,
+      },
+      shellFx: {
+        sceneId: this.shellSceneId || 0,
+        live: liveCount(this.shells || []),
+        peak: this.shellPeak || 0,
+        ejected: this.shellSerial || 0,
+        depth: CFG.shell.depth,
+        items: (this.shells || [])
+          .filter((r) => r.active)
+          .map((r) => ({
+            weapon: r.weaponId,
+            x: Math.round(r.st.x),
+            y: Math.round(r.st.y),
+            z: Math.round(r.st.z * 10) / 10,
+            alpha: Math.round(r.alpha * 1000) / 1000,
+            age: Math.round(r.st.age),
+            bounces: r.st.bounces,
+            rest: r.st.rest,
+            color: r.plan.color,
+            scale: r.scaleX,
+            drawnW: r.width,
+            w: r.plan.w,
+            h: r.plan.h,
+          })),
       },
       splatFx: {
         live: liveCount(this.splats || []),
