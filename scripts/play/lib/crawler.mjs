@@ -88,6 +88,28 @@ export async function crawl(browser, url, { viewport = 'desktop', shotsDir, seed
     await page.evaluate(() => window.__arena.control.startRun({ startWave: 1 }));
     await settle(4000);
     await capture('game-hud');
+    // AF-0370: the power bar full (and the ZAP button lit on a phone), then a storm
+    // mid-strike on a few staged enemies.
+    await page.evaluate(() => window.__arena.control.fillPower());
+    await settle(200);
+    await capture('game-power-full');
+    await page.evaluate(() => {
+      const { x, y } = window.__arena.state.player;
+      const c = window.__arena.control;
+      for (const [dx, dy] of [
+        [70, -20],
+        [-90, 30],
+        [20, 90],
+        [-40, -90],
+        [130, 60],
+      ]) {
+        c.spawnFoe('Tank', x + dx, y + dy);
+      }
+      c.releasePower();
+    });
+    await settle(180);
+    await capture('game-power-storm');
+    await settle(800);
     // AF-0368: a kill message up next to the combo text (5 kills in one step).
     await page.evaluate(() => {
       const c = window.__arena.control;
