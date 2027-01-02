@@ -148,7 +148,10 @@ The loop drives this with `npm run art:job -- <job dir>` (queues the message,
 waits for `DONE.txt`), `npm run art:check -- <job dir>` (size, alpha, corners,
 soft-edge share of every `- out: <abs path> <W>x<H>` line in `job.md`) and
 `npm run -s autodev:codex-gate` (weekly Codex usage). Job template:
-`scripts/art/job-template.md`.
+`scripts/art/job-template.md`. Skin frames: `npm run art:frames -- <dir>
+<hueMin> <hueMax> <dirs> [--md out.md]` (consistency table vs idle) and
+`npm run art:walk -- <dir> <dirs>` (leg difference and foot lift; a flag means
+"look at it at game scale", not a failure).
 
 ## Autonomous development
 
