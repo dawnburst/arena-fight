@@ -554,6 +554,12 @@ export default class GameScene extends Phaser.Scene {
     this.initComboFx();
 
     this.input.keyboard.on('keydown', this.onKeyDown, this);
+    // AF-0288: macOS sends no keyup for a key pressed while Cmd is held, so Cmd+D
+    // would leave D (or an arrow, which fires in Keys mode) "down" and the player
+    // walking or shooting alone. The Meta keyup is the one event that still
+    // arrives, so it clears every key. Meta only: no reset on keydown or on
+    // Ctrl/Alt/Shift. The plugin removes its listeners on scene shutdown.
+    this.input.keyboard.on('keyup', this.onKeyUp, this);
     this.input.on('pointerdown', this.onPointerDown, this);
 
     if (this.demo) {
@@ -1861,6 +1867,10 @@ export default class GameScene extends Phaser.Scene {
 
     const shooting = time < this.player.shootUntil;
     this.player.barrel.setScale(PLAYER_WEAPON_SCALE * (shooting ? 1.08 : 1));
+  }
+
+  onKeyUp(event) {
+    if (event.key === 'Meta') this.input.keyboard.resetKeys();
   }
 
   directionFromVector(x, y) {
