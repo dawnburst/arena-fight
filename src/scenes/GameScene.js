@@ -80,6 +80,7 @@ import { ORIENTATION_PORTRAIT_EVENT } from '../input/orientationLock.js';
 import TouchControls, { PICKUP_CLEARANCE } from '../input/touchControls.js';
 import { touchActive } from '../input/touchMode.js';
 import { arrowAimAngle } from '../keyAim.js';
+import { createFlashLimiter, flashFrame, glowAlpha, planFlash } from '../lightFlash.js';
 import { fatalFrame, playerHitCue, tickFrame, tickRects } from '../playerHitFx.js';
 import { createPlayerRim } from '../playerRim.js';
 import { isLowQuality } from '../quality.js';
@@ -522,6 +523,7 @@ export default class GameScene extends Phaser.Scene {
       this.destroyKillShards();
       this.destroyHitFx();
       this.destroyExplosions();
+      this.destroyLightFlashes();
       this.destroyBossHitFx();
       this.destroyComboFx();
       this.destroyPlayerHitFx();
@@ -550,6 +552,7 @@ export default class GameScene extends Phaser.Scene {
     this.initKillBurst();
     this.initHitFx();
     this.initExplosions();
+    this.initLightFlashes();
     this.initBossHitFx();
     this.initPlayerHitFx();
     this.initHitStop();
@@ -1677,6 +1680,7 @@ export default class GameScene extends Phaser.Scene {
     this.updateKillShards(delta);
     this.updateHitFx(delta);
     this.updateExplosions(delta);
+    this.updateLightFlashes(delta);
     this.updateBossHitFx(delta);
     this.updatePlayerHitFx(delta);
     this.updateCoinGlints(delta);
@@ -4884,6 +4888,7 @@ export default class GameScene extends Phaser.Scene {
 
   // One flash per fire event, at the spot the first bullet appears.
   spawnMuzzleFlash() {
+    this.spawnMuzzleLight?.(); // AF-0365: its own gates (Low, reduce, 3 per second)
     if (isLowQuality() || !this.hitMuzzle) return;
     const f = CFG.hitFx.muzzle;
     const flash = acquire(this.hitMuzzle, f.max, () =>
@@ -5013,6 +5018,7 @@ export default class GameScene extends Phaser.Scene {
   // One blast of `radius` px (the real damage radius) centred on x, y.
   spawnExplosion(x, y, radius, delayMs = 0) {
     if (!this.explosionParts || !this.game.renderer) return;
+    if (delayMs === 0) this.spawnLightFlash('blast', x, y, radius);
     const c = CFG.explosion;
     const plan = planExplosion({
       x,
@@ -5096,6 +5102,101 @@ export default class GameScene extends Phaser.Scene {
     }
     const live = liveCount(this.explosionParts) + liveCount(this.explosionRings);
     if (live > this.explosionPeak) this.explosionPeak = live;
+  }
+
+  // ── Light flashes (AF-0365) ─────────────────────────────────────────────
+  // A soft additive glow (radial-gradient canvas texture, ADD blend) at the muzzle and
+  // at blasts, pooled and capped, drawn under enemies, telegraphs and enemy shots. The
+  // same ADD blend runs on WebGL and Canvas ('lighter'); the colour is baked into one
+  // texture per colour, so Canvas's missing tint support is not needed. Ages advance
+  // by frame delta; the 3-per-second window counts on `lightClock`, the sum of the
+  // frame deltas (it stops while paused), not on a scene-clock deadline. Low quality
+  // drops it, reduce effects drops shots and dims blasts. Nothing random.
+
+  initLightFlashes() {
+    this.lightGlows = [];
+    this.lightClock = 0;
+    this.lightLimiter = createFlashLimiter();
+    this.lightStats = { started: 0, denied: 0, peak: 0, maxRadius: 0 };
+  }
+
+  lightTexture(color) {
+    const key = `light-glow-${color.toString(16)}`;
+    if (this.textures.exists(key)) return key;
+    const size = 128;
+    const tex = this.textures.createCanvas(key, size, size);
+    const ctx = tex.getContext();
+    const r = (color >> 16) & 255;
+    const g = (color >> 8) & 255;
+    const b = color & 255;
+    const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    grad.addColorStop(0, `rgba(${r},${g},${b},1)`);
+    grad.addColorStop(0.35, `rgba(${r},${g},${b},0.45)`);
+    grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+    tex.refresh();
+    return key;
+  }
+
+  spawnMuzzleLight() {
+    this.spawnLightFlash(
+      'shot',
+      this.player.sprite.x + Math.cos(this.aimAngle) * PLAYER_BULLET_OFFSET,
+      this.player.sprite.y + Math.sin(this.aimAngle) * PLAYER_BULLET_OFFSET,
+    );
+  }
+
+  spawnLightFlash(kind, x, y, radius = 0) {
+    if (!this.lightGlows || !this.game.renderer) return;
+    const plan = planFlash({ kind, radius, low: isLowQuality(), reduced: reducedEffects() });
+    if (!plan) return;
+    if (!this.lightLimiter.tryStart(kind, this.lightClock)) {
+      this.lightStats.denied += 1;
+      return;
+    }
+    const c = CFG.lightFlash;
+    const glow = acquire(this.lightGlows, c.maxGlows, () =>
+      this.add
+        .image(0, 0, this.lightTexture(plan.color))
+        .setDepth(c.depth)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setActive(false)
+        .setVisible(false),
+    );
+    if (!glow) return;
+    glow.plan = plan;
+    glow.age = 0;
+    glow.setTexture(this.lightTexture(plan.color));
+    glow.setPosition(x, y).setActive(true).setVisible(false);
+    this.lightStats.started += 1;
+    this.lightStats.maxRadius = Math.max(this.lightStats.maxRadius, plan.radius);
+  }
+
+  updateLightFlashes(delta) {
+    if (!this.lightGlows) return;
+    this.lightClock += delta;
+    const canvas = this.game.renderer?.type === Phaser.CANVAS;
+    for (const glow of this.lightGlows) {
+      if (!glow.active) continue;
+      glow.age += delta;
+      const f = flashFrame(glow.plan, glow.age);
+      if (!f) {
+        glow.setActive(false).setVisible(false);
+        continue;
+      }
+      glow
+        .setDisplaySize(glow.plan.radius * 2 * f.scale, glow.plan.radius * 2 * f.scale)
+        .setAlpha(glowAlpha(f.alpha, canvas))
+        .setVisible(true);
+    }
+    const live = liveCount(this.lightGlows);
+    if (live > this.lightStats.peak) this.lightStats.peak = live;
+  }
+
+  destroyLightFlashes() {
+    if (this.lightGlows) for (const glow of this.lightGlows) glow.destroy();
+    this.lightGlows = [];
   }
 
   destroyExplosions() {
@@ -7001,6 +7102,14 @@ export default class GameScene extends Phaser.Scene {
         sparks: liveCount(this.hitSparks || []),
         rings: liveCount(this.hitRings || []),
         peak: this.hitFxPeak || 0,
+      },
+      lightFx: {
+        live: liveCount(this.lightGlows || []),
+        peak: this.lightStats?.peak || 0,
+        started: this.lightStats?.started || 0,
+        denied: this.lightStats?.denied || 0,
+        maxRadius: this.lightStats?.maxRadius || 0,
+        inWindow: this.lightLimiter?.count(this.lightClock) || 0,
       },
       explosionFx: {
         particles: liveCount(this.explosionParts || []),
