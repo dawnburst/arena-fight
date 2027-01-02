@@ -94,7 +94,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0291 | perf | Hide the base arena background while the boss overlay is fully opaque | done | 20 | auto | P3 | #631 |
 | AF-0290 | ux | HUD never shows whether a Phoenix charge is armed or spent | rejected | 16 | — | — | — |
 | AF-0289 | tech | Harness: expose Hexweaver beam geometry and make the fighter bot dodge it | rejected | 14 | — | — | — |
-| AF-0288 | bug | macOS: Cmd plus a game key leaves movement stuck (lost keyup) | approved | 18 | auto | P3 | — |
+| AF-0288 | bug | macOS: Cmd plus a game key leaves movement stuck (lost keyup) | done | 18 | auto | P3 | #711 |
 | AF-0287 | bug | Settings EFFECTS row ignores ?reduceEffects= while the QUALITY row shows URL: | rejected | 17 | — | — | — |
 | AF-0286 | bug | Save.setLoadout drops unknown nested loadout fields on write-back | done | 21 | auto | P3 | #624 |
 | AF-0285 | tech | Infinite fireball and big-coin pulse tweens are never stopped when the object is destroyed | done | 19 | auto | P3 | #688 |
