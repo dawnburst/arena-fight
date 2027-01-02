@@ -59,6 +59,7 @@ import { CFG } from '../config.js';
 import { DECOY_TYPE, MISSILE_TYPE } from '../deathCause.js';
 import { BOSS_SPRITES, ENEMY_SPRITES, RUNE_PROWLER_SPRITES } from '../enemies.js';
 import { ENEMY_BODY_CENTER, enemyBodyOffsetX } from '../enemyBodyCenter.js';
+import { bossBlasts, particleFrame, planExplosion, ringFrameAt } from '../explosion.js';
 import { cameraFlash, cameraShake, reducedEffects, slowMoAllowed } from '../fx.js';
 import { acquire, isHeavyKill, liveCount, ringFrame, sparkAngles, sparkCount } from '../hitFx.js';
 import { createHitStop, requestHitStop } from '../hitStop.js';
@@ -520,6 +521,7 @@ export default class GameScene extends Phaser.Scene {
       this.input.setDefaultCursor('default');
       this.destroyKillShards();
       this.destroyHitFx();
+      this.destroyExplosions();
       this.destroyBossHitFx();
       this.destroyComboFx();
       this.destroyPlayerHitFx();
@@ -547,6 +549,7 @@ export default class GameScene extends Phaser.Scene {
     }
     this.initKillBurst();
     this.initHitFx();
+    this.initExplosions();
     this.initBossHitFx();
     this.initPlayerHitFx();
     this.initHitStop();
@@ -1673,6 +1676,7 @@ export default class GameScene extends Phaser.Scene {
     this.updateCoins(time, delta);
     this.updateKillShards(delta);
     this.updateHitFx(delta);
+    this.updateExplosions(delta);
     this.updateBossHitFx(delta);
     this.updatePlayerHitFx(delta);
     this.updateCoinGlints(delta);
@@ -4191,14 +4195,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   explodeEnemy(x, y, radius, damagesPlayer, source = null) {
-    const blast = this.add.circle(x, y, radius, 0xff7043, 0.28).setDepth(4.2);
-    this.tweens.add({
-      targets: blast,
-      alpha: 0,
-      scale: 1.2,
-      duration: 260,
-      onComplete: () => blast.destroy(),
-    });
+    this.spawnExplosion(x, y, radius);
     if (damagesPlayer) {
       const d = Phaser.Math.Distance.Between(x, y, this.player.sprite.x, this.player.sprite.y);
       if (d <= radius) this.damagePlayer(CFG.bomber.explosionDamage, 'explosion:bomber');
@@ -4481,14 +4478,7 @@ export default class GameScene extends Phaser.Scene {
     if (mods.aoeRadius) {
       const r = mods.aoeRadius;
       const rSq = r * r;
-      const splash = this.add.circle(ex, ey, r, 0xff7043, 0.25);
-      this.tweens.add({
-        targets: splash,
-        alpha: 0,
-        scale: 1.2,
-        duration: 200,
-        onComplete: () => splash.destroy(),
-      });
+      this.spawnExplosion(ex, ey, r);
       // Copy: a splash kill splices the enemy out of the live array.
       this.enemies
         .getChildren()
@@ -4655,6 +4645,7 @@ export default class GameScene extends Phaser.Scene {
       // Flat bonus on top of the per-kill score, never multiplied by combo.
       this.score += CFG.boss.scorePerTier * Math.floor(this.wave / CFG.boss.everyNWaves);
       this.bossDeathBurst(x, y);
+      this.spawnBossExplosion(x, y);
       if (CFG.boss.clearAddsOnBossDeath) this.clearBossAdds();
       this.clearBossProjectiles(CFG.boss.clearAddsOnBossDeath);
       // Genuine boss defeat → advance the persistent checkpoint. Recorded here
@@ -5002,6 +4993,117 @@ export default class GameScene extends Phaser.Scene {
     this.hitMuzzle = [];
     this.hitSparks = [];
     this.hitRings = [];
+  }
+
+  // ── Pixel explosions (AF-0364, src/explosion.js) ────────────────────────
+  // Bomber blasts, Plasma splashes and the boss death. Pooled flat squares and ring
+  // strokes under CFG.explosion caps, drawn below telegraphs and enemy shots. Jitter
+  // comes from the plan's local hash (counter + position), never the seeded random
+  // stream, and ages advance by frame delta (no scene-clock deadline). Low and Reduce
+  // effects shrink it (see planExplosion); it never changes damage.
+
+  initExplosions() {
+    this.explosionParts = [];
+    this.explosionRings = [];
+    this.explosionSerial = 0;
+    this.explosionPeak = 0;
+    this.explosionExtent = 0;
+  }
+
+  // One blast of `radius` px (the real damage radius) centred on x, y.
+  spawnExplosion(x, y, radius, delayMs = 0) {
+    if (!this.explosionParts || !this.game.renderer) return;
+    const c = CFG.explosion;
+    const plan = planExplosion({
+      x,
+      y,
+      radius,
+      serial: this.explosionSerial++,
+      low: isLowQuality(),
+      reduced: reducedEffects(),
+      delayMs,
+    });
+    for (const p of plan.particles) {
+      const sq = acquire(this.explosionParts, c.maxParticles, () =>
+        this.add
+          .rectangle(0, 0, 1, 1, 0xffffff)
+          .setDepth(c.depth)
+          .setActive(false)
+          .setVisible(false),
+      );
+      if (!sq) break;
+      sq.plan = p;
+      sq.age = -p.delayMs;
+      sq.ox = x;
+      sq.oy = y;
+      sq.stage = -1;
+      sq.setActive(true).setVisible(false);
+    }
+    for (const r of plan.rings) {
+      const ring = acquire(this.explosionRings, c.maxRings, () =>
+        this.add
+          .circle(0, 0, 1)
+          .setDepth(c.depth + 0.01)
+          .setActive(false)
+          .setVisible(false),
+      );
+      if (!ring) break;
+      ring.plan = r;
+      ring.age = -r.delayMs;
+      ring.ox = x;
+      ring.oy = y;
+      ring.setStrokeStyle(r.width, r.color).setActive(true).setVisible(false);
+    }
+  }
+
+  spawnBossExplosion(x, y) {
+    for (const b of bossBlasts(x, y, CFG.boss.radius)) {
+      this.spawnExplosion(b.x, b.y, b.radius, b.delayMs);
+    }
+  }
+
+  updateExplosions(delta) {
+    if (!this.explosionParts) return;
+    for (const sq of this.explosionParts) {
+      if (!sq.active) continue;
+      sq.age += delta;
+      const f = particleFrame(sq.plan, sq.age);
+      if (!f) {
+        if (sq.age >= sq.plan.lifeMs) sq.setActive(false).setVisible(false);
+        continue;
+      }
+      if (f.color !== sq.stage) {
+        sq.stage = f.color;
+        sq.setFillStyle(sq.plan.colors[f.color], 1);
+      }
+      sq.setPosition(Math.round(sq.ox + f.dx), Math.round(sq.oy + f.dy));
+      sq.setDisplaySize(f.size, f.size).setAlpha(f.alpha).setVisible(true);
+      // Farthest drawn edge from the blast centre (read by the e2e radius check).
+      const far = Math.hypot(sq.x - sq.ox, sq.y - sq.oy) + f.size / 2;
+      if (far > this.explosionExtent) this.explosionExtent = far;
+    }
+    for (const ring of this.explosionRings) {
+      if (!ring.active) continue;
+      ring.age += delta;
+      const f = ringFrameAt(ring.plan, ring.age);
+      if (!f) {
+        if (ring.age >= ring.plan.lifeMs) ring.setActive(false).setVisible(false);
+        continue;
+      }
+      ring.setPosition(ring.ox, ring.oy).setRadius(f.radius).setAlpha(f.alpha).setVisible(true);
+      const edge = f.radius + ring.plan.width / 2;
+      if (edge > this.explosionExtent) this.explosionExtent = edge;
+    }
+    const live = liveCount(this.explosionParts) + liveCount(this.explosionRings);
+    if (live > this.explosionPeak) this.explosionPeak = live;
+  }
+
+  destroyExplosions() {
+    for (const pool of [this.explosionParts, this.explosionRings]) {
+      if (pool) for (const item of pool) item.destroy();
+    }
+    this.explosionParts = [];
+    this.explosionRings = [];
   }
 
   // ── Boss hit confirmation (AF-0235) ─────────────────────────────────────
@@ -6899,6 +7001,13 @@ export default class GameScene extends Phaser.Scene {
         sparks: liveCount(this.hitSparks || []),
         rings: liveCount(this.hitRings || []),
         peak: this.hitFxPeak || 0,
+      },
+      explosionFx: {
+        particles: liveCount(this.explosionParts || []),
+        rings: liveCount(this.explosionRings || []),
+        peak: this.explosionPeak || 0,
+        blasts: this.explosionSerial || 0,
+        extent: Math.round((this.explosionExtent || 0) * 100) / 100,
       },
       bossFx: {
         pain: this.bossPain?.active ? 1 : 0,

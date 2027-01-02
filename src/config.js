@@ -892,6 +892,58 @@ export const CFG = {
       color: 0xffffff,
     },
   },
+  // Pixel explosions (AF-0364, src/explosion.js + GameScene). Decoration only: flat
+  // fill squares and thin ring strokes (no tint, so Canvas draws them), below every
+  // telegraph and enemy bullet (`depth` 3.4; aim lines and the boss telegraph are 3.8,
+  // enemies 4, shots 4.5). Every shape stays inside the blast radius it is given
+  // (bomber explosionRadius, Plasma aoeRadius, boss radius x bossScale), so the
+  // picture is the damage area. Jitter is a local hash of position and a per-scene
+  // counter (never Math.random), and time advances by frame delta, not the clock.
+  explosion: {
+    depth: 3.4,
+    maxParticles: 160, // hard cap on live squares, all blasts together
+    maxRings: 8,
+    maxPerBlast: 60, // squares one blast may start
+    // Counts are per px of radius, then scaled by `low` / `reduced` below.
+    core: { count: 3, sizeFrac: 0.3, lifeMs: 150, colors: [0xfff8d6, 0xffe082] },
+    fire: {
+      perRadius: 0.4,
+      size: [4, 9],
+      lifeMs: [260, 480],
+      reach: [0.3, 1],
+      colors: [0xffd54f, 0xff8a3d, 0xd84315, 0x8d2d12],
+    },
+    smoke: {
+      perRadius: 0.2,
+      size: [6, 10],
+      lifeMs: [500, 800],
+      reach: [0.25, 0.85],
+      delayMs: 80,
+      alpha: 0.65,
+      colors: [0x4a4046, 0x2b272c],
+    },
+    embers: {
+      count: 5,
+      size: [2, 3],
+      lifeMs: [700, 1100],
+      reach: [0.5, 0.95],
+      colors: [0xffd54f, 0xff8a3d, 0xa33b1a],
+    },
+    // Thin rings: end radius is a fraction of the blast radius (the first is 1).
+    rings: [
+      { startRadius: 8, endFrac: 1, lifeMs: 220, width: 2, color: 0xfff3c4, alpha: 0.9 },
+      { startRadius: 4, endFrac: 0.7, lifeMs: 170, width: 2, color: 0xff8a3d, alpha: 0.9 },
+    ],
+    // Low quality keeps a small core, a few fire squares and the outer ring.
+    low: { fireScale: 0.35, smoke: false, embers: false, rings: 1 },
+    // Reduce effects: half the squares, no embers, a dimmer core, the outer ring only.
+    reduced: { countScale: 0.5, embers: false, coreAlpha: 0.5, rings: 1 },
+    bossScale: 2.2, // boss death blast radius = CFG.boss.radius x this
+    bossSatellites: [
+      { delayMs: 140, angle: 0.9, distFrac: 0.6, radiusFrac: 0.55 },
+      { delayMs: 280, angle: 3.6, distFrac: 0.55, radiusFrac: 0.5 },
+    ],
+  },
   // In-game pause menu (GameScene.buildPauseMenu): Resume / Restart / Settings /
   // Quit, navigable by keyboard, mouse, and touch.
   pause: {
