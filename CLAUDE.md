@@ -51,6 +51,8 @@ Art jobs and Codex usage (`docs/autodev/DESIGN.md` §9.1; images are made by the
 ```bash
 npm run art:job -- art-work/<ID>/<job>     # queue the job to the "Arena Fight Codex" session, wait for DONE.txt (--timeout <min>)
 npm run art:check -- art-work/<ID>/<job>   # verify each output in job.md: exists, size, RGBA, clear corners, partly transparent share, limit 12 % for new art (--max-partial <pct> overrides)
+npm run art:frames -- <dir> <hueMin> <hueMax> <dir1,dir2,...> [--md out.md]   # skin frame consistency table vs idle: accent colour, head/torso/leg widths, area, edge (DESIGN 9.1 step 9)
+npm run art:walk -- <dir> <dir1,dir2,...>   # walk1/walk2 and walk/idle leg difference, foot lift; a flag means "look at it at game scale", not a failure (exit 0)
 npm run -s autodev:codex-gate              # Codex weekly usage as JSON; exit 0 below 50%, 2 at/above, 3 unreadable
 ```
 

@@ -775,7 +775,7 @@ One art job at a time.
    foot stays on the idle feet row, and the raised side swaps between walk1
    and walk2. The raised leg stays attached at full width (never a stub) and
    the hips stay solid. For short legs under a solid body, Codex tends to cut
-   the leg to a stub; `art-work/tools/build-walk.mjs` instead builds a walk
+   the leg to a stub; `scripts/art/build-walk.mjs` instead builds a walk
    frame from idle's own pixels, lifting idle's lower leg and drawing it over
    the hips as a leg swinging toward the camera (AF-0260). Left to draw whole
    frames, Codex drifted in colour saturation, body thickness and edge
@@ -793,12 +793,12 @@ One art job at a time.
    pass with the baseline unchanged.
 9. **Frame consistency** (skin and character frames). Before the PR, measure
    every frame against the idle frame of its direction with
-   `node art-work/tools/frame-consistency.mjs <dir> <accentHueMin>
+   `npm run art:frames -- <dir> <accentHueMin>
    <accentHueMax> <dir1,dir2,...> --md <out.md>`. For each frame it reports the
    accent colour (plume, tabard and so on) with its saturation and distance
    from idle, head width, torso and leg thickness, body area and edge contrast.
    Walk frames should be within about 2 px of idle, with the accent colour
-   distance close to 0. Also run `node art-work/tools/walk-legs.mjs <dir>
+   distance close to 0. Also run `npm run art:walk -- <dir>
    <dirs>`, a port of the AF-0352 `legDiff` (lowest 40 % of the union box,
    alpha > 32, xor / union). It prints walk1/walk2, walk1/idle and idle/walk2
    and each frame's foot rows. Targets: walk1/walk2 **>= 0.20, or a foot
@@ -808,12 +808,16 @@ One art job at a time.
    flag a frame for a look at game scale (about 0.78); they do not replace
    that look. Pose-dependent widths (dash, hit, death) are marked
    "(pose)" and judged by eye. Also make an animated walk1, idle, walk2, idle
-   strip per direction (`art-work/tools/walk-strip.sh`) and a contact sheet
-   (`art-work/tools/contact-sheet.sh`). Send the sheet, the table and the strips
-   to the harness session before the merge. `palette-snap.mjs` maps a frame to
+   strip per direction (`scripts/art/walk-strip.sh`) and a contact sheet
+   (`scripts/art/contact-sheet.sh`). Send the sheet, the table and the strips
+   to the harness session before the merge. `scripts/art/palette-snap.mjs` maps a frame to
    the idle palette, but it only reduces colour drift and cannot fix the
-   build. The tools are git-ignored under `art-work/tools/` until AF-0373
-   moves them into `scripts/art/`.
+   build. The tools live in `scripts/art/` (AF-0373: node only, PNG decode and encode
+   in `png.mjs`; the strip and sheet scripts need ffmpeg and are for viewing).
+   The other editing tools (`fill-holes`, `fix-slit`, `lift-leg`, `shift-leg`,
+   `keep-panel`) run as `node scripts/art/<tool>.mjs`, usage in each header.
+   `art:walk` flags a direction for a look at game scale; a flag is not a
+   failure and the command exits 0 unless a file is missing or unreadable.
 10. **PR.** Before/after sprite sheet and the frame-consistency table in the
    body, and the owner's sample approval quoted. Merge class per D23.
 11. **Codex unavailable** (no session named "Arena Fight Codex", a refusal, or
