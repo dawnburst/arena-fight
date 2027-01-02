@@ -17,6 +17,15 @@ import {
   resolveBackground,
 } from '../backgrounds.js';
 import {
+  blastDamage,
+  hitBarrel,
+  igniteNear,
+  makeBarrel,
+  nearSegment,
+  planBarrels,
+  stepBarrels,
+} from '../barrels.js';
+import {
   bossArtFiles,
   bossArtLoader,
   bossBodyGeometry,
@@ -99,7 +108,7 @@ import { ejectsShell, planShell, shellAlpha, shellCap, shellState, stepShell } f
 import { DEFAULT_SKIN_ID, getSkin } from '../skins.js';
 import { drawSniperAimLine } from '../sniperAim.js';
 import { planSplat, splatAlpha, splatCap } from '../splat.js';
-import { isE2EEnabled } from '../testHooks.js';
+import { getE2ESeed, isE2EEnabled } from '../testHooks.js';
 import { TUTORIAL_SCRIPT, TutorialController, tutorialBody } from '../tutorial.js';
 import { fullscreenSupported, hudScaleFor, toggleFullscreen } from '../viewport.js';
 import {
@@ -540,6 +549,7 @@ export default class GameScene extends Phaser.Scene {
       this.destroyLightFlashes();
       this.destroySplats();
       this.destroyShells();
+      this.destroyBarrels();
       this.destroyBossHitFx();
       this.destroyComboFx();
       this.destroyKillMessage();
@@ -572,6 +582,7 @@ export default class GameScene extends Phaser.Scene {
     this.initLightFlashes();
     this.initSplats();
     this.initShells();
+    this.initBarrels();
     this.shellSceneId = ++shellSceneCounter;
     this.initBossHitFx();
     this.initPlayerHitFx();
@@ -1702,6 +1713,7 @@ export default class GameScene extends Phaser.Scene {
     this.updateKillShards(delta);
     this.updateHitFx(delta);
     this.updateExplosions(delta);
+    this.updateBarrels(delta);
     this.updateLightFlashes(delta);
     this.updateSplats(delta);
     this.updateShells(delta);
@@ -2080,6 +2092,7 @@ export default class GameScene extends Phaser.Scene {
         } else if (this.damageEnemy(enemy, px, py, dmg) > 0) hitAny = true;
       }
     }
+    this.laserHitBarrels(px, py, ex, ey, pad);
     // One shot per laser; one hit if any target took damage (piercing counts once).
     if (!this.demo) {
       this.runStats.shotsFired += 1;
@@ -4298,6 +4311,7 @@ export default class GameScene extends Phaser.Scene {
     this.wave += 1;
     const n = this.wave;
     this.recordTestEvent('waveStart', { wave: n, boss: this.isBossWave(n) });
+    this.placeBarrels(n);
     // Enemy speed scales with the wave but stops growing past speedCapWave.
     const speedWave = Math.min(n, CFG.waves.speedCapWave);
     this.enemySpeedThisWave = CFG.enemy.speed + CFG.waves.enemySpeedGrowth * (speedWave - 1);
@@ -5397,6 +5411,134 @@ export default class GameScene extends Phaser.Scene {
   destroyLightFlashes() {
     if (this.lightGlows) for (const glow of this.lightGlows) glow.destroy();
     this.lightGlows = [];
+  }
+
+  // ── Explosive barrels (AF-0369, src/barrels.js, CFG.barrel) ─────────────
+  // A few barrels per wave, placed at wave start (not in the demo or the tutorial). A
+  // player bullet or laser lights one; its fuse counts game steps (updateBarrels runs
+  // once per simulated update), then it blows through spawnExplosion (drawn radius =
+  // damage radius), hurts enemies in that radius (the boss only CFG.barrel.bossDamage)
+  // and lights every unlit barrel inside it. Never damagePlayer. No scene-clock
+  // deadline and no random stream: placement is a local hash of the wave and a run salt.
+
+  initBarrels() {
+    this.barrels = [];
+    this.barrelStats = { placed: 0, blasts: 0, kills: 0, steps: 0 };
+    this.barrelSalt = getE2ESeed() ?? Date.now() % 2147483647;
+    for (const [key, lit] of [
+      ['barrel', false],
+      ['barrel-lit', true],
+    ]) {
+      // HEADLESS (play harness, logic only) has no renderer: no textures, no images.
+      if (!this.game.renderer || this.textures.exists(key)) continue;
+      const g = this.make.graphics({ x: 0, y: 0, add: false });
+      g.fillStyle(0x000000, 0.3).fillRect(2, 40, 30, 6); // shadow
+      g.fillStyle(lit ? 0x6b2a00 : 0x5a1310).fillRect(2, 2, 30, 38); // outline
+      g.fillStyle(lit ? 0xffb74d : 0xd8392f).fillRect(4, 4, 26, 34); // body
+      g.fillStyle(lit ? 0xfff3c4 : 0xf06a5e).fillRect(7, 4, 6, 34); // highlight
+      g.fillStyle(0x8a8f99).fillRect(2, 10, 30, 4).fillRect(2, 30, 30, 4); // bands
+      g.fillStyle(lit ? 0xffffff : 0xffd54f).fillRect(12, 17, 10, 10); // hazard label
+      g.fillStyle(0x14161c).fillRect(16, 18, 3, 5).fillRect(16, 24, 3, 2);
+      g.generateTexture(key, 34, 46);
+      g.destroy();
+    }
+  }
+
+  // `spots` (test hook) replaces the planned layout.
+  placeBarrels(wave, spots = null) {
+    this.clearBarrels();
+    if (!CFG.barrel.enabled || this.demo || this.tutorial) return;
+    const player = this.player?.sprite;
+    const list =
+      spots ??
+      planBarrels({
+        wave,
+        salt: this.barrelSalt,
+        area: { w: this.arenaW, h: this.arenaH },
+        player: { x: player?.x ?? this.arenaW / 2, y: player?.y ?? this.arenaH / 2 },
+        occluded: this.touch
+          ? (x, y, margin) => this.touch.isOccluded(x, y, margin + PICKUP_CLEARANCE)
+          : null,
+      });
+    for (const { x, y } of list) {
+      const b = makeBarrel(x, y);
+      if (this.game.renderer) b.img = this.add.image(x, y, 'barrel').setDepth(CFG.barrel.depth);
+      this.barrels.push(b);
+    }
+    this.barrelStats.placed += list.length;
+    this.recordTestEvent('barrels', { wave, count: list.length });
+  }
+
+  clearBarrels() {
+    for (const b of this.barrels || []) b.img?.destroy();
+    this.barrels = [];
+  }
+
+  destroyBarrels() {
+    this.clearBarrels();
+  }
+
+  // Sweeps each shot's last step against the idle barrels; a lit or blown barrel lets
+  // shots through. Runs every simulated step.
+  updateBarrels(delta) {
+    if (!this.barrels?.length) return;
+    this.barrelStats.steps += 1;
+    const c = CFG.barrel;
+    for (const bullet of this.bullets.getChildren().slice()) {
+      if (!bullet.active || !bullet.bulletMods) continue;
+      const v = bullet.body?.velocity;
+      const x0 = bullet.x - (v ? (v.x * delta) / 1000 : 0);
+      const y0 = bullet.y - (v ? (v.y * delta) / 1000 : 0);
+      const reach = c.bodyRadius + (bullet.radius || CFG.bullet.radius);
+      for (const b of this.barrels) {
+        if (b.state !== 'idle' || !nearSegment(b.x, b.y, x0, y0, bullet.x, bullet.y, reach)) {
+          continue;
+        }
+        hitBarrel(b);
+        if (!bullet.bulletMods.piercing) {
+          bullet.destroy();
+          break;
+        }
+      }
+    }
+    for (const b of stepBarrels(this.barrels)) this.explodeBarrel(b);
+    this.barrels = this.barrels.filter((b) => {
+      if (b.state !== 'blown') return true;
+      b.img?.destroy();
+      return false;
+    });
+    for (const b of this.barrels) {
+      if (b.state === 'lit' && b.img && b.img.texture.key !== 'barrel-lit') {
+        b.img.setTexture('barrel-lit');
+      }
+    }
+  }
+
+  laserHitBarrels(x1, y1, x2, y2, pad) {
+    for (const b of this.barrels || []) {
+      if (nearSegment(b.x, b.y, x1, y1, x2, y2, CFG.barrel.bodyRadius + pad)) hitBarrel(b);
+    }
+  }
+
+  explodeBarrel(b) {
+    const c = CFG.barrel;
+    this.spawnExplosion(b.x, b.y, c.blastRadius);
+    shakeCamera(this, c.shakeMs, c.shakeIntensity);
+    let kills = 0;
+    for (const e of this.enemies.getChildren().slice()) {
+      if (!e.active) continue;
+      const isBoss = e.type === 'boss';
+      const reach = c.blastRadius + (isBoss ? CFG.boss.radius : 0);
+      if (Math.hypot(b.x - e.x, b.y - e.y) > reach) continue;
+      const amount = blastDamage(isBoss);
+      if (isBoss) this.damageBoss(e, b.x, b.y, amount, false);
+      else this.damageEnemy(e, b.x, b.y, amount);
+      if (!e.active) kills += 1;
+    }
+    igniteNear(this.barrels, b.x, b.y, c.blastRadius, c.chainFuseSteps);
+    this.barrelStats.blasts += 1;
+    this.barrelStats.kills += kills;
+    this.recordTestEvent('barrelBlast', { wave: this.wave, kills });
   }
 
   // ── Colour splats (AF-0366, src/splat.js) ───────────────────────────────
@@ -7478,6 +7620,22 @@ export default class GameScene extends Phaser.Scene {
             w: r.plan.w,
             h: r.plan.h,
           })),
+      },
+      barrelFx: {
+        ...(this.barrelStats || {}),
+        depth: CFG.barrel.depth,
+        underTouch: this.touch
+          ? (this.barrels || []).filter((b) =>
+              this.touch.isOccluded(b.x, b.y, CFG.barrel.bodyRadius + PICKUP_CLEARANCE),
+            ).length
+          : 0,
+        items: (this.barrels || []).map((b) => ({
+          x: b.x,
+          y: b.y,
+          state: b.state,
+          fuse: b.fuse,
+          texture: b.img?.texture.key ?? null,
+        })),
       },
       splatFx: {
         live: liveCount(this.splats || []),

@@ -41,6 +41,7 @@ function setup({ demo = false, ys = [], dmgs = [] } = {}) {
     arenaH: 600,
     weaponDef: { fire: { bulletMods: { damage: 3 } } },
     enemies: { getChildren: () => enemies },
+    laserHitBarrels: () => {},
     pointToSegmentDistance: (...a) => GameScene.prototype.pointToSegmentDistance.apply(scene, a),
     damageEnemy: (e) => dmgs[e.i] ?? 0,
     maybeStartNextWave: () => {},

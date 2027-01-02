@@ -206,6 +206,25 @@ function makeControl(game) {
       gs.jumpToWave(n);
       return true;
     },
+    // AF-0369: replaces the wave's barrels with these [{x, y}] spots.
+    placeBarrels(spots) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      gs.placeBarrels(gs.wave, spots);
+      return true;
+    },
+    // AF-0369: fires a real player bullet at barrel `i` from 120 px away on its left
+    // (or its right, near the left edge). Returns false if there is no such barrel.
+    shootBarrel(i) {
+      const gs = activeGameScene(game);
+      const b = gs?.barrels?.[i];
+      if (!b) return false;
+      const left = b.x - 120 >= 30;
+      gs.player.sprite.setPosition(left ? b.x - 120 : b.x + 120, b.y);
+      gs.aimAngle = left ? 0 : Math.PI;
+      gs.fireBullet(gs.time.now);
+      return true;
+    },
     // Counts one boss kill in the current run's stats (AF-0073 flush e2e).
     creditBossKill() {
       const gs = activeGameScene(game);
