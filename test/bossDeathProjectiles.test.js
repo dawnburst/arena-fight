@@ -38,6 +38,7 @@ function setup() {
     spawnKillBurst: () => {},
     payBossReward: () => {},
     bossDeathBurst: () => {},
+    spawnBossExplosion: () => {},
     clearBossAdds: () => {},
     teardownBossState: vi.fn(),
     enemyProjectiles: { getChildren: () => children.filter((c) => c.active) },

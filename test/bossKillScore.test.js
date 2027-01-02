@@ -40,6 +40,7 @@ function setup(over = {}) {
     spawnKillBurst: () => {},
     payBossReward: () => {},
     bossDeathBurst: () => {},
+    spawnBossExplosion: () => {},
     clearBossAdds: () => {},
     clearBossProjectiles: () => {},
     teardownBossState: () => {},
