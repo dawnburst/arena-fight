@@ -65,6 +65,7 @@ To serve on a different host port, change the left side of the `-p` mapping (e.g
 | Fire (hold) | Left mouse button |
 | Dash | `Space` |
 | Swap weapon | `C` (when a second weapon is equipped) |
+| Super power | `E` when the POWER bar is full (about 25 kills); touch: the ZAP button. Strikes nearby enemies with lightning |
 | Pause / Resume | `P` or `Esc` |
 | Fullscreen | `F` |
 | Menu navigation | Mouse or arrow keys + `Enter` |
