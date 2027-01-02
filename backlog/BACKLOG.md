@@ -10,6 +10,11 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0379 | feature | U5. Enemies come in through the gates (after U1 is approved) | approved | — | owner | P3 | — |
+| AF-0378 | feature | U4. Light through the waves: day to night over the nine waves before each boss | approved | — | auto | P2 | — |
+| AF-0377 | art | U3. Drawn pickups: gift crate and shield orb as two-frame pictures | approved | — | auto | P2 | — |
+| AF-0376 | feature | U2. Results and pause screens: row icons, count-up numbers, drawn titles, pause stats | approved | — | auto | P2 | — |
+| AF-0375 | art | U1. Arena walls and gates (stone wall around the floor, closed gates, our banners) | approved | — | owner | P2 | — |
 | AF-0374 | feature | Sandworm: new enemy that tunnels, warns, bursts out and surfaces | approved | — | owner | P1 | — |
 | AF-0373 | tech | Move the art frame-consistency tools into scripts/art | done | — | auto | P3 | — |
 | AF-0372 | tech | Touch aim specs boot without the forced renderer (daily WebGL job) | done | — | auto | P1 | #703 |
