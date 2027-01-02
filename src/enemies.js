@@ -404,7 +404,7 @@ export const ENEMY_BESTIARY = [
     power:
       'Sweeps arcane beams, spawns projectile-firing mirror clones, then pulls the arena into a damaging gravity well.',
     counter:
-      'Break the shield via the orbiting weak points, move with the beam gaps, kill clones fast, and fight the gravity pull.',
+      'Snipe the orbiting weak points to get past the shield, move with the beam gaps, kill clones fast, and fight the gravity pull.',
   },
   {
     id: 'boss-bombardier',
@@ -480,7 +480,7 @@ export const ENEMY_BESTIARY = [
     power:
       'Alternates crushing charges, radial barrages, shield re-raises, and spiraling cold-gray fire through three phases.',
     counter:
-      'Break or bypass the shield with weak-point shots, sidestep each charge, and use the shield-slam window to reposition.',
+      'Bypass the shield with weak-point shots, sidestep each charge, and use the shield-slam window to reposition.',
   },
   {
     id: 'boss-voidcaller',
