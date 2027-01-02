@@ -120,7 +120,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0265 | ux | Boss charge telegraph is a 3 px line over a ~160 px danger lane | rejected | 18 | — | — | — |
 | AF-0264 | ux | Settings: EFFECTS and QUALITY in the title band; the hint crowds the last row | rejected | 14 | — | — | — |
 | AF-0263 | ux | Game over: say what the run's coins can buy | rejected | 13 | — | — | — |
-| AF-0262 | art | Knight skin: the 18 up-facing frames show the front (visor, tabard) | approved | 18 | auto | P3 | — |
+| AF-0262 | art | Knight skin: the 18 up-facing frames show the front (visor, tabard) | done | 18 | auto | P3 | — |
 | AF-0261 | tech | Harness sprite sheet: stable dash cell and a north-idle cell per skin | done | 19 | auto | P3 | #605 |
 | AF-0260 | art | Panda skin: redraw the 18 back views in the original soft style | approved | — | auto | P2 | — |
 | AF-0259 | art | Wave ribbon, GAME OVER title and boss phase chip | rejected | 15 | — | — | — |
