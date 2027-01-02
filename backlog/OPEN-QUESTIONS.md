@@ -34,6 +34,7 @@ sets `asked` and records answers.
 | OQ-014 | 2027-01-01 | AF-0369 | Explosive barrels defaults: they hurt enemies only (never the player), bosses take limited damage, count and blast from the demo. Keep or change? | waiting | Ask with the needs-owner PR and its test copy |
 | OQ-015 | 2027-01-01 | AF-0370 | Super power defaults: about 25 kills to fill, bar empties at the end of the run, limited damage to bosses. Keep or change? | waiting | Ask with the needs-owner PR and its test copy |
 | OQ-016 | 2027-01-01 | AF-0371 | Practice room: its look and place in the Store; weapons only, or mods too? | waiting | Ask with the needs-owner PR and its test copy |
+| OQ-017 | 2027-01-02 | AF-0374 | Sandworm defaults: first met in wave 31, at most 2 at once, 0.9 s warning, 1 damage, 3 hits to kill, bosses do not summon it. Keep or change? | waiting | Ask with the needs-owner PR and its test copy |
 
 ## Answered
 

@@ -10,6 +10,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
+| AF-0374 | feature | Sandworm: new enemy that tunnels, warns, bursts out and surfaces | approved | — | owner | P1 | — |
 | AF-0373 | tech | Move the art frame-consistency tools into scripts/art | done | — | auto | P3 | — |
 | AF-0372 | tech | Touch aim specs boot without the forced renderer (daily WebGL job) | done | — | auto | P1 | #703 |
 | AF-0371 | feature | Practice room: try any weapon before buying it (from the Store) | approved | — | owner | P2 | — |
