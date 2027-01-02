@@ -453,6 +453,13 @@ function makeControl(game) {
         coins: gs.coins.countActive(true),
       };
     },
+    // AF-0365: `n` real shots (fireWeaponShot) in one call, i.e. on one frame clock.
+    fireShots(n = 1) {
+      const gs = activeGameScene(game);
+      if (!gs) return false;
+      for (let i = 0; i < n; i++) gs.fireWeaponShot(gs.time.now);
+      return true;
+    },
     fireProbeBullet() {
       const gs = activeGameScene(game);
       if (!gs) return false;

@@ -944,6 +944,25 @@ export const CFG = {
       { delayMs: 280, angle: 3.6, distFrac: 0.55, radiusFrac: 0.5 },
     ],
   },
+  // Light flashes (AF-0365, src/lightFlash.js + GameScene). A weak, soft additive glow
+  // (ADD blend, a radial-gradient texture) at the muzzle and at blasts. Decoration only:
+  // local (never wider than maxRadius, never full screen), drawn at `depth` under the
+  // enemies (4), telegraphs (3.8+), enemy shots (4.5) and the explosion squares (3.4),
+  // at most `maxPerSecond` starts per second over a rolling window of frame time (shots
+  // may use `shotSlots` of them), its own pool cap, none on Low quality, no shots and a
+  // dim short blast when effects are reduced. Nothing is random.
+  lightFlash: {
+    depth: 3.3,
+    maxRadius: 130, // px, a hard upper bound for any glow
+    maxGlows: 4, // live glows, all kinds
+    maxPerSecond: 3,
+    windowMs: 1000,
+    shotSlots: 2, // of maxPerSecond; the last slot is kept for a blast
+    canvasAlphaScale: 0.8, // Canvas draws ADD as 'lighter', slightly weaker
+    shot: { color: 0xffe08a, radius: 44, alpha: 0.4, lifeMs: 120 },
+    blast: { color: 0xffa94d, minRadius: 50, radiusScale: 1.5, alpha: 0.4, lifeMs: 300 },
+    reduced: { alphaScale: 0.35, lifeScale: 0.6 },
+  },
   // In-game pause menu (GameScene.buildPauseMenu): Resume / Restart / Settings /
   // Quit, navigable by keyboard, mouse, and touch.
   pause: {
