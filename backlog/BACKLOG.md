@@ -76,7 +76,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0309 | bug | Settings crashes on a non-string `settings.touchControls` | rejected | 15 | — | — | — |
 | AF-0308 | ux | Store rows are ~19 CSS px tall; a slightly low tap opens the next item's buy prompt | rejected | 15 | — | — | — |
 | AF-0307 | ux | Settings rows, tabs and the in-run MENU are 20-26 CSS px tall on phones | rejected | 14 | — | — | — |
-| AF-0306 | ux | Loadout ◀/▶ cyclers are 24-25 CSS px on phones | in-review | 21 | auto | P3 | — |
+| AF-0306 | ux | Loadout ◀/▶ cyclers are 24-25 CSS px on phones | done | 21 | auto | P3 | #709 |
 | AF-0305 | ux | Desktop mouse-only players have no BACK button in Store, Settings, Achievements, Monsters | rejected | 16 | — | — | — |
 | AF-0304 | ux | Loadout ignores the mouse on desktop | done | 20 | auto | P3 | #642 |
 | AF-0303 | bug | Settings background cards only respond around their top-left corner | done | 23 | auto | P2 | #641 |
