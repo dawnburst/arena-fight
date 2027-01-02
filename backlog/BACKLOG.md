@@ -88,7 +88,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0297 | bug | Normal enemies can spawn ~48 px from a player standing at a wall | rejected | — | — | — | — |
 | AF-0296 | ux | Bomber windup shows no blast-radius telegraph | rejected | 16 | — | — | — |
 | AF-0295 | tech | Harness: record the run's coins in the bot result | done | 20 | auto | P3 | #634 |
-| AF-0294 | tech | Harness: label the boss entrance `intro`, not `phaseChange`, in the damage timeline | approved | 19 | auto | P3 | — |
+| AF-0294 | tech | Harness: label the boss entrance `intro`, not `phaseChange`, in the damage timeline | done | 19 | auto | P3 | #708 |
 | AF-0293 | balance | Wave-20 boss plateau: about 3 runs of grind before a kit that passes it | rejected | 15 | — | — | — |
 | AF-0292 | balance | Price inversions: sniper and boomerang cost more than cheaper weapons that go further | rejected | 15 | — | — | — |
 | AF-0291 | perf | Hide the base arena background while the boss overlay is fully opaque | done | 20 | auto | P3 | #631 |
