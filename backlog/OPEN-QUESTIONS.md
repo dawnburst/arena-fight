@@ -21,7 +21,6 @@ sets `asked` and records answers.
 |---|---|---|---|---|---|
 | OQ-001 | 2027-01-01 | AF-0239 | Healing heart defaults: 50 % of waves have one; "3 enemies or less" counts every enemy left in the wave, so most boss fights give none; nothing is saved up at full health. Keep or change? | asked | With the local test copy |
 | OQ-002 | 2027-01-01 | AF-0361 | After a week with these two files: stop here, or add the facts file, the event wake-up or the current-state page? | waiting | Review 2027-01-08, with a recommendation |
-| OQ-003 | 2026-12-31 | AF-0292, AF-0293 | Sniper alone and Boomerang alone never beat the wave-10 boss in bot runs. Change them? | waiting | Measure again after #569 merges, then ask with numbers |
 | OQ-004 | 2026-12-09 | AF-0042 | After wave 100: endless play with the last boss repeating, or a victory ending? | parked | — |
 | OQ-005 | 2026-12-09 | AF-0063, AF-0065 | In the tutorial, should pause open the normal pause menu instead of leaving, and keep the current panel? | parked | — |
 | OQ-006 | 2026-12-09 | AF-0067 | May a weapon swap shorten a slow weapon's cooldown, as it does now? | parked | — |
@@ -40,3 +39,4 @@ sets `asked` and records answers.
 
 | ID | Question | Answer |
 |---|---|---|
+| OQ-003 | Sniper alone and Boomerang alone never beat the wave-10 boss in bot runs. Change them? | OD-039 "boomerang keep" (2027-01-02): no Boomerang change; re-measured after #699, the Sniper needs none either |
