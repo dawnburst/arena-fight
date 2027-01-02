@@ -88,6 +88,14 @@ export async function crawl(browser, url, { viewport = 'desktop', shotsDir, seed
     await page.evaluate(() => window.__arena.control.startRun({ startWave: 1 }));
     await settle(4000);
     await capture('game-hud');
+    // AF-0368: a kill message up next to the combo text (5 kills in one step).
+    await page.evaluate(() => {
+      const c = window.__arena.control;
+      for (let i = 0; i < 5; i++) c.spawnFoe('Swarmer', 300 + i * 24, 220);
+      c.hitFoes(999);
+    });
+    await settle(200);
+    await capture('game-kill-message');
     await pauseCycle({ hold, waitOverlay, capture, issues });
 
     await page.evaluate(() => window.__arena.control.startRun({ startWave: 10 }));
