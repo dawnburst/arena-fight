@@ -763,6 +763,29 @@ export const CFG = {
     scale: 0.3,
     durationMs: 1000,
   },
+  // Weapon fire sounds (AF-0318, src/weaponSfx.js). Seven weapons reuse laser.wav at
+  // their own pitch and level; sniper, beam and plasma keep their own calls. `rate` is
+  // Phaser's playback rate (pitch and speed together, no correction); `volume` is the
+  // level from the owner's listening page (absolute, 0..1). `reference` is
+  // SFX.laser.volume (a test keeps them equal): playSfx multiplies the SFX base
+  // volume, so the scene passes volume / reference, and the heard level equals the
+  // page at the sound slider's 100 % (the slider and the mute switch scale it as for
+  // every sfx). `minGapMs` (optional) is the least gap between two plays of that
+  // weapon: rapid fires every 130 ms and its 0.41 s sample at 1.85x lasts 224 ms,
+  // so 180 ms plays about every second shot (~7 per s) instead of stacking voices.
+  // No random pitch: the same shot always sounds the same.
+  weaponSfx: {
+    reference: 0.42,
+    weapons: {
+      pistol: { rate: 1.5, volume: 0.16 },
+      burst: { rate: 1.65, volume: 0.15 },
+      shotgun: { rate: 0.6, volume: 0.34 },
+      spread: { rate: 1.15, volume: 0.2 },
+      rapid: { rate: 1.85, volume: 0.09, minGapMs: 180 },
+      boomerang: { rate: 0.75, volume: 0.24 },
+      'twin-pulse': { rate: 1.3, volume: 0.18 },
+    },
+  },
   // Hit-stop (AF-0237): a short freeze of the whole simulation (Clock and Arcade step)
   // on the big kills. Counted in game frames (updates), never wall-clock, so seeded
   // runs stay machine-independent. See src/hitStop.js. Off with Reduce effects, in the

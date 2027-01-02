@@ -64,7 +64,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0321 | bug | A failed enemy sprite-sheet download soft-locks the wave | done | 19 | auto | P3 | #654 |
 | AF-0320 | ux | Some Settings rows play no confirm sound while sibling rows do | rejected | 17 | — | — | — |
 | AF-0319 | ux | Splash kills stack one death sound per enemy in the same frame | rejected | 15 | — | — | — |
-| AF-0318 | ux | Seven of ten weapons make no fire sound | approved | 19 | owner | P2 | — |
+| AF-0318 | ux | Seven of ten weapons make no fire sound | in-review | 19 | owner | P2 | — |
 | AF-0317 | bug | Kill shards for boss missiles and clones use the default (swarmer) red | rejected | 16 | — | — | — |
 | AF-0316 | tech | Damage-timeline boss pacing ignores boss missile and clone hits | rejected | 17 | — | — | — |
 | AF-0315 | bug | Shot-down boss missiles and clones count as enemy kills | rejected | 16 | — | — | — |
