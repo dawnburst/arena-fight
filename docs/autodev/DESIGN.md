@@ -765,7 +765,16 @@ One art job at a time.
    waiting, work on other items.
 6. **Full set.** After approval, run the `full` job with the same rules and
    the approved samples as references. Generate one side and mirror it where
-   the item says frames are mirrors.
+   the item says frames are mirrors. **Walk frames reuse the approved idle
+   body** (AF-0262): `job.md` tells Codex to start each walk frame from a copy
+   of the approved idle frame of that direction, keep the upper body (head to
+   belt, and any tabard or tail at idle length) pixel-identical, and draw only
+   the legs, with opposite legs forward in walk1 and walk2. Left to draw whole
+   frames, Codex drifted in colour saturation, body thickness and edge
+   hardness from frame to frame, so the character flickered on every step
+   (walk1, idle, walk2, idle). Other poses use the idle frame as the strict
+   reference for palette, build and shading. Mirror the west frames again
+   after any change to the east frames.
 7. **Post-process** (implementer, in its worktree): copy from `art-work/` to
    the item's target paths with exact names and sizes, aligned with the frames
    they replace. Use tools on the machine (`sips`); an image-processing
@@ -774,9 +783,24 @@ One art job at a time.
    layout issues, and the sprite sheet shows the new art; `git diff --stat`
    lists only the intended files; `npm run build` and `npm run play:smoke`
    pass with the baseline unchanged.
-9. **PR.** Before/after sprite sheet in the body, and the owner's sample
-   approval quoted. Merge class per D23.
-10. **Codex unavailable** (no session named "Arena Fight Codex", a refusal, or
+9. **Frame consistency** (skin and character frames). Before the PR, measure
+   every frame against the idle frame of its direction with
+   `node art-work/tools/frame-consistency.mjs <dir> <accentHueMin>
+   <accentHueMax> <dir1,dir2,...> --md <out.md>`. For each frame it reports the
+   accent colour (plume, tabard and so on) with its saturation and distance
+   from idle, head width, torso and leg thickness, body area and edge contrast.
+   Walk frames should be within about 2 px of idle, with the accent colour
+   distance close to 0. Pose-dependent widths (dash, hit, death) are marked
+   "(pose)" and judged by eye. Also make an animated walk1, idle, walk2, idle
+   strip per direction (`art-work/tools/walk-strip.sh`) and a contact sheet
+   (`art-work/tools/contact-sheet.sh`). Send the sheet, the table and the strips
+   to the harness session before the merge. `palette-snap.mjs` maps a frame to
+   the idle palette, but it only reduces colour drift and cannot fix the
+   build. The tools are git-ignored under `art-work/tools/` until AF-0373
+   moves them into `scripts/art/`.
+10. **PR.** Before/after sprite sheet and the frame-consistency table in the
+   body, and the owner's sample approval quoted. Merge class per D23.
+11. **Codex unavailable** (no session named "Arena Fight Codex", a refusal, or
     no image output): stop and report through the harness session. Starting a
     separate Codex run (`codex exec`) or any paid API needs the owner.
 
