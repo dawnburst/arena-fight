@@ -10,7 +10,8 @@ Rules: `docs/autodev/DESIGN.md` §7.
 
 | ID | Type | Title | Status | Score | Class | Pri | PR |
 |----|------|-------|--------|-------|-------|-----|----|
-| AF-0372 | tech | Touch aim specs boot without the forced renderer (daily WebGL job) | in-review | — | auto | P1 | — |
+| AF-0373 | tech | Move the art frame-consistency tools into scripts/art | approved | — | auto | P3 | — |
+| AF-0372 | tech | Touch aim specs boot without the forced renderer (daily WebGL job) | done | — | auto | P1 | #703 |
 | AF-0371 | feature | Practice room: try any weapon before buying it (from the Store) | approved | — | owner | P2 | — |
 | AF-0370 | feature | Super power: kill-charged lightning storm (key Q and a touch button) | approved | — | owner | P2 | — |
 | AF-0369 | feature | Explosive barrels with chain reactions | approved | — | owner | P2 | — |
@@ -120,7 +121,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0265 | ux | Boss charge telegraph is a 3 px line over a ~160 px danger lane | rejected | 18 | — | — | — |
 | AF-0264 | ux | Settings: EFFECTS and QUALITY in the title band; the hint crowds the last row | rejected | 14 | — | — | — |
 | AF-0263 | ux | Game over: say what the run's coins can buy | rejected | 13 | — | — | — |
-| AF-0262 | art | Knight skin: the 18 up-facing frames show the front (visor, tabard) | done | 18 | auto | P3 | — |
+| AF-0262 | art | Knight skin: the 18 up-facing frames show the front (visor, tabard) | done | 18 | auto | P3 | #717 |
 | AF-0261 | tech | Harness sprite sheet: stable dash cell and a north-idle cell per skin | done | 19 | auto | P3 | #605 |
 | AF-0260 | art | Panda skin: redraw the 18 back views in the original soft style | approved | — | auto | P2 | — |
 | AF-0259 | art | Wave ribbon, GAME OVER title and boss phase chip | rejected | 15 | — | — | — |
