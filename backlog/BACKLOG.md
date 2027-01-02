@@ -18,7 +18,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0367 | feel | Shells and step dust | approved | — | auto | P2 | — |
 | AF-0366 | feel | Colour splats on the floor per enemy type | approved | — | auto | P2 | — |
 | AF-0365 | feel | Light flashes: soft additive glow on shots and explosions | approved | — | auto | P2 | — |
-| AF-0364 | feel | Pixel explosions (bomber, Plasma, boss death, later barrels) | approved | — | auto | P2 | — |
+| AF-0364 | feel | Pixel explosions (bomber, Plasma, boss death, later barrels) | done | — | auto | P2 | #712 |
 | AF-0363 | tech | Daily e2e WebGL job fails: reduceEffects hit-stop tests boot without the forced renderer | done | — | auto | P1 | #700 |
 | AF-0362 | tech | shieldStarHitbox pickup spec fails intermittently | in-review | — | auto | P2 | — |
 | AF-0361 | tech | Shared memory for the loop (PARTIALLY COMPLETE: stage 1 of 2, more work needed) | in-progress | — | owner | P2 | #698 |
