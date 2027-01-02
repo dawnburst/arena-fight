@@ -236,6 +236,16 @@ function makeControl(game) {
       gs.setTestInput(input);
       return true;
     },
+    // AF-0370: fills the super power bar / releases it now (the same path as key E).
+    // Bots never call these, so play:smoke does not use the power.
+    fillPower() {
+      const gs = activeGameScene(game);
+      return gs ? gs.fillSuperPower() : false;
+    },
+    releasePower() {
+      const gs = activeGameScene(game);
+      return gs ? gs.releaseSuperPower() : 0;
+    },
     // Narrow test-only controls for the poison puddle hitbox check (AF-0033):
     // drop a puddle, park the player, and read the real Arcade body geometry
     // (the snapshot reports the drawn circle, which cannot show a body offset).

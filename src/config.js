@@ -70,6 +70,7 @@ export const CFG = {
     dashRadiusCss: 36,
     switchRadiusCss: 32,
     pauseRadiusCss: 26,
+    powerRadiusCss: 32, // ZAP (AF-0370): stacked above SW; dimmed until the power bar is full
     // DASH / SW / pause faces (AF-0219). Idle: a dark disc (0.6-0.75 opacity), a
     // bright rim and a full-opacity white label. Held: a bright green disc with
     // a dark label, so the press reads at a glance on grass and on boss lava.
@@ -786,6 +787,46 @@ export const CFG = {
     lowerInset: 130, // lower slot centre = arena height - this
     margin: 8, // clearance kept around the text and the player / touch controls
     depth: 16.2, // HUD depth 16; under the pause menu (1400) and the touch controls (1500+)
+  },
+  // Super power (AF-0370, src/superPower.js + GameScene). A run-local bar filled by kills
+  // (killsToFill); when full, key E or the touch ZAP button calls a lightning storm on the
+  // nearest enemies around the player. Nothing is saved; the bar empties with the run.
+  // OQ-015 defaults not yet confirmed by the owner: 25 kills, empties at run end, bosses
+  // take capped damage. Bolts are staggered by game time (frame delta), never a deadline.
+  superPower: {
+    enabled: true,
+    killsToFill: 25,
+    radius: 300, // strikes enemies within this many px of the player
+    maxTargets: 8, // nearest first
+    damage: 6, // per bolt on a normal enemy (a tank has 8 hp, so it survives one)
+    staggerMs: 70, // game time between one bolt and the next
+    // Bosses: a flat amount per bolt through damageBoss(weak = false) (no weak-point
+    // multiplier), at most `maxBolts` bolts per release, so one storm never does more
+    // than damage * maxBolts to a boss (and the shield soaks it while it is up).
+    boss: { damage: 4, maxBolts: 3 },
+    // Bolt look: flat pixel squares on a pooled Graphics, drawn once, no tint (Canvas draws
+    // it). Electric violet edge with a pale core: apart from the shield (cyan), the
+    // teleport flash (purple 0xab47bc), pickups and shots (test/superPower.test.js).
+    color: 0xe9e4ff,
+    edgeColor: 0x6a3df0,
+    minHazardDistance: 60, // redmean distance to every colour in CFG.splat.hazardColors
+    depth: 6.5, // above enemies (4) and shots (4.5 / 5), below the HUD (16)
+    bolt: { lifeMs: 260, fadeMs: 140, segments: 7, sway: 16, step: 3, top: 380, maxBolts: 8 },
+    low: { maxBolts: 3, edge: false }, // Low: fewer bolts drawn, no edge, same damage
+    reduced: { alpha: 0.6, lifeScale: 0.6, impact: false }, // reduce effects: quieter
+    flash: { ms: 120, rgb: [150, 120, 255], shake: { ms: 140, intensity: 0.004 } },
+    hud: {
+      barWidth: 100,
+      barHeight: 8,
+      bottomInset: 34, // row bottom above the screen bottom; clears the dash text
+      bgColor: 0x000000,
+      bgAlpha: 0.5,
+      outlineColor: 0xb9b0ff,
+      fillColor: 0x7c4dff,
+      readyColor: 0xe9e4ff,
+      labelColor: '#b9b0ff',
+      readyLabelColor: '#ffffff',
+    },
   },
   // "Bullet time" — a dominant slow-motion of the whole arena on the climactic boss
   // kill. scale is the playback speed (0.3 = 30% speed); durationMs is real wall-clock.

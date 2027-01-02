@@ -25,6 +25,9 @@ const DEPTH = 1000;
 const MENU_RECT = { x: 8, y: 6, w: 80, h: 38 };
 const MAX_CLEAR_REROLLS = 8;
 const PICKUP_CLEARANCE = 6;
+// Logical y below which the top-left HP / score / status column never reaches (touch HUD
+// scale included); ZAP stays under it.
+const HUD_BOTTOM = 110;
 
 export { PICKUP_CLEARANCE };
 
@@ -72,8 +75,13 @@ export function buttonStyle(held, cooling = false) {
       };
 }
 
+// True when the SW button is part of this run's buttons.
+function hasSwitchBtn(tc) {
+  return tc.buttons.includes(tc.switchBtn);
+}
+
 export default class TouchControls {
-  constructor(scene, { hasSwitch = true } = {}) {
+  constructor(scene, { hasSwitch = true, hasPower = false } = {}) {
     this.scene = scene;
 
     // Ensure enough pointers for left stick + right stick + a button at once.
@@ -94,6 +102,8 @@ export default class TouchControls {
     this.dashCooling = false; // AF-0272: set by GameScene each update
     this.pauseLatched = false;
     this.switchLatched = false;
+    this.powerLatched = false;
+    this.powerReady = false; // AF-0370: set by GameScene each update; display only
     this.pressed = new Map(); // pointerId -> button (for press highlight)
     this.paused = false;
 
@@ -106,11 +116,15 @@ export default class TouchControls {
     this.dashBtn = { x: 0, y: 0, r: 36, label: 'DASH', key: 'dash' };
     this.switchBtn = { x: 0, y: 0, r: 32, label: 'SW', key: 'switch' };
     this.pauseBtn = { x: 0, y: 0, r: 26, label: '||', key: 'pause' };
+    // AF-0370: the super power button. Only in a run that has the power (not the demo,
+    // tutorial or practice), so it is not drawn or hit-tested elsewhere.
+    this.powerBtn = { x: 0, y: 0, r: 32, label: 'ZAP', key: 'power' };
     // SW only exists when the run has a second weapon (fixed for the run); with
     // one weapon it is left out so it is not drawn, labelled or hit-tested.
     this.buttons = hasSwitch
       ? [this.dashBtn, this.switchBtn, this.pauseBtn]
       : [this.dashBtn, this.pauseBtn];
+    if (hasPower) this.buttons.push(this.powerBtn);
     this.labels = this.buttons.map((btn) =>
       scene.add
         .text(btn.x, btn.y, btn.label, labelStyle)
@@ -157,6 +171,19 @@ export default class TouchControls {
     this.dashBtn.y = this.rightHint.y - R - this.dashBtn.r - gap;
     this.switchBtn.x = margin + this.switchBtn.r;
     this.switchBtn.y = this.leftHint.y - R - this.switchBtn.r - gap;
+    // ZAP (AF-0370) stacks above SW in the left column, in SW's place when the run has
+    // one weapon. On a short phone the stack would run into the HP / score column
+    // (HUD_BOTTOM), so it goes beside SW instead, clear of the left stick.
+    this.powerBtn.r = T.powerRadiusCss * k;
+    this.powerBtn.x = margin + this.powerBtn.r;
+    const below = hasSwitchBtn(this) ? this.switchBtn : null;
+    const slotY = below ? below.y - below.r - this.powerBtn.r - gap : this.switchBtn.y;
+    if (below && slotY - this.powerBtn.r < HUD_BOTTOM) {
+      this.powerBtn.x = below.x + below.r + gap + this.powerBtn.r;
+      this.powerBtn.y = below.y;
+    } else {
+      this.powerBtn.y = Math.max(this.powerBtn.r + margin, slotY);
+    }
     // Pause stacks above DASH toward the top edge, clear of the HUD text.
     this.pauseBtn.x = this.dashBtn.x;
     // Clamped so a very short canvas (scale at its cap) keeps it on screen.
@@ -261,6 +288,7 @@ export default class TouchControls {
       if (btn === this.dashBtn) this.dashLatched = true;
       else if (btn === this.pauseBtn) this.pauseLatched = true;
       else if (btn === this.switchBtn) this.switchLatched = true;
+      else if (btn === this.powerBtn) this.powerLatched = true;
       return;
     }
     if (x < this.split) {
@@ -301,6 +329,7 @@ export default class TouchControls {
     this.rightVec = { x: 0, y: 0 };
     this.dashLatched = false;
     this.switchLatched = false;
+    this.powerLatched = false;
     this.pressed.clear();
   }
 
@@ -347,11 +376,22 @@ export default class TouchControls {
     return v;
   }
 
+  consumePower() {
+    const v = this.powerLatched;
+    this.powerLatched = false;
+    return v;
+  }
+
   // --- Rendering ------------------------------------------------------------
 
   // Display only: dims the DASH disc while the dash cools down.
   setDashCooling(cooling) {
     this.dashCooling = !!cooling;
+  }
+
+  // Display only: the ZAP disc is dimmed (like DASH cooling) until the bar is full.
+  setPowerReady(ready) {
+    this.powerReady = !!ready;
   }
 
   update() {
@@ -372,7 +412,10 @@ export default class TouchControls {
 
     this.buttons.forEach((btn, i) => {
       const held = [...this.pressed.values()].includes(btn);
-      const st = buttonStyle(held, btn === this.dashBtn && this.dashCooling);
+      const st = buttonStyle(
+        held,
+        (btn === this.dashBtn && this.dashCooling) || (btn === this.powerBtn && !this.powerReady),
+      );
       g.fillStyle(st.discColor, st.discAlpha);
       g.fillCircle(btn.x, btn.y, btn.r);
       g.lineStyle(st.rimWidth, st.rimColor, st.rimAlpha);

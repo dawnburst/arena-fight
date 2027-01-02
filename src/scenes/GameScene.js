@@ -99,6 +99,17 @@ import { ejectsShell, planShell, shellAlpha, shellCap, shellState, stepShell } f
 import { DEFAULT_SKIN_ID, getSkin } from '../skins.js';
 import { drawSniperAimLine } from '../sniperAim.js';
 import { planSplat, splatAlpha, splatCap } from '../splat.js';
+import {
+  addKill as addPowerKill,
+  boltAlpha,
+  boltCap,
+  boltDamage,
+  boltDelay,
+  fillFraction,
+  pickTargets,
+  planBolt,
+  isFull as powerIsFull,
+} from '../superPower.js';
 import { isE2EEnabled } from '../testHooks.js';
 import { TUTORIAL_SCRIPT, TutorialController, tutorialBody } from '../tutorial.js';
 import { fullscreenSupported, hudScaleFor, toggleFullscreen } from '../viewport.js';
@@ -492,7 +503,12 @@ export default class GameScene extends Phaser.Scene {
     // Touch controls: built only on touch devices. When null, every input path
     // below falls back to keyboard/mouse exactly as before.
     this.touchMode = touchActive();
-    this.touch = this.touchMode ? new TouchControls(this, { hasSwitch: !!this.weapons[1] }) : null;
+    this.touch = this.touchMode
+      ? new TouchControls(this, {
+          hasSwitch: !!this.weapons[1],
+          hasPower: this.superPowerOn(),
+        })
+      : null;
     // AF-0195: aim crosshair, touch only (desktop has the mouse cursor).
     this.aimReticle = this.touch ? new AimReticle(this) : null;
 
@@ -540,6 +556,7 @@ export default class GameScene extends Phaser.Scene {
       this.destroyLightFlashes();
       this.destroySplats();
       this.destroyShells();
+      this.destroySuperPower();
       this.destroyBossHitFx();
       this.destroyComboFx();
       this.destroyKillMessage();
@@ -572,6 +589,7 @@ export default class GameScene extends Phaser.Scene {
     this.initLightFlashes();
     this.initSplats();
     this.initShells();
+    this.initSuperPower();
     this.shellSceneId = ++shellSceneCounter;
     this.initBossHitFx();
     this.initPlayerHitFx();
@@ -1424,6 +1442,7 @@ export default class GameScene extends Phaser.Scene {
       this.hudScore.setX(96);
     }
 
+    this.createPowerHud?.(style);
     this.layoutHud();
     this.updateHUD();
   }
@@ -1589,6 +1608,7 @@ export default class GameScene extends Phaser.Scene {
     this.layoutBossNameEmblem();
     this.demoCaption?.setPosition(w / 2, 44);
     this.layoutKillMessage();
+    this.layoutPowerHud();
   }
 
   // Resizes the player-only bounds rectangle to the current arena (AF-0191).
@@ -1641,6 +1661,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.cheatPromptActive) return;
 
     this.touch?.setDashCooling(time < this.player.dashReadyAt);
+    this.touch?.setPowerReady(this.power?.full === true);
     this.touch?.update();
 
     if (
@@ -1689,6 +1710,14 @@ export default class GameScene extends Phaser.Scene {
       this.switchWeapon(time);
     }
 
+    if (
+      this.consumePowerRequest() ||
+      this.touch?.consumePower() ||
+      this.consumeTestInput('power')
+    ) {
+      this.releaseSuperPower();
+    }
+
     this.updateAim();
     this.handleMovementAndDash(time);
     this.handleFire(time, delta);
@@ -1705,6 +1734,7 @@ export default class GameScene extends Phaser.Scene {
     this.updateLightFlashes(delta);
     this.updateSplats(delta);
     this.updateShells(delta);
+    this.updateSuperPower(delta);
     this.updateKillMessage(delta);
     this.updateBossHitFx(delta);
     this.updatePlayerHitFx(delta);
@@ -4227,7 +4257,8 @@ export default class GameScene extends Phaser.Scene {
 
   explodeEnemy(x, y, radius, damagesPlayer, source = null) {
     this.spawnExplosion(x, y, radius);
-    if (damagesPlayer) {
+    // AF-0370: a bomber the storm kills never hurts the player (`stormStriking`).
+    if (damagesPlayer && !this.stormStriking) {
       const d = Phaser.Math.Distance.Between(x, y, this.player.sprite.x, this.player.sprite.y);
       if (d <= radius) this.damagePlayer(CFG.bomber.explosionDamage, 'explosion:bomber');
     }
@@ -4652,6 +4683,7 @@ export default class GameScene extends Phaser.Scene {
     this.recordTestEvent('kill', { enemy: type, x: Math.round(x), y: Math.round(y) });
     this.hitStop?.noteKill(this.time.now);
     this.noteKillMessage();
+    this.chargeSuperPower?.();
     requestHitStop(this, type);
     if (type === 'boss') {
       this.runStats.bosses += 1;
@@ -4932,6 +4964,7 @@ export default class GameScene extends Phaser.Scene {
     for (const [i, o] of (this.bannerArt || []).entries()) add(`bannerArt${i}`, o);
     add('bossBar', this.bossBarBg);
     add('bossName', this.bossName);
+    add('power', this.powerBarBg);
     add('demoCaption', this.demoCaption);
     add('player', this.player?.sprite);
     const touch = this.touch;
@@ -5531,6 +5564,259 @@ export default class GameScene extends Phaser.Scene {
     if (live > this.shellPeak) this.shellPeak = live;
   }
 
+  // ── Super power (AF-0370, src/superPower.js) ────────────────────────────
+  // A run-local bar filled by kills; when it is full, key E (or the touch ZAP button)
+  // strikes the nearest enemies around the player with lightning. Nothing is saved: the bar
+  // starts empty in every run and empties at game over. Not in the demo or the tutorial.
+  // Targets are nearest first (no random); each bolt waits a staggered, negative age that
+  // the frame delta (game time) counts up, so pause, hit-stop and game over freeze it.
+  // Damage goes through damageEnemy (bosses: damageBoss with weak = false, capped). The
+  // bolts are pooled flat squares (no tint), capped, fewer on Low, quieter with reduce
+  // effects; the release uses one camera flash and shake through the fx helpers.
+
+  superPowerOn() {
+    return CFG.superPower.enabled && !this.demo && !this.tutorial;
+  }
+
+  initSuperPower() {
+    this.power = { kills: 0, full: false, released: 0 };
+    this.powerRequested = false;
+    this.stormQueue = [];
+    this.stormBolts = [];
+    this.stormSerial = 0;
+    this.stormStriking = false;
+    this.stormStats = { bolts: 0, struck: 0, peak: 0, lastDamage: 0 };
+  }
+
+  consumePowerRequest() {
+    const v = this.powerRequested;
+    this.powerRequested = false;
+    return v;
+  }
+
+  chargeSuperPower() {
+    if (!this.power || !this.superPowerOn() || this.stormStriking) return;
+    this.power.kills = addPowerKill(this.power.kills);
+    this.power.full = powerIsFull(this.power.kills);
+    this.refreshPowerHud();
+  }
+
+  // Fills the bar (test hook).
+  fillSuperPower() {
+    if (!this.power || !this.superPowerOn()) return false;
+    this.power.kills = CFG.superPower.killsToFill;
+    this.power.full = true;
+    this.refreshPowerHud();
+    return true;
+  }
+
+  resetSuperPower() {
+    if (!this.power) return;
+    this.power.kills = 0;
+    this.power.full = false;
+    this.stormQueue = [];
+    for (const g of this.stormBolts) g.setActive(false).setVisible(false);
+    this.refreshPowerHud();
+  }
+
+  // Releases a full bar on the enemies in range. With nothing in range it does nothing
+  // (the bar stays full). Returns the number of targets queued.
+  releaseSuperPower() {
+    if (!this.power?.full || !this.superPowerOn() || this.gameOver || this.paused) return 0;
+    if (this.stormQueue.length) return 0;
+    const targets = pickTargets(this.player.sprite, this.enemies.getChildren());
+    if (!targets.length) return 0;
+    targets.forEach((enemy, n) => {
+      this.stormQueue.push({ enemy, age: boltDelay(n), bossBolts: 0 });
+    });
+    this.power.kills = 0;
+    this.power.full = false;
+    this.power.released += 1;
+    this.refreshPowerHud();
+    flashCamera(this, CFG.superPower.flash.ms, CFG.superPower.flash.rgb);
+    shakeCamera(this, CFG.superPower.flash.shake.ms, CFG.superPower.flash.shake.intensity);
+    playSfx(this, 'bossPhase', 0.7);
+    this.recordTestEvent('storm', { targets: targets.length });
+    return targets.length;
+  }
+
+  // Advances queued bolts by game time and fades the drawn ones. Called after the pause,
+  // hit-stop and tutorial-freeze returns in update().
+  updateSuperPower(delta) {
+    if (!this.stormQueue) return;
+    const dt = delta * (this.time.timeScale ?? 1);
+    if (this.stormQueue.length) {
+      const queue = this.stormQueue;
+      this.stormQueue = [];
+      for (const item of queue) {
+        item.age += dt;
+        if (item.age >= 0) this.strikeStorm(item);
+        else this.stormQueue.push(item);
+      }
+    }
+    for (const g of this.stormBolts) {
+      if (!g.active) continue;
+      g.age += dt;
+      const a = boltAlpha(g.plan, g.age);
+      if (a === null) {
+        g.clear();
+        g.setActive(false).setVisible(false);
+        continue;
+      }
+      g.setAlpha(a);
+    }
+    const live = liveCount(this.stormBolts);
+    if (live > this.stormStats.peak) this.stormStats.peak = live;
+  }
+
+  strikeStorm(item) {
+    const enemy = item.enemy;
+    if (!enemy.active || enemy.dying) return;
+    const x = enemy.x;
+    const y = enemy.y;
+    const isBoss = enemy.type === 'boss';
+    const amount = boltDamage(enemy.type, item.bossBolts);
+    if (amount <= 0) return;
+    this.drawStormBolt(x, y);
+    this.stormStats.struck += 1;
+    this.stormStats.lastDamage = amount;
+    // Reset in finally: a flag left on would make every later bomber blast harmless.
+    this.stormStriking = true;
+    try {
+      if (isBoss) {
+        item.bossBolts += 1;
+        this.damageBoss(enemy, x, y, amount, false);
+      } else {
+        // A bolt from the sky ignores a shield's front: the source sits behind the enemy.
+        const back = (enemy.facingAngle ?? 0) + Math.PI;
+        this.damageEnemy(enemy, x + Math.cos(back) * 20, y + Math.sin(back) * 20, amount);
+      }
+    } finally {
+      this.stormStriking = false;
+    }
+    // The boss is struck again, one bolt per stagger step, until its cap.
+    if (isBoss && enemy.active && item.bossBolts < CFG.superPower.boss.maxBolts) {
+      this.stormQueue.push({ enemy, age: boltDelay(1), bossBolts: item.bossBolts });
+    }
+  }
+
+  drawStormBolt(x, y) {
+    if (!this.game.renderer) return;
+    const low = isLowQuality();
+    const reduced = reducedEffects();
+    const plan = planBolt({ x, y, serial: this.stormSerial++, low, reduced });
+    let g = null;
+    if (liveCount(this.stormBolts) < boltCap({ low })) {
+      g = acquire(this.stormBolts, CFG.superPower.bolt.maxBolts, () =>
+        this.add.graphics().setDepth(CFG.superPower.depth).setActive(false).setVisible(false),
+      );
+    }
+    if (!g) {
+      // Full: recycle the oldest live bolt.
+      for (const o of this.stormBolts) if (o.active && (!g || o.age > g.age)) g = o;
+    }
+    if (!g) return;
+    g.clear();
+    const fill = (color, rects) => {
+      if (!rects.length) return;
+      g.fillStyle(color, 1);
+      for (const r of rects) g.fillRect(r.x, r.y, r.w, r.h);
+    };
+    fill(plan.edgeColor, plan.edge);
+    fill(plan.edgeColor, plan.impact);
+    fill(plan.coreColor, plan.core);
+    g.plan = plan;
+    g.age = 0;
+    g.setAlpha(boltAlpha(plan, 0)).setActive(true).setVisible(true);
+    this.stormStats.bolts += 1;
+  }
+
+  // Bottom-centre bar: POWER label, the bar, and READY [E] (READY on touch) when full.
+  createPowerHud(style) {
+    const H = CFG.superPower.hud;
+    this.powerBarBg = this.add
+      .rectangle(0, 0, H.barWidth, H.barHeight, H.bgColor, H.bgAlpha)
+      .setStrokeStyle(1, H.outlineColor, 0.8)
+      .setOrigin(0.5)
+      .setDepth(CFG.hud.depth);
+    this.powerBarFill = this.add
+      .rectangle(0, 0, H.barWidth, H.barHeight, H.fillColor)
+      .setOrigin(0, 0.5)
+      .setDepth(CFG.hud.depth + 0.1);
+    this.powerLabel = this.add
+      .text(0, 0, 'POWER', { ...style, fontSize: '11px', color: H.labelColor })
+      .setOrigin(1, 0.5)
+      .setDepth(CFG.hud.depth);
+    this.powerHint = this.add
+      .text(0, 0, '', { ...style, fontSize: '11px', color: H.readyLabelColor })
+      .setOrigin(0, 0.5)
+      .setDepth(CFG.hud.depth);
+    const on = this.superPowerOn();
+    for (const o of [this.powerBarBg, this.powerBarFill, this.powerLabel, this.powerHint]) {
+      o.setVisible(on);
+    }
+  }
+
+  layoutPowerHud() {
+    if (!this.powerBarBg) return;
+    const H = CFG.superPower.hud;
+    const s = this.hudScale ?? 1;
+    const bw = H.barWidth * s;
+    const bh = H.barHeight * s;
+    const cx = this.arenaW / 2;
+    const cy = this.arenaH - H.bottomInset - 7 * s;
+    this.powerBarBg.setSize(bw, bh).setPosition(cx, cy);
+    this.powerBarFill.setPosition(cx - bw / 2, cy);
+    this.powerLabel.setFontSize(`${11 * s}px`).setPosition(cx - bw / 2 - 6, cy);
+    this.powerHint.setFontSize(`${11 * s}px`).setPosition(cx + bw / 2 + 6, cy);
+    this.refreshPowerHud();
+  }
+
+  refreshPowerHud() {
+    if (!this.powerBarFill || !this.power) return;
+    const H = CFG.superPower.hud;
+    const frac = fillFraction(this.power.kills);
+    this.powerBarFill.setSize(
+      Math.max(0.001, this.powerBarBg.width * frac),
+      this.powerBarBg.height,
+    );
+    this.powerBarFill.setFillStyle(this.power.full ? H.readyColor : H.fillColor);
+    this.powerLabel.setColor(this.power.full ? H.readyLabelColor : H.labelColor);
+    this.powerHint.setText(this.power.full ? (this.touchMode ? 'READY' : 'READY [E]') : '');
+  }
+
+  superPowerSnapshot() {
+    const p = this.power || { kills: 0, full: false, released: 0 };
+    const btn = this.touch?.powerBtn;
+    const bar = this.powerBarBg?.visible ? this.powerBarBg.getBounds() : null;
+    return {
+      on: this.superPowerOn(),
+      kills: p.kills,
+      max: CFG.superPower.killsToFill,
+      full: p.full,
+      released: p.released,
+      queued: (this.stormQueue || []).length,
+      bolts: liveCount(this.stormBolts || []),
+      peak: this.stormStats?.peak || 0,
+      started: this.stormStats?.bolts || 0,
+      struck: this.stormStats?.struck || 0,
+      lastDamage: this.stormStats?.lastDamage || 0,
+      depth: CFG.superPower.depth,
+      bar: bar ? { x: bar.x, y: bar.y, w: bar.width, h: bar.height } : null,
+      hint: this.powerHint?.text || '',
+      button:
+        btn && this.touch.buttons.includes(btn)
+          ? { x: btn.x, y: btn.y, r: btn.r, ready: this.touch.powerReady }
+          : null,
+    };
+  }
+
+  destroySuperPower() {
+    if (this.stormBolts) for (const g of this.stormBolts) g.destroy();
+    this.stormBolts = [];
+    this.stormQueue = [];
+  }
+
   destroyShells() {
     if (this.shells) for (const r of this.shells) r.destroy();
     this.shells = [];
@@ -6084,6 +6370,7 @@ export default class GameScene extends Phaser.Scene {
     });
     this.cancelSlowMo();
     this.clearKillMessage?.();
+    this.resetSuperPower?.();
     this.aimReticle?.hide();
     // Player can die mid-boss; stop the boss track so it doesn't ride into the menu.
     exitBossMusic(this);
@@ -7114,6 +7401,17 @@ export default class GameScene extends Phaser.Scene {
         return;
       }
     }
+    // AF-0370: E releases the super power (Q is the AZERTY move-left key). A request is
+    // kept until the next simulated frame, so a keypress during hit-stop is not lost.
+    if (
+      !this.cheatPromptActive &&
+      !this.paused &&
+      (event.key === 'e' || event.key === 'E') &&
+      !hasCommandModifier(event)
+    ) {
+      if (!event.repeat) this.powerRequested = true;
+      return;
+    }
     if (!this.cheatPromptActive) return;
     if (event.key === 'Enter') {
       this.submitCheat();
@@ -7495,6 +7793,7 @@ export default class GameScene extends Phaser.Scene {
             y: g.plan.rects[0].y,
           })),
       },
+      powerFx: this.superPowerSnapshot(),
       explosionFx: {
         particles: liveCount(this.explosionParts || []),
         rings: liveCount(this.explosionRings || []),
