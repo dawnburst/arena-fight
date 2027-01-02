@@ -963,6 +963,63 @@ export const CFG = {
     blast: { color: 0xffa94d, minRadius: 50, radiusScale: 1.5, alpha: 0.4, lifeMs: 300 },
     reduced: { alphaScale: 0.35, lifeScale: 0.6 },
   },
+  // Bouncing shell casings (AF-0367, src/shell.js + GameScene.ejectShell). One small
+  // flat casing per trigger pull (a shotgun, spread or twin-pulse pull is one, a burst
+  // salvo one per shot), thrown sideways out of the gun, it hops and settles, rests, then
+  // fades. Only weapons that fire a solid round eject one (`weapons`): the sniper laser,
+  // beam, plasma and boomerang have no casing. A casing is a 6x3 flat rectangle in cool
+  // periwinkle with a dark edge, never gold (coin), pink (gift), orange or red (enemy
+  // shots) or grey-dark (player bullet); `test/shell.test.js` measures it. Depth -5 sits
+  // above the splats (-11) and the red edge strips (-10) and below the coins (0), the
+  // puddle (2.5), telegraphs (3.x), enemies (4), every shot and the player (5), so a
+  // casing can never cover a pickup or a warning. Ages and motion advance by frame delta
+  // (no scene-clock deadline) and the jitter is a local hash, never Math.random.
+  shell: {
+    depth: -5,
+    weapons: ['pistol', 'burst', 'shotgun', 'spread', 'rapid', 'twin-pulse'],
+    sizeScale: { shotgun: 1.4 }, // a shotgun shell is fatter; default 1
+    width: 6,
+    height: 3,
+    color: 0xb4beff,
+    edgeColor: 0x3949ab,
+    alpha: 0.95,
+    maxShells: 20,
+    lifeMs: 4000,
+    fadeMs: 1000,
+    eject: {
+      angleDeg: 105, // from the aim direction, to the player's right side
+      angleJitterDeg: 18,
+      speed: [50, 95], // px/s along the floor
+      height: 18, // px above the floor where it leaves the gun
+      lift: [50, 90], // px/s upward
+      floorOffsetY: 10, // the floor under the gun is this far below the player centre
+      muzzle: 10, // px along the aim from the player centre
+    },
+    gravity: 330, // px/s^2
+    bounce: 0.5, // of the landing speed
+    settleSpeed: 30, // a landing slower than this (px/s) stops the hop
+    groundFriction: 0.5, // of the floor speed, each landing
+    spin: [9, 15], // rad/s while in the air
+    maxStepMs: 50, // a long frame is split, not skipped
+    inset: 6, // stays this far inside the arena
+    // Low keeps a few, quickly gone. Reduce effects (a motion setting) keeps it calm:
+    // fewer, and they drop and lie still with no hop and no spin.
+    low: { maxShells: 6, lifeMs: 2000, fadeMs: 500 },
+    reduced: { maxShells: 10 },
+    // Every colour a casing must stay clear of (redmean distance, see splat.js).
+    minPickupDistance: 70,
+    pickupColors: {
+      coin: 0xffd54f,
+      gift: 0xff80ab,
+      shield: 0x40c4ff,
+      playerBullet: 0x37474f,
+      playerBulletBoss: 0xfff3b0,
+      enemyShot: 0xff7043,
+      bossFireball: 0xff8a00,
+      dotField: 0xff1744,
+      weakPoint: 0xffeb3b,
+    },
+  },
   // Colour splats (AF-0366, src/splat.js + GameScene). Bright paint where an enemy dies,
   // one colour per type, never blood red. Decoration only, and never a hazard look:
   // irregular flat squares with no outline at alpha `alpha` (the poison puddle is one
