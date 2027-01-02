@@ -522,6 +522,27 @@ function makeControl(game) {
       const body = gs?.player.sprite.body;
       return body ? { x: body.center.x, y: body.center.y } : null;
     },
+    // AF-0279: read-only view of the music (is a track audible, is it the boss one).
+    // The registry key is the one `src/audio.js` keeps its manager under.
+    musicStatus() {
+      const m = game.registry.get('backgroundMusicManager');
+      if (!m) return null;
+      const all = [...m.tracks, m.bossTrack];
+      return {
+        bossMode: m.bossMode,
+        playing: all.some((t) => t.isPlaying),
+        audible: all.some((t) => t.isPlaying && t.volume > 0),
+      };
+    },
+    // AF-0279: stop and restart the animation-frame loop the way a browser does for a
+    // hidden tab, without telling Phaser (its own pause/resume comes from the page's
+    // visibilitychange), so `time.now` jumps on return.
+    sleepLoop() {
+      game.loop.sleep();
+    },
+    wakeLoop() {
+      game.loop.wake();
+    },
     // AF-0135 pause/tween freeze probe: engine pause flags plus the wave banner,
     // so a spec can check that tweens follow the game clock while frozen.
     probePause() {
