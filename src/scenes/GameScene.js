@@ -261,7 +261,11 @@ export default class GameScene extends Phaser.Scene {
       this.load.image('player-rifle', assetPath('assets/player/rifle.png'));
     }
     const weaponLoadout = Save.get().loadout || {};
-    const equippedWeaponIds = weaponLoadout.weapons || [weaponLoadout.weapon || 'pistol'];
+    // AF-0371: the practice room holds every weapon, owned or not.
+    const practiceRoom = !!this.scene.settings.data?.practice;
+    const equippedWeaponIds = practiceRoom
+      ? WEAPONS.map((w) => w.id)
+      : weaponLoadout.weapons || [weaponLoadout.weapon || 'pistol'];
     for (const id of equippedWeaponIds.filter(Boolean)) {
       const key = weaponHeldKey(id);
       if (!this.textures.exists(key)) {
@@ -293,10 +297,12 @@ export default class GameScene extends Phaser.Scene {
     // HUD loadout icons: reuse the store/loadout icon key scheme so textures are
     // shared once loaded.
     const save = Save.get();
-    const loadoutIds = [
-      ...(save.loadout?.weapons || [save.loadout?.weapon]),
-      ...(save.loadout?.mods || []),
-    ].filter(Boolean);
+    const loadoutIds = practiceRoom
+      ? WEAPONS.map((w) => w.id)
+      : [
+          ...(save.loadout?.weapons || [save.loadout?.weapon]),
+          ...(save.loadout?.mods || []),
+        ].filter(Boolean);
     // Also preload every giftable mod icon (gifts grant unequipped mods from
     // MODS), so the gift HUD icon shows instead of the emoji fallback.
     const iconIds = new Set([...loadoutIds, ...MODS.map((m) => m.id)]);
@@ -326,6 +332,14 @@ export default class GameScene extends Phaser.Scene {
     this.demoEnemyId = data.demoEnemyId || 'swarmer';
     this.demoReturn = data.returnScene || 'MonstersScene';
     this.demoReturnData = data.returnData;
+    // AF-0371 practice room (Store -> TRY): a sandbox like the Monsters demo, so
+    // every `demo` guard (no damage, coins, score, stats, waves, save writes)
+    // applies, with dummy targets and every weapon in place of one monster.
+    this.practice = !!data.practice;
+    if (this.practice) {
+      this.demo = true;
+      this.demoReturn = data.returnScene || 'StoreScene';
+    }
     // Tutorial mode: a real (waved) run where the player can't die and every
     // onboarding hint is forced. Distinct from `demo` (the Monsters sandbox,
     // which freezes wave progression and scoring).
@@ -365,7 +379,14 @@ export default class GameScene extends Phaser.Scene {
       weaponIds[1] ? getWeapon(weaponIds[1]) : null,
     ];
     this.activeWeaponIndex = 0;
-    this.weaponDef = this.weapons[0];
+    if (this.practice) {
+      this.weapons = WEAPONS.map((w) => getWeapon(w.id));
+      this.activeWeaponIndex = Math.max(
+        0,
+        this.weapons.findIndex((w) => w.id === data.practiceWeapon),
+      );
+    }
+    this.weaponDef = this.weapons[this.activeWeaponIndex];
 
     this.tempMod = null;
     this.tempModEndsAt = 0;
@@ -589,7 +610,9 @@ export default class GameScene extends Phaser.Scene {
     this.input.keyboard.on('keyup', this.onKeyUp, this);
     this.input.on('pointerdown', this.onPointerDown, this);
 
-    if (this.demo) {
+    if (this.practice) {
+      this.startPractice();
+    } else if (this.demo) {
       this.startDemo();
     } else if (this.tutorial) {
       this.startTutorial();
@@ -961,6 +984,158 @@ export default class GameScene extends Phaser.Scene {
     this.spawnDemoEnemy();
   }
 
+  // AF-0371: the practice room. Six dummies (four still, two walking) on a
+  // range with distance rings; a killed dummy comes back after
+  // CFG.practice.respawnMs of frame time. Nothing here is saved, scored or random.
+  startPractice() {
+    this.wave = 1;
+    this.enemySpeedThisWave = CFG.enemy.speed;
+    this.practiceClock = 0;
+    this.practiceKills = 0;
+    // The run counters mean nothing here, so they are not drawn.
+    for (const o of [this.hudScore, this.hudWave, this.hudCombo, this.hudCoins, this.hudCoinIcon]) {
+      o?.setVisible(false);
+    }
+    this.practiceRange = this.add.graphics().setDepth(CFG.practice.rangeDepth);
+    this.practiceSlots = CFG.practice.dummies.map((d) => ({
+      def: d,
+      home: { x: 0, y: 0 },
+      enemy: null,
+      wait: null,
+    }));
+    this.demoCaption = this.add
+      .text(this.arenaW / 2, 44, '', {
+        fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
+        fontSize: '14px',
+        color: '#b9d7b3',
+        align: 'center',
+        lineSpacing: 2,
+        stroke: '#000000',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5, 0)
+      .setDepth(30);
+    this.layoutPractice();
+    for (const slot of this.practiceSlots) this.createPracticeDummy(slot);
+    this.refreshPracticeCaption();
+  }
+
+  // Range rings and dummy homes from the live canvas size (also after a resize).
+  layoutPractice() {
+    if (!this.practiceSlots) return;
+    const cfg = CFG.practice;
+    const cx = this.arenaW / 2;
+    const cy = this.arenaH / 2;
+    const g = this.practiceRange;
+    g.clear();
+    g.lineStyle(2, cfg.rangeColor, cfg.rangeAlpha);
+    for (const r of cfg.rangeRings) g.strokeCircle(cx, cy, r);
+    for (const slot of this.practiceSlots) {
+      slot.home.x = Math.round(slot.def.fx * this.arenaW);
+      slot.home.y = Math.round(slot.def.fy * this.arenaH);
+      if (!slot.def.walk && slot.enemy?.active) slot.enemy.setPosition(slot.home.x, slot.home.y);
+    }
+  }
+
+  createPracticeDummy(slot) {
+    const enemy = this.createEnemySprite(
+      slot.home.x,
+      slot.home.y,
+      'monster',
+      CFG.enemy,
+      ENEMY_MONSTER_SCALE,
+    );
+    enemy.speed = 0;
+    enemy.hp = CFG.practice.dummyHp;
+    enemy.maxHp = CFG.practice.dummyHp;
+    enemy.type = 'swarmer';
+    enemy.practiceSlot = slot;
+    slot.enemy = enemy;
+    slot.wait = null;
+  }
+
+  // Once per game step (frame delta): bring dead dummies back after their wait.
+  updatePractice(delta) {
+    this.practiceClock += delta;
+    for (const slot of this.practiceSlots) {
+      if (slot.enemy?.active) continue;
+      if (slot.wait === null) slot.wait = CFG.practice.respawnMs;
+      slot.wait -= delta;
+      if (slot.wait <= 0) this.createPracticeDummy(slot);
+    }
+  }
+
+  // A still dummy stands; a walker follows a sine of the room's clock (velocity
+  // plus a pull back onto the curve, so it never drifts off its lane).
+  updatePracticeDummy(enemy, px) {
+    this.faceEnemy(enemy, px < enemy.x);
+    const slot = enemy.practiceSlot;
+    const walk = slot.def.walk;
+    if (!walk) {
+      enemy.body.setVelocity(0, 0);
+      return;
+    }
+    const omega = (Math.PI * 2) / walk.periodMs;
+    const phase = omega * this.practiceClock;
+    const target = slot.home.x + walk.amp * Math.sin(phase);
+    const vx = walk.amp * omega * 1000 * Math.cos(phase) + 4 * (target - enemy.x);
+    enemy.body.setVelocity(vx, 0);
+  }
+
+  // Death feedback in the room: sound, paint and a ring. No shard burst (its
+  // jitter is seeded-stream random), no score, coins or kill counters.
+  practiceKillFeedback(x, y, type) {
+    this.practiceKills += 1;
+    playSfx(this, 'enemyDeath');
+    this.spawnSplat(x, y, type);
+    this.spawnDeathRing(x, y);
+  }
+
+  setPracticeWeapon(index, time) {
+    const n = this.weapons.length;
+    const next = ((index % n) + n) % n;
+    if (next === this.activeWeaponIndex) return;
+    this.activeWeaponIndex = next;
+    this.weaponDef = this.weapons[next];
+    this.updateLoadoutIconHighlight();
+    this.setBarrelTexture(this.weaponDef);
+    this.burstShotsRemaining = 0;
+    this.player.nextFireAt = time + CFG.player.weaponSwapDelayMs;
+    this.showFloatingText(
+      this.player.sprite.x,
+      this.player.sprite.y - 30,
+      this.weaponDef.name,
+      '#4fc3f7',
+    );
+    this.refreshPracticeCaption();
+    this.updateHUD(time);
+  }
+
+  refreshPracticeCaption() {
+    if (!this.demoCaption) return;
+    const keys = this.touchMode
+      ? 'SW next weapon  ·  EXIT to leave'
+      : 'C next  ·  X back  ·  1-0 pick  ·  Esc exit';
+    this.demoCaption.setText(
+      `PRACTICE: ${this.weaponDef.name.toUpperCase()}  ·  ${keys}\n${this.weaponDef.description}`,
+    );
+  }
+
+  // Digit keys pick a weapon, X goes back one; C (next) is the normal switch key.
+  onPracticeKey(event) {
+    if (this.cheatPromptActive || event.repeat || hasCommandModifier(event)) return false;
+    const digit = '1234567890'.indexOf(event.key);
+    if (digit >= 0 && event.key.length === 1) {
+      this.setPracticeWeapon(digit, this.time.now);
+      return true;
+    }
+    if (event.key === 'x' || event.key === 'X') {
+      this.setPracticeWeapon(this.activeWeaponIndex - 1, this.time.now);
+      return true;
+    }
+    return false;
+  }
+
   spawnDemoEnemy() {
     if (this.gameOver || !this.demo) return;
     // Honor each monster's maxAlive cap in the sandbox too (e.g. summoners),
@@ -979,7 +1154,8 @@ export default class GameScene extends Phaser.Scene {
   // including a temporary gifted mod. phoenixCharges is managed separately so
   // recomputing mid-run never resets a used revive.
   computeRuntime(extraModId = null) {
-    const loadoutMods = (Save.get().loadout?.mods || []).filter(Boolean);
+    // The practice room is weapons only: no equipped mods (AF-0371).
+    const loadoutMods = this.practice ? [] : (Save.get().loadout?.mods || []).filter(Boolean);
     const ids = extraModId ? [...loadoutMods, extraModId] : loadoutMods;
     const m = buildRuntimeStats(ids);
     this.modStats = m;
@@ -1412,7 +1588,7 @@ export default class GameScene extends Phaser.Scene {
         y: 6,
         width: 80,
         height: 38,
-        label: 'MENU',
+        label: this.practice ? 'EXIT' : 'MENU',
         fontSize: '14px',
         onClick: () => {
           if (this.demo) this.scene.start(this.demoReturn, this.demoReturnData);
@@ -1464,7 +1640,7 @@ export default class GameScene extends Phaser.Scene {
       if (weapon) this.loadoutWeaponSlots.push(makeSlot(weapon.id, 0x4fc3f7));
     }
     this.loadoutModSlots = [];
-    for (const id of (Save.get().loadout?.mods || []).filter(Boolean)) {
+    for (const id of this.practice ? [] : (Save.get().loadout?.mods || []).filter(Boolean)) {
       this.loadoutModSlots.push(makeSlot(id, 0xffb74d));
     }
 
@@ -1588,6 +1764,7 @@ export default class GameScene extends Phaser.Scene {
     else this.waveBanner?.setPosition(w / 2, 60);
     this.layoutBossNameEmblem();
     this.demoCaption?.setPosition(w / 2, 44);
+    this.layoutPractice();
     this.layoutKillMessage();
   }
 
@@ -1693,6 +1870,7 @@ export default class GameScene extends Phaser.Scene {
     this.handleMovementAndDash(time);
     this.handleFire(time, delta);
     this.updatePlayerVisuals(time);
+    if (this.practice) this.updatePractice(delta);
     this.updateEnemies();
     this.updateBossEffects(time);
     this.updateBullets(time, delta);
@@ -2166,6 +2344,10 @@ export default class GameScene extends Phaser.Scene {
   }
 
   switchWeapon(time) {
+    if (this.practice) {
+      this.setPracticeWeapon(this.activeWeaponIndex + 1, time);
+      return;
+    }
     if (!this.weapons[1]) return;
     this.activeWeaponIndex = this.activeWeaponIndex === 0 ? 1 : 0;
     this.weaponDef = this.weapons[this.activeWeaponIndex];
@@ -3832,6 +4014,10 @@ export default class GameScene extends Phaser.Scene {
           this.updateDecoy(enemy, px, py, now);
           return;
         }
+        if (enemy.practiceSlot) {
+          this.updatePracticeDummy(enemy, px);
+          return;
+        }
         this.faceEnemy(enemy, px < enemy.x);
         if (enemy.type === 'dasher') {
           this.updateDasher(enemy, px, py, now);
@@ -4644,6 +4830,10 @@ export default class GameScene extends Phaser.Scene {
   }
 
   onEnemyKilled(type, x, y) {
+    if (this.practice) {
+      this.practiceKillFeedback(x, y, type);
+      return;
+    }
     if (this.demo) {
       this.scheduleDemoRespawn();
       return;
@@ -7062,6 +7252,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   onKeyDown(event) {
+    if (this.practice && this.onPracticeKey(event)) return;
     // Tutorial: SPACE / ENTER dismisses the current explanation (or completion)
     // panel and advances the scripted lesson.
     if (
@@ -7137,7 +7328,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   openCheat() {
-    if (!CHEATS_ENABLED) return;
+    if (!CHEATS_ENABLED || this.practice) return; // the room never touches the wallet
     if (this.gameOver) return;
     this.cancelSlowMo();
     this.cheatPromptActive = true;
@@ -7479,6 +7670,15 @@ export default class GameScene extends Phaser.Scene {
             h: r.plan.h,
           })),
       },
+      practice: this.practice
+        ? {
+            weapon: this.weaponDef.id,
+            weapons: this.weapons.length,
+            dummies: (this.practiceSlots || []).filter((s) => s.enemy?.active).length,
+            slots: (this.practiceSlots || []).length,
+            kills: this.practiceKills || 0,
+          }
+        : null,
       splatFx: {
         live: liveCount(this.splats || []),
         peak: this.splatPeak || 0,

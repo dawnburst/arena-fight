@@ -28,6 +28,8 @@ const STORE_ITEMS = [...WEAPONS, ...MODS];
 // Widest the description wraps, so that it stays on the panel of a wide touch
 // canvas while the longest one still takes two lines at the 1.3 text scale.
 const DESC_WRAP = 820;
+const TRY_X = 650; // the weapon rows' [TRY] button, left of the row's right edge (750)
+const TRY_GAP = 10; // least gap between a row's badge and its [TRY]
 const BACK_INSET = 138; // touch BACK button's left edge, from the right of the canvas
 const itemIconKey = (id) => `store-item-${id}`;
 const tierColorNumber = (tier) => Phaser.Display.Color.HexStringToColor(TIER_COLORS[tier]).color;
@@ -275,6 +277,23 @@ export default class StoreScene extends Phaser.Scene {
     this.scene.start(data.returnScene || 'MainMenuScene', data);
   }
 
+  // AF-0371: the practice room is a GameScene sandbox (nothing is saved or
+  // counted). BACK / Esc there returns here on the same tab and row, through the
+  // same resumeUi state a resize restart carries.
+  startPractice(index) {
+    if (this.tab !== 'weapons' || this.confirmReset || this.pendingBuy) return;
+    const entry = this.entries[index];
+    if (!entry) return;
+    playSfx(this, 'uiConfirm');
+    const { resumeUi: _drop, ...data } = this.scene.settings.data || {};
+    this.scene.start('GameScene', {
+      practice: true,
+      practiceWeapon: entry.id,
+      returnScene: 'StoreScene',
+      returnData: { ...data, resumeUi: { tab: this.tab, selectedIndex: index } },
+    });
+  }
+
   setTab(tab) {
     if (this.confirmReset) return; // reset prompt swallows input
     if (this.tab === tab) return;
@@ -369,6 +388,11 @@ export default class StoreScene extends Phaser.Scene {
     if (event.key === 'r' || event.key === 'R') {
       if (repeat) return;
       this.setResetPrompt(true);
+      return;
+    }
+    if (event.key === 't' || event.key === 'T') {
+      if (repeat) return;
+      this.startPractice(this.selectedIndex);
       return;
     }
     if (event.key === 'Tab' || event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
@@ -600,6 +624,22 @@ export default class StoreScene extends Phaser.Scene {
         color: badgeColor,
       });
       this.listGroup.add(badgeText);
+
+      // AF-0371: TRY opens the practice room with this weapon (any weapon, owned
+      // or not). Its own hit zone, so tapping it never also buys the row.
+      if (this.tab === 'weapons') {
+        const tryPad = this.menuScale > 1 ? 3 : 5;
+        const tryBtn = this.add
+          .text(Math.max(TRY_X, badgeText.x + badgeText.width + TRY_GAP), y + 7 - tryPad, '[TRY]', {
+            fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
+            fontSize: menuFont(14, this.menuScale),
+            color: '#4fc3f7',
+          })
+          .setPadding(8, tryPad, 8, tryPad)
+          .setInteractive({ useHandCursor: true })
+          .on('pointerdown', () => this.startPractice(i));
+        this.listGroup.add(tryBtn);
+      }
 
       y += ROW_HEIGHT;
     }

@@ -1120,6 +1120,26 @@ export const CFG = {
   },
   // In-game pause menu (GameScene.buildPauseMenu): Resume / Restart / Settings /
   // Quit, navigable by keyboard, mouse, and touch.
+  // AF-0371 practice room (Store -> TRY): a dummy target range with no waves.
+  // Nothing from it is saved or counted. Dummies are positioned as fractions of
+  // the live canvas; a walker slides sideways on a sine of the room's own clock
+  // (frame deltas, never the scene clock). Nothing here is random.
+  practice: {
+    dummyHp: 5, // bullets to drop a dummy (a swarmer has 1)
+    respawnMs: 900, // time a dead dummy stays away, counted in frame delta
+    rangeDepth: -12, // above the arena backgrounds, below the splats (-11)
+    rangeColor: 0xb9d7b3,
+    rangeAlpha: 0.16,
+    rangeRings: [150, 250, 350], // distance rings around the player's start
+    dummies: [
+      { fx: 0.15, fy: 0.28 },
+      { fx: 0.15, fy: 0.72 },
+      { fx: 0.85, fy: 0.28 },
+      { fx: 0.85, fy: 0.72 },
+      { fx: 0.5, fy: 0.16, walk: { amp: 150, periodMs: 5200 } },
+      { fx: 0.5, fy: 0.84, walk: { amp: 150, periodMs: 6400 } },
+    ],
+  },
   pause: {
     buttonWidth: 240,
     buttonHeight: 46,

@@ -2,8 +2,8 @@
 // have no keyboard, so they get tap hints instead of the shortcut lists.
 export function storeHint(touch) {
   return touch
-    ? 'tap a row to buy  •  tap tabs to switch'
-    : '↑/↓ select  •  enter to buy  •  tab/←→ switch  •  B back  •  R reset';
+    ? 'tap a row to buy  •  tap TRY to test a weapon  •  tap tabs to switch'
+    : '↑/↓ select  •  enter to buy  •  T try weapon  •  tab/←→ switch  •  B back  •  R reset';
 }
 
 export function loadoutHint(touch) {
