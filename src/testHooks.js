@@ -1,5 +1,5 @@
 import { FRAME_PREFIX, framesBuilt } from './buttonFrames.js';
-import { getMod } from './catalog.js';
+import { getMod, getWeapon } from './catalog.js';
 import { CFG } from './config.js';
 import { ENEMY_BODY_CENTER } from './enemyBodyCenter.js';
 import { getQualityOverride, isLowQuality } from './quality.js';
@@ -622,6 +622,24 @@ function makeControl(game) {
         if (e.isProbe) gs.damageEnemy(e, e.x - 20, e.y, amount);
       }
       return gs.snapshotForTests().fx;
+    },
+    // AF-0364: a Plasma bullet hits the first staged enemy through the real
+    // onBulletHitEnemy (the splash and its damage). Returns the splash radius, or null.
+    plasmaHit() {
+      const gs = activeGameScene(game);
+      if (!gs) return null;
+      const enemy = gs.enemies.getChildren().find((e) => e.active && e.isProbe);
+      const aoeRadius = getWeapon('plasma')?.fire.bulletMods.aoeRadius;
+      if (!enemy || !aoeRadius) return null;
+      const bullet = {
+        x: enemy.x - 10,
+        y: enemy.y,
+        bulletMods: { aoeRadius },
+        countedHit: true,
+        destroy() {},
+      };
+      gs.onBulletHitEnemy(bullet, enemy);
+      return aoeRadius;
     },
     // Makes the live boss use one power now, whatever its variant and phase.
     castBossPower(name) {
