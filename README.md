@@ -141,6 +141,10 @@ Survive escalating waves of monsters. Each kill builds your score, coins persist
 Spend your coins in the **Store**, which has three tabs:
 
 - **Weapons** and **Equipment** — grouped by tier, bought with coins.
+  Every weapon row has a **[TRY]** button (key `T`): the **practice room** is a
+  small target range where you can fire any weapon, owned or not, at dummies
+  that respawn. Nothing you do there is saved or counted. Switch weapons with
+  `C` / `X` / `1`-`0` (touch: **SW**); `Esc` or **EXIT** returns to the Store.
 - **Skins** — cosmetic character looks, listed cheapest → most expensive. Buying
   a skin equips it automatically; tap an owned skin to re-equip it. The default
   **Recruit** look is free and always yours.
