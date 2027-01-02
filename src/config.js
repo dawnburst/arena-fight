@@ -994,6 +994,38 @@ export const CFG = {
     blast: { color: 0xffa94d, minRadius: 50, radiusScale: 1.5, alpha: 0.4, lifeMs: 300 },
     reduced: { alphaScale: 0.35, lifeScale: 0.6 },
   },
+  // Explosive barrels (AF-0369, src/barrels.js + GameScene.initBarrels/updateBarrels).
+  // A few red barrels are placed when a wave starts. A player shot (bullet or laser)
+  // lights one; after `hitFuseSteps` game steps it blows up through the AF-0364 pixel
+  // explosion (drawn radius = damage radius) and lights every unlit barrel inside its
+  // radius, which blow `chainFuseSteps` steps later. Each barrel explodes once, so a
+  // chain is bounded by the barrel count. Delays are counted in game steps (one per
+  // simulated update, so pause, hit-stop and slow-mo hold them), never on the scene
+  // clock. The blast hurts enemies only, never the player; a boss takes `bossDamage`
+  // per blast (a plain hit, never a weak-point multiplier). Placement comes from a local
+  // hash of the wave and the run seed, so it never draws from the seeded random stream.
+  // Depth -4: above the splats (-11) and shells (-5), below the coins (0) and everything else.
+  barrel: {
+    enabled: true,
+    depth: -4,
+    count: 4, // per wave; touch layouts may place fewer when the controls take the room
+    clusterEvery: 2, // every Nth barrel is placed near the one before it, so chains happen
+    clusterDist: [56, 88], // px from the barrel it clusters with
+    hp: 1, // player hits to light one
+    bodyRadius: 18, // shot hit radius
+    blastRadius: 98, // drawn radius = damage radius
+    damage: 5, // to each enemy in the radius
+    bossDamage: 2, // to a boss in the radius, per blast (about two plain hits)
+    hitFuseSteps: 3,
+    chainFuseSteps: 8, // ~0.13 s at 60 steps/s
+    edgeMargin: 90, // keep off the arena edge (enemies enter there)
+    playerClear: 110, // keep off the player at wave start
+    barrelGap: 46, // min spacing between barrels
+    tries: 30, // per barrel; a barrel with no clear spot is skipped
+    shakeMs: 120,
+    shakeIntensity: 0.004,
+  },
+
   // Bouncing shell casings (AF-0367, src/shell.js + GameScene.ejectShell). One small
   // flat casing per trigger pull (a shotgun, spread or twin-pulse pull is one, a burst
   // salvo one per shot), thrown sideways out of the gun, it hops and settles, rests, then
