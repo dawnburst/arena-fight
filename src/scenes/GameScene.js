@@ -24,7 +24,7 @@ import {
   bossLoadOrder,
   isBossSpriteId,
 } from '../bossArt.js';
-import { chargeStop, pickGravityWellCenter } from '../bossGeometry.js';
+import { bossStateLabel, chargeStop, pickGravityWellCenter } from '../bossGeometry.js';
 import {
   bossHitCues,
   markerAllowed,
@@ -2689,6 +2689,7 @@ export default class GameScene extends Phaser.Scene {
     boss.shieldUp = true;
     boss.phaseIndex = 0;
     boss.phaseChangingUntil = now + cfg.introMs;
+    boss.inIntro = true; // labels the entrance window in damageContext (AF-0294)
     boss.speed = 0;
     boss.spiralPhase = 0;
     boss.hasSpriteArt = Boolean(hasSpriteArt);
@@ -2795,6 +2796,7 @@ export default class GameScene extends Phaser.Scene {
       boss.body.setVelocity(0, 0);
       return;
     }
+    boss.inIntro = false;
 
     const charge = CFG.boss.powers.charge;
 
@@ -3078,6 +3080,7 @@ export default class GameScene extends Phaser.Scene {
     playSfx(this, 'bossPhase');
     const now = this.time.now;
     boss.phaseChangingUntil = now + CFG.boss.transitionMs;
+    boss.inIntro = false;
     boss.shield = boss.maxShield;
     boss.shieldUp = true;
     this.configureBossPhase(boss);
@@ -6713,14 +6716,7 @@ export default class GameScene extends Phaser.Scene {
       const now = this.time.now;
       out.bossX = Math.round(boss.x);
       out.bossY = Math.round(boss.y);
-      out.bossState =
-        now < boss.chargeEndsAt
-          ? 'charge'
-          : boss.chargeWindupUntil > 0
-            ? 'windup'
-            : now < boss.phaseChangingUntil
-              ? 'phaseChange'
-              : 'drift';
+      out.bossState = bossStateLabel(boss, now);
     }
     return out;
   }

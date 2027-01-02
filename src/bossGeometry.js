@@ -54,3 +54,14 @@ export function chargeStop({ x, y, arenaW, arenaH, pad }) {
   const cy = clamp(y, pad, arenaH - pad);
   return cx === x && cy === y ? null : { x: cx, y: cy };
 }
+
+// Harness damage-timeline label for a boss (AF-0294). Order: charge, windup,
+// intro, phaseChange, drift. `intro` is the entrance: `inIntro` is set at spawn
+// and cleared once the `phaseChangingUntil` window has passed or a real phase
+// change starts, so no second deadline is stored. Read-only.
+export function bossStateLabel(boss, now) {
+  if (now < boss.chargeEndsAt) return 'charge';
+  if (boss.chargeWindupUntil > 0) return 'windup';
+  if (now < boss.phaseChangingUntil) return boss.inIntro ? 'intro' : 'phaseChange';
+  return 'drift';
+}
