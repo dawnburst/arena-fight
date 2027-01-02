@@ -12,7 +12,7 @@ const KEYBOARD_TOKENS = /enter|tab\b|B back|R reset|[↑↓←→]|\bC\b/;
 describe('menuHints', () => {
   it('keeps the keyboard strings byte-identical', () => {
     expect(storeHint(false)).toBe(
-      '↑/↓ select  •  enter to buy  •  tab/←→ switch  •  B back  •  R reset',
+      '↑/↓ select  •  enter to buy  •  T try weapon  •  tab/←→ switch  •  B back  •  R reset',
     );
     expect(loadoutHint(false)).toBe(
       '↑/↓/W/S slot  •  ←/→/A/D cycle  •  enter start run  •  B back (saved)  •  swap weapons in-game with C',
@@ -45,7 +45,9 @@ describe('menuHints', () => {
   });
 
   it('uses tap strings without keyboard tokens on touch', () => {
-    expect(storeHint(true)).toBe('tap a row to buy  •  tap tabs to switch');
+    expect(storeHint(true)).toBe(
+      'tap a row to buy  •  tap TRY to test a weapon  •  tap tabs to switch',
+    );
     expect(loadoutHint(true)).toBe('tap ◀/▶ to change  •  use SW in-game to swap weapons');
     expect(achievementsHint(true)).toBe('tap a badge for details  •  tap tabs to switch');
     expect(loadoutNoSecondaryText(true)).toBe(
