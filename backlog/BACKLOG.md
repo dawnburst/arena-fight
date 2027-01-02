@@ -123,7 +123,7 @@ Rules: `docs/autodev/DESIGN.md` §7.
 | AF-0263 | ux | Game over: say what the run's coins can buy | rejected | 13 | — | — | — |
 | AF-0262 | art | Knight skin: the 18 up-facing frames show the front (visor, tabard) | done | 18 | auto | P3 | #717 |
 | AF-0261 | tech | Harness sprite sheet: stable dash cell and a north-idle cell per skin | done | 19 | auto | P3 | #605 |
-| AF-0260 | art | Panda skin: redraw the 18 back views in the original soft style | approved | — | auto | P2 | — |
+| AF-0260 | art | Panda skin: redraw the 18 back views in the original soft style | in-review | — | auto | P2 | — |
 | AF-0259 | art | Wave ribbon, GAME OVER title and boss phase chip | rejected | 15 | — | — | — |
 | AF-0258 | art | Pickup sprites (shield orb, gift crate, healing heart, supply crate) | rejected | 16 | — | — | — |
 | AF-0257 | art | Weapon slot frames with rarity border and upgrade pips | rejected | 15 | — | — | — |
