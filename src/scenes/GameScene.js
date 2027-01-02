@@ -87,6 +87,7 @@ import { isLowQuality } from '../quality.js';
 import { Save } from '../save.js';
 import { DEFAULT_SKIN_ID, getSkin } from '../skins.js';
 import { drawSniperAimLine } from '../sniperAim.js';
+import { planSplat, splatAlpha, splatCap } from '../splat.js';
 import { isE2EEnabled } from '../testHooks.js';
 import { TUTORIAL_SCRIPT, TutorialController, tutorialBody } from '../tutorial.js';
 import { fullscreenSupported, hudScaleFor, toggleFullscreen } from '../viewport.js';
@@ -524,6 +525,7 @@ export default class GameScene extends Phaser.Scene {
       this.destroyHitFx();
       this.destroyExplosions();
       this.destroyLightFlashes();
+      this.destroySplats();
       this.destroyBossHitFx();
       this.destroyComboFx();
       this.destroyPlayerHitFx();
@@ -553,6 +555,7 @@ export default class GameScene extends Phaser.Scene {
     this.initHitFx();
     this.initExplosions();
     this.initLightFlashes();
+    this.initSplats();
     this.initBossHitFx();
     this.initPlayerHitFx();
     this.initHitStop();
@@ -1681,6 +1684,7 @@ export default class GameScene extends Phaser.Scene {
     this.updateHitFx(delta);
     this.updateExplosions(delta);
     this.updateLightFlashes(delta);
+    this.updateSplats(delta);
     this.updateBossHitFx(delta);
     this.updatePlayerHitFx(delta);
     this.updateCoinGlints(delta);
@@ -4636,6 +4640,7 @@ export default class GameScene extends Phaser.Scene {
     // Bosses keep their dedicated bossDeathBurst; every other kill pops shards
     // tinted to the enemy, sized by the now-updated combo multiplier.
     if (type !== 'boss') this.spawnKillBurst(x, y, type);
+    if (type !== 'boss') this.spawnSplat(x, y, type);
     if (type === 'splitter') {
       for (let i = 0; i < CFG.splitter.childCount; i++) {
         const angle = (Math.PI * 2 * i) / CFG.splitter.childCount;
@@ -5197,6 +5202,69 @@ export default class GameScene extends Phaser.Scene {
   destroyLightFlashes() {
     if (this.lightGlows) for (const glow of this.lightGlows) glow.destroy();
     this.lightGlows = [];
+  }
+
+  // ── Colour splats (AF-0366, src/splat.js) ───────────────────────────────
+  // Flat paint where an enemy dies, one colour per type. One pooled Graphics per splat,
+  // drawn once at full colour (no tint, so Canvas draws it), faded through the object
+  // alpha by frame delta. Depth CFG.splat.depth sits below everything but the backgrounds
+  // (coins are depth 0, the poison puddle 2.5). At the cap the oldest is recycled. The
+  // boss leaves none. Low quality keeps few small ones; reduce effects keeps fewer,
+  // paler ones (it is a still decoration: no motion, no flash). Nothing random.
+
+  initSplats() {
+    this.splats = [];
+    this.splatSerial = 0;
+    this.splatPeak = 0;
+  }
+
+  spawnSplat(x, y, type) {
+    if (!this.splats || !this.game.renderer) return;
+    const low = isLowQuality();
+    const reduced = reducedEffects();
+    const plan = planSplat({ type, x, y, serial: this.splatSerial++, low, reduced });
+    const cap = splatCap({ low, reduced });
+    let gfx = null;
+    if (liveCount(this.splats) < cap) {
+      gfx = acquire(this.splats, CFG.splat.maxSplats, () =>
+        this.add.graphics().setDepth(CFG.splat.depth).setActive(false).setVisible(false),
+      );
+    }
+    if (!gfx) {
+      // Full: recycle the oldest live one.
+      for (const g of this.splats) if (g.active && (!gfx || g.age > gfx.age)) gfx = g;
+    }
+    if (!gfx) return;
+    gfx.clear();
+    gfx.fillStyle(plan.color, 1);
+    for (const r of plan.rects) gfx.fillRect(r.x, r.y, r.w, r.h);
+    gfx.plan = plan;
+    gfx.age = 0;
+    gfx.splatType = type;
+    gfx.splatColor = plan.color;
+    gfx.setAlpha(splatAlpha(plan, 0)).setActive(true).setVisible(true);
+  }
+
+  updateSplats(delta) {
+    if (!this.splats) return;
+    for (const g of this.splats) {
+      if (!g.active) continue;
+      g.age += delta;
+      const a = splatAlpha(g.plan, g.age);
+      if (a === null) {
+        g.clear();
+        g.setActive(false).setVisible(false);
+        continue;
+      }
+      g.setAlpha(a);
+    }
+    const live = liveCount(this.splats);
+    if (live > this.splatPeak) this.splatPeak = live;
+  }
+
+  destroySplats() {
+    if (this.splats) for (const g of this.splats) g.destroy();
+    this.splats = [];
   }
 
   destroyExplosions() {
@@ -7110,6 +7178,22 @@ export default class GameScene extends Phaser.Scene {
         denied: this.lightStats?.denied || 0,
         maxRadius: this.lightStats?.maxRadius || 0,
         inWindow: this.lightLimiter?.count(this.lightClock) || 0,
+      },
+      splatFx: {
+        live: liveCount(this.splats || []),
+        peak: this.splatPeak || 0,
+        made: this.splatSerial || 0,
+        depth: CFG.splat.depth,
+        items: (this.splats || [])
+          .filter((g) => g.active)
+          .map((g) => ({
+            type: g.splatType,
+            color: g.splatColor,
+            alpha: Math.round(g.alpha * 1000) / 1000,
+            age: Math.round(g.age),
+            x: g.plan.rects[0].x,
+            y: g.plan.rects[0].y,
+          })),
       },
       explosionFx: {
         particles: liveCount(this.explosionParts || []),

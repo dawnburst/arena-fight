@@ -963,6 +963,73 @@ export const CFG = {
     blast: { color: 0xffa94d, minRadius: 50, radiusScale: 1.5, alpha: 0.4, lifeMs: 300 },
     reduced: { alphaScale: 0.35, lifeScale: 0.6 },
   },
+  // Colour splats (AF-0366, src/splat.js + GameScene). Bright paint where an enemy dies,
+  // one colour per type, never blood red. Decoration only, and never a hazard look:
+  // irregular flat squares with no outline at alpha `alpha` (the poison puddle is one
+  // round disc at 0.45 with a cream ring, the boss dot field and gravity well are
+  // round too). Drawn at `depth` -11: above the arena backgrounds (-20, -19) and below
+  // everything else, the red edge strips (-10), coins (0), the puddle (2.5), telegraphs, enemies, shots and the
+  // player. Fades by frame delta over the last `fadeMs` of `lifeMs`; oldest is
+  // recycled at the cap. Jitter is a local hash (never Math.random). The boss leaves
+  // none (its death already has the big blast and the hell floor is a boss-only look).
+  splat: {
+    depth: -11,
+    lifeMs: 7000,
+    fadeMs: 2000,
+    alpha: 0.7,
+    maxSplats: 40,
+    lumps: 7, // central lumps, each a flat plus shape of two squares
+    drops: 4, // small satellite squares
+    defaultRadius: 20,
+    // Bigger bodies leave a bigger splat. Nothing reaches the puddle's 34 px disc.
+    radii: { tank: 26, summoner: 24, shielded: 24, egg: 18, swarmer: 16, 'splitter-child': 14 },
+    // Colours are tuned away from every hazard and telegraph colour (test/splat.test.js
+    // measures it): no reds, no lime or yellow-green, no orange or gold, no grey.
+    colors: {
+      swarmer: 0xff3fd0,
+      'splitter-child': 0xd080ff,
+      splitter: 0xd500f9,
+      dasher: 0x00bfa5,
+      firecaster: 0x2979ff,
+      tank: 0x651fff,
+      bomber: 0x00e5ff,
+      healer: 0xb388ff,
+      summoner: 0x3d5afe,
+      shielded: 0x8c9eff,
+      teleporter: 0x7c4dff,
+      sniper: 0x00b8d4,
+      egg: 0x9c6bff,
+      slime: 0x1de9b6,
+    },
+    defaultColor: 0x00e5ff,
+    // Low quality keeps a few small ones; reduce effects keeps them (no motion, no flash)
+    // but fewer and paler.
+    low: { maxSplats: 10, lumps: 4, drops: 0 },
+    reduced: { maxSplats: 20, alphaScale: 0.85 },
+    // A splat must stay at least this far (redmean distance, 0 to ~765) from every
+    // hazard colour, and outside the red hues.
+    minHazardDistance: 90,
+    hazardColors: {
+      poisonFill: 0xb2ff2e,
+      poisonStroke: 0xfff9c4,
+      bossFireball: 0xff8a00,
+      fireballCore: 0xfff176,
+      dotField: 0xff1744,
+      dotFieldRim: 0xff5252,
+      gravityWell: 0x9e9e9e,
+      gravityRim: 0xcfcfcf,
+      gravityCore: 0xbdbdbd,
+      healZone: 0x69f0ae,
+      teleportFlash: 0xab47bc,
+      shieldRing: 0x40c4ff,
+      shieldRingLight: 0x80d8ff,
+      weakPoint: 0xffeb3b,
+      blast: 0xffd54f,
+      bulletBoss: 0xfff3b0,
+      giftPickup: 0xff80ab,
+      bossPlayerRim: 0xff9af2,
+    },
+  },
   // In-game pause menu (GameScene.buildPauseMenu): Resume / Restart / Settings /
   // Quit, navigable by keyboard, mouse, and touch.
   pause: {
