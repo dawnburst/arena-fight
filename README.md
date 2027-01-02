@@ -136,6 +136,8 @@ The Settings menu lets you choose the arena background and control the looping b
 
 Survive escalating waves of monsters. Each kill builds your score, coins persist in your wallet, and store upgrades help future runs.
 
+Red explosive barrels stand in the arena each wave. Shoot one and it blows up, hurting every monster nearby (a boss only a little, you never) and setting off barrels close to it, so a chain can clear a crowd.
+
 ## Store, loadout & skins
 
 Spend your coins in the **Store**, which has three tabs:
