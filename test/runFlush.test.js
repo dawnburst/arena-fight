@@ -198,7 +198,12 @@ describe('game-over reveal after a mid-run flush (AF-0073 follow-up)', () => {
       destroyBossNameEmblem: () => {},
       destroyBannerArt: () => {},
       playerFrameKey: () => 'k',
-      player: { facing: 'south', sprite: { setTexture: vi.fn() }, barrel: { setVisible: vi.fn() } },
+      applyPlayerBob: () => {},
+      player: {
+        facing: 'south',
+        sprite: { setTexture: vi.fn(), setFlipX: vi.fn() },
+        barrel: { setVisible: vi.fn() },
+      },
       physics: { resume: vi.fn(), pause: vi.fn() },
       time: { now: 5000, paused: false, delayedCall: (_ms, fn) => fn() },
     });
@@ -265,7 +270,12 @@ describe('run-end achievements wait for the end of the run', () => {
       destroyBossNameEmblem: () => {},
       destroyBannerArt: () => {},
       playerFrameKey: () => 'k',
-      player: { facing: 'south', sprite: { setTexture: vi.fn() }, barrel: { setVisible: vi.fn() } },
+      applyPlayerBob: () => {},
+      player: {
+        facing: 'south',
+        sprite: { setTexture: vi.fn(), setFlipX: vi.fn() },
+        barrel: { setVisible: vi.fn() },
+      },
       physics: { resume: vi.fn(), pause: vi.fn() },
       time: { now: 5000, paused: false, delayedCall: (_ms, fn) => fn() },
     });

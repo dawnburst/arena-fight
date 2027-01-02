@@ -777,6 +777,13 @@ export const CFG = {
     cooldownMs: 250, // scene time between two stops
     freezeWorldScale: 1e6, // Arcade timeScale while frozen (larger = slower; 0 would divide)
   },
+  // Player walk cycle (AF-0352, src/walkCycle.js): walk1 -> idle -> walk2 -> idle, one pose
+  // per poseDistancePx of travel (so the step rate follows the real speed), plus a
+  // bobPx body bob on the legs-together poses. The bob is decoration: off on Low quality.
+  walk: {
+    poseDistancePx: 26,
+    bobPx: 1,
+  },
   // Reduce effects (AF-0237, Save.settings.reduceEffects). See src/fx.js: every camera
   // shake, flash and the boss slow-mo goes through it. Hit-stop is off when reduced.
   fx: {
